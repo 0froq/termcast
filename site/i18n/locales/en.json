@@ -1,0 +1,96 @@
+{
+  "site": {
+    "title": "termcast",
+    "description": "A fast macOS launcher that lives in your terminal's Quick Terminal."
+  },
+  "nav": {
+    "docs": "Docs",
+    "recipes": "Recipes",
+    "changelog": "Changelog",
+    "github": "GitHub",
+    "language": "Language",
+    "menu": "Main navigation"
+  },
+  "home": {
+    "kicker": "macOS terminal launcher",
+    "title": "Your terminal is the launcher.",
+    "lede": "termcast turns the terminal you already use into a fast, keyboard-first launcher. Open apps, get answers, search files and paste history without leaving the shell.",
+    "installLabel": "Install",
+    "copy": "Copy",
+    "copied": "Copied",
+    "docs": "Read the docs",
+    "recipes": "Quick terminal recipes",
+    "terminalTitle": "termcast — Search",
+    "screenshotAlt": "termcast TUI showing apps with the preview pane open",
+    "featuresTitle": "One query, every source.",
+    "featuresLede": "Ranking blends fzf matching with source weight, usage count and recency. The result is a launcher that learns which apps and commands you actually use.",
+    "features": {
+      "apps": {
+        "title": "Apps",
+        "body": "Search applications by name, bundle id or localized title. Preview the app icon, open, quit or reveal in Finder."
+      },
+      "clipboard": {
+        "title": "Clipboard history",
+        "body": "A background daemon watches text and images, prunes by age and size, and previews clipboard images inline."
+      },
+      "convert": {
+        "title": "Math and conversions",
+        "body": "Calculate expressions, convert currencies and units, and answer date questions. Enter copies the result."
+      },
+      "find": {
+        "title": "Files, emoji, snippets",
+        "body": "Search with Spotlight or a directory scan. Reach emoji, reusable snippets and interactive arguments from the same box."
+      },
+      "automate": {
+        "title": "Scripts and integrations",
+        "body": "Run script commands with metadata headers and connect oo targets and lo dev servers to your workflow."
+      },
+      "web": {
+        "title": "Browser terminal",
+        "body": "Run termcast web to use the same TUI in a local browser tab, backed by your login shell configuration."
+      }
+    },
+    "web": {
+      "kicker": "termcast web",
+      "title": "The launcher, also in a browser tab.",
+      "lede": "termcast web starts a tokenized terminal on 127.0.0.1, embeds xterm.js, and launches termcast inside your login shell. Nothing leaves your machine.",
+      "note": "Loopback only. One session. Your zsh, bash, sh or fish config loads first."
+    },
+    "gallery": {
+      "kicker": "Inside the terminal",
+      "title": "Native macOS details, terminal speed.",
+      "clipboardAlt": "termcast clipboard history with an image preview",
+      "systemAlt": "termcast system command preview",
+      "clipboardCaption": "Clipboard image preview",
+      "systemCaption": "System commands with confirmation"
+    },
+    "docsKicker": "Documentation",
+    "docsTitle": "Start with the commands you need.",
+    "docsUsage": {
+      "title": "Usage",
+      "body": "Install termcast, learn the keys, prefixes and browser terminal."
+    },
+    "docsRecipes": {
+      "title": "Recipes",
+      "body": "Manual quick-terminal setups for Ghostty, Rex, tmux and other terminals."
+    },
+    "docsChangelog": {
+      "title": "Changelog",
+      "body": "What shipped in each version and what changed along the way."
+    },
+    "docsCta": "View documentation"
+  },
+  "docs": {
+    "label": "Docs",
+    "usage": "Usage",
+    "recipes": "Recipes",
+    "changelog": "Changelog",
+    "backHome": "Back home",
+    "notFound": "This page does not exist."
+  },
+  "footer": {
+    "note": "Open source under MIT.",
+    "source": "Source on GitHub",
+    "built": "Built for the terminal."
+  }
+}

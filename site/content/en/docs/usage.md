@@ -1,0 +1,84 @@
+---
+title: Usage
+description: Install termcast, learn the keys, prefix views and the local browser terminal.
+order: 1
+---
+
+## Install
+
+Build termcast from source with Go 1.26 or newer, Xcode command line tools and cgo for the macOS bridges:
+
+```sh
+go install github.com/0froq/termcast/cmd/termcast@latest
+```
+
+From a checkout:
+
+```sh
+make build
+make check
+```
+
+## Start the launcher
+
+```sh
+termcast
+termcast --cwd /path/to/project
+termcast --config /path/to/config.toml
+```
+
+`--cwd` passes the current directory to `oo` so repository-local rules can apply.
+
+## Keys
+
+| Key                                       | Action                         |
+| ----------------------------------------- | ------------------------------ |
+| `↑` / `↓`, `Ctrl+P` / `Ctrl+N` / `Ctrl+J` | Move selection                 |
+| `Enter`                                   | Run the selected action        |
+| `Ctrl+K`                                  | Open the action panel          |
+| `Esc`                                     | Return to root; exit from root |
+| `Ctrl+C`                                  | Exit                           |
+
+## Prefix views
+
+Type a prefix followed by a space to switch sources:
+
+| Prefix    | View              |
+| --------- | ----------------- |
+| `clip `   | Clipboard history |
+| `file `   | File search       |
+| `emoji `  | Emoji             |
+| `app `    | Applications      |
+| `sys `    | System commands   |
+| `snip `   | Snippets          |
+| `script ` | Script commands   |
+| `lo `     | Local dev servers |
+
+Prefixes are configurable under `[prefixes]`. A trailing space is required so words like `clippy` do not trigger a view.
+
+## Ranking
+
+Search uses fzf matching plus source weight, usage count capped at 20, and a 7-day recency bonus. Usage is stored in SQLite. The Open With picker shares app usage, and tracked actions re-rank the current list in place.
+
+## Clipboard and daemon
+
+`termcast daemon` watches the macOS pasteboard for text and images and maintains the app index and exchange rates. Install the LaunchAgent with:
+
+```sh
+termcast daemon install
+```
+
+The socket lives at `$TMPDIR/termcast.sock`.
+
+## Browser terminal
+
+```sh
+termcast web
+termcast web --no-open
+```
+
+`termcast web` listens on `127.0.0.1` with a random port and token, opens the page in your browser, and runs termcast inside your login shell configuration (`$SHELL -l -i -c`). The page and xterm.js are embedded in the binary. Press `Ctrl+C` in the host terminal to stop it early. Image previews use the half-block fallback because xterm.js does not implement the Kitty graphics protocol.
+
+## Configuration
+
+The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`. Script commands are scanned from `[scripts] dirs` and read metadata from leading `# @termcast.*` comment headers.

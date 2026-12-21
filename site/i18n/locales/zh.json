@@ -1,0 +1,96 @@
+{
+  "site": {
+    "title": "termcast",
+    "description": "住在终端 Quick Terminal 里的快速 macOS 启动器。"
+  },
+  "nav": {
+    "docs": "文档",
+    "recipes": "配方",
+    "changelog": "更新日志",
+    "github": "GitHub",
+    "language": "语言",
+    "menu": "主导航"
+  },
+  "home": {
+    "kicker": "macOS 终端启动器",
+    "title": "把终端本身当成启动器。",
+    "lede": "termcast 把你每天在用的终端变成一个快速、键盘优先的启动器。打开应用、计算、搜索文件和管理剪贴板，不用离开 shell。",
+    "installLabel": "安装",
+    "copy": "复制",
+    "copied": "已复制",
+    "docs": "阅读文档",
+    "recipes": "Quick Terminal 配方",
+    "terminalTitle": "termcast — 搜索",
+    "screenshotAlt": "termcast TUI 展示应用列表和右侧预览",
+    "featuresTitle": "一个输入框，所有来源。",
+    "featuresLede": "排序结合 fzf 匹配、来源权重、使用次数和最近使用时间。它会逐渐学会你真正常用的应用和命令。",
+    "features": {
+      "apps": {
+        "title": "应用",
+        "body": "按名称、Bundle ID 或本地化名称搜索应用，预览应用图标，并打开、退出或在 Finder 中显示。"
+      },
+      "clipboard": {
+        "title": "剪贴板历史",
+        "body": "后台 daemon 记录文本和图片，按时间与容量清理，并直接内联预览剪贴板图片。"
+      },
+      "convert": {
+        "title": "计算与换算",
+        "body": "计算表达式，换算货币和单位，回答日期问题。按 Enter 复制结果。"
+      },
+      "find": {
+        "title": "文件、emoji、片段",
+        "body": "用 Spotlight 或目录扫描找文件，也可以搜索 emoji、复用代码片段和交互式参数。"
+      },
+      "automate": {
+        "title": "脚本与集成",
+        "body": "运行带元数据头的脚本命令，并把 oo 目标与 lo 本地开发服务接入工作流。"
+      },
+      "web": {
+        "title": "浏览器终端",
+        "body": "运行 termcast web，在本机浏览器标签页中使用同一套 TUI，并继承登录 shell 的配置。"
+      }
+    },
+    "web": {
+      "kicker": "termcast web",
+      "title": "启动器，也可以待在浏览器标签页里。",
+      "lede": "termcast web 在 127.0.0.1 启动带 token 的终端服务，内嵌 xterm.js，并在你的登录 shell 中运行 termcast。所有内容都留在本机。",
+      "note": "只监听 loopback，一次一个会话。会先加载你的 zsh、bash、sh 或 fish 配置。"
+    },
+    "gallery": {
+      "kicker": "终端内部",
+      "title": "macOS 原生细节，终端级速度。",
+      "clipboardAlt": "termcast 剪贴板历史与图片预览",
+      "systemAlt": "termcast 系统命令预览",
+      "clipboardCaption": "剪贴板图片预览",
+      "systemCaption": "系统命令与确认"
+    },
+    "docsKicker": "文档",
+    "docsTitle": "从你需要的命令开始。",
+    "docsUsage": {
+      "title": "使用",
+      "body": "安装 termcast，了解快捷键、前缀视图和浏览器终端。"
+    },
+    "docsRecipes": {
+      "title": "配方",
+      "body": "Ghostty、Rex、tmux 和其他终端的手动 Quick Terminal 配置思路。"
+    },
+    "docsChangelog": {
+      "title": "更新日志",
+      "body": "每个版本发布了什么，以及一路上的改动。"
+    },
+    "docsCta": "查看文档"
+  },
+  "docs": {
+    "label": "文档",
+    "usage": "使用",
+    "recipes": "配方",
+    "changelog": "更新日志",
+    "backHome": "返回首页",
+    "notFound": "这一页不存在。"
+  },
+  "footer": {
+    "note": "MIT 开源。",
+    "source": "GitHub 源码",
+    "built": "为终端而建。"
+  }
+}

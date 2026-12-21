@@ -70,6 +70,18 @@ make check          # gofmt check, go vet, go test, build
 A Homebrew formula is not included in this initial version; `go install` or
 `make build` is supported.
 
+## Website
+
+The product site, docs, changelog and recipes live in [`site/`](site/README.md).
+
+```sh
+cd site
+pnpm install
+pnpm dev
+pnpm generate
+pnpm deploy
+```
+
 ## Interface design
 
 - A single-column, full-height canvas: slim header with the active mode and

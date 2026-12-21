@@ -1,0 +1,84 @@
+---
+title: 使用
+description: 安装 termcast，了解快捷键、前缀视图和本地浏览器终端。
+order: 1
+---
+
+## 安装
+
+需要 Go 1.26 或更新版本、Xcode 命令行工具以及 cgo 来编译 macOS 桥接层：
+
+```sh
+go install github.com/0froq/termcast/cmd/termcast@latest
+```
+
+从源码构建：
+
+```sh
+make build
+make check
+```
+
+## 启动
+
+```sh
+termcast
+termcast --cwd /path/to/project
+termcast --config /path/to/config.toml
+```
+
+`--cwd` 会把当前目录传给 `oo`，用于读取仓库内的规则。
+
+## 快捷键
+
+| 按键                                      | 行为                     |
+| ----------------------------------------- | ------------------------ |
+| `↑` / `↓`、`Ctrl+P` / `Ctrl+N` / `Ctrl+J` | 移动选择                 |
+| `Enter`                                   | 执行当前动作             |
+| `Ctrl+K`                                  | 打开动作面板             |
+| `Esc`                                     | 返回根视图；在根视图退出 |
+| `Ctrl+C`                                  | 退出                     |
+
+## 前缀视图
+
+输入前缀加空格切换来源：
+
+| 前缀      | 视图         |
+| --------- | ------------ |
+| `clip `   | 剪贴板历史   |
+| `file `   | 文件搜索     |
+| `emoji `  | Emoji        |
+| `app `    | 应用         |
+| `sys `    | 系统命令     |
+| `snip `   | 片段         |
+| `script ` | 脚本命令     |
+| `lo `     | 本地开发服务 |
+
+前缀可以在 `[prefixes]` 中配置。必须带空格，所以 `clippy` 不会误触发视图。
+
+## 排序
+
+搜索使用 fzf 匹配，加上来源权重、最多 20 次的使用计数和最近 7 天的活跃加成。使用记录保存在 SQLite 中。Open With 选择器共用应用使用记录，带 `Track` 的动作会在当前列表原地重排。
+
+## 剪贴板和 daemon
+
+`termcast daemon` 监听 macOS 剪贴板的文本和图片，同时维护应用索引和汇率缓存。安装 LaunchAgent：
+
+```sh
+termcast daemon install
+```
+
+socket 路径是 `$TMPDIR/termcast.sock`。
+
+## 浏览器终端
+
+```sh
+termcast web
+termcast web --no-open
+```
+
+`termcast web` 在 `127.0.0.1` 上监听随机端口并生成随机 token，在浏览器打开页面，并通过登录 shell 配置启动 termcast（`$SHELL -l -i -c`）。页面和 xterm.js 都内置在二进制中。在宿主终端按 `Ctrl+C` 可提前结束。由于 xterm.js 不支持 Kitty 图片协议，图片预览会使用半块字符回退。
+
+## 配置
+
+配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。脚本命令从 `[scripts] dirs` 扫描，并读取开头的 `# @termcast.*` 注释元数据。

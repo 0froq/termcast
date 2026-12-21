@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": {
+    "name": "termcast-site",
+    "routes": [
+      {
+        "pattern": "termcast.froq.me",
+        "custom_domain": true
+      }
+    ],
+    "workers_dev": false,
+    "preview_urls": true,
+    "assets": {
+      "html_handling": "drop-trailing-slash",
+      "not_found_handling": "404-page"
+    },
+    "compatibility_date": "2026-12-21"
+  },
+  "resolved": {
+    "name": "termcast-site",
+    "routes": [
+      {
+        "pattern": "termcast.froq.me",
+        "custom_domain": true
+      }
+    ],
+    "workers_dev": false,
+    "preview_urls": true,
+    "compatibility_date": "2026-12-21",
+    "account_id": "9780854572847b5ed0aa040c4d511043",
+    "assets": {
+      "html_handling": "drop-trailing-slash",
+      "not_found_handling": "404-page"
+    }
+  },
+  "text": "{\n  \"name\": \"termcast-site\",\n  \"routes\": [\n    {\n      \"pattern\": \"termcast.froq.me\",\n      \"custom_domain\": true\n    }\n  ],\n  \"workers_dev\": false,\n  \"preview_urls\": true,\n  \"compatibility_date\": \"2026-12-21\",\n  \"account_id\": \"9780854572847b5ed0aa040c4d511043\",\n  \"assets\": {\n    \"html_handling\": \"drop-trailing-slash\",\n    \"not_found_handling\": \"404-page\"\n  }\n}\n"
+}

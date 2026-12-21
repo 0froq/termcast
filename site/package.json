@@ -1,0 +1,62 @@
+{
+  "name": "termcast-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Product site and docs for termcast.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "deploy": "void deploy --platform cloudflare",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "typecheck": "nuxt typecheck",
+    "i18n:check": "x18n check",
+    "check": "vp run lint && vp run fmt:check && vp run typecheck && vp run i18n:check",
+    "postinstall": "nuxt prepare",
+    "prepare": "npx simple-git-hooks"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "catalog:prod",
+    "@fontsource-variable/geist-mono": "catalog:prod",
+    "@fontsource/instrument-serif": "catalog:prod",
+    "@froq/ui": "file:vendor/ui",
+    "@nuxt/content": "catalog:prod",
+    "@nuxtjs/i18n": "catalog:prod",
+    "nuxt": "catalog:prod",
+    "vue": "catalog:prod",
+    "vue-i18n": "catalog:prod",
+    "vue-router": "catalog:prod"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:dev",
+    "@x18n/cli": "catalog:dev",
+    "@x18n/core": "catalog:dev",
+    "@x18n/lsp": "catalog:dev",
+    "lint-staged": "catalog:dev",
+    "oxlint-flat-config": "catalog:dev",
+    "simple-git-hooks": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vite-plus": "catalog:dev",
+    "void": "catalog:dev",
+    "vue-tsc": "catalog:dev"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm -C site i --frozen-lockfile --ignore-scripts --offline && pnpm -C site exec lint-staged"
+  },
+  "lint-staged": {
+    "*": [
+      "vp lint --fix --no-error-on-unmatched-pattern",
+      "vp fmt --no-error-on-unmatched-pattern"
+    ]
+  },
+  "engines": {
+    "node": "^24.22.0 || >=26.12.0"
+  },
+  "packageManager": "pnpm@12.11.2"
+}

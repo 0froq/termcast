@@ -1,0 +1,19 @@
+---
+title: Changelog
+description: Notable changes in termcast.
+order: 3
+---
+
+## Unreleased
+
+- Added `termcast web`, a loopback-only browser terminal using embedded xterm.js and your login shell configuration.
+- Added app icon previews and restored clipboard image previews through Bubble Tea v2's image pipeline.
+- Updated app previews to show only bundle id and path.
+- Hid hidden installer folders and nested helper app bundles from app search.
+- Applied app usage to the Open With picker and live re-ranking.
+
+## 0.1.0
+
+- Initial launcher: apps, calculator and converters, system commands, clipboard history, file search, emoji, snippets, script commands, oo and lo integrations.
+- Added TUI with adaptive palette, full-row selection, square input box and bar cursor.
+- Added macOS daemon, LaunchAgent management, SQLite store, exchange-rate cache and quick terminal recipes.
