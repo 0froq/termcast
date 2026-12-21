@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -38,7 +39,8 @@ var (
 	infoStyle           = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
 	warnStyle           = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
 	borderStyle         = lipgloss.NewStyle().Foreground(colBorder)
-	inputBoxStyle       = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
+	inputBoxStyle       = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(colBorder).Padding(0, 1)
+	outputBoxStyle      = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
 	cardStyle           = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
 	warnCardStyle       = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
 	selBgStyle          = lipgloss.NewStyle().Background(colSelectBg)
@@ -77,7 +79,7 @@ func (m *Model) View() string {
 	}
 
 	header := m.renderHeader()
-	input := m.renderInputBox(m.input.View())
+	input := m.renderInputBox(renderTextInput(m.input))
 	var body []string
 	switch {
 	case m.confirm != nil:
@@ -149,6 +151,65 @@ func (m *Model) renderHeader() string {
 func (m *Model) renderInputBox(view string) string {
 	w, _ := m.viewSize()
 	return inputBoxStyle.Width(maxInt(10, w-2)).Render(view)
+}
+
+// renderTextInput draws the input value with a thin bar cursor, keeping the
+// textinput model for editing, cursor position and horizontal scrolling.
+func renderTextInput(ti textinput.Model) string {
+	width := ti.Width
+	if width < 4 {
+		width = 40
+	}
+	prompt := promptStyle.Render(ti.Prompt)
+	cursor := accentStyle.Render("│")
+	value := ti.Value()
+	if value == "" {
+		placeholder := truncateWidth(ti.Placeholder, maxInt(0, width-1))
+		return prompt + cursor + faintStyle.Render(placeholder)
+	}
+	runes := []rune(value)
+	pos := ti.Position()
+	if pos < 0 {
+		pos = 0
+	}
+	if pos > len(runes) {
+		pos = len(runes)
+	}
+	before := string(runes[:pos])
+	after := string(runes[pos:])
+	limit := maxInt(1, width-1)
+	for before != "" && lipgloss.Width(before)+1+lipgloss.Width(after) > limit {
+		r := []rune(before)
+		before = string(r[1:])
+	}
+	if rem := limit - lipgloss.Width(before) - 1; lipgloss.Width(after) > rem {
+		if rem <= 0 {
+			after = ""
+		} else {
+			after = cutWidth(after, rem)
+		}
+	}
+	return prompt + textStyle.Render(before) + cursor + textStyle.Render(after)
+}
+
+func cutWidth(s string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if lipgloss.Width(s) <= width {
+		return s
+	}
+	var b strings.Builder
+	used := 0
+	for _, r := range s {
+		rw := lipgloss.Width(string(r))
+		if used+rw > width {
+			break
+		}
+		b.WriteRune(r)
+		used += rw
+	}
+	return b.String()
 }
 
 func (m *Model) renderMain(height int) []string {
@@ -575,7 +636,7 @@ func (m *Model) viewPrompt() string {
 		}
 	}
 	body = append(body, "")
-	body = append(body, strings.Split(m.renderInputBox(p.Input.View()), "\n")...)
+	body = append(body, strings.Split(m.renderInputBox(renderTextInput(p.Input)), "\n")...)
 	return m.compose(m.renderHeader(), "", body, m.statusBar())
 }
 
@@ -587,7 +648,7 @@ func (m *Model) viewPicker() string {
 			selectedTitleStyle.Render(truncateWidth(p.File.Name, maxInt(8, w-16))),
 		"",
 	}
-	body = append(body, strings.Split(m.renderInputBox(p.Input.View()), "\n")...)
+	body = append(body, strings.Split(m.renderInputBox(renderTextInput(p.Input)), "\n")...)
 	body = append(body, "")
 	availRows := maxInt(3, h-9)
 	if len(p.Apps) == 0 {
@@ -664,7 +725,7 @@ func (m *Model) viewFullOutput() string {
 	if out.Error != "" {
 		titleLine += "  " + warnStyle.Render(truncateWidth(out.Error, maxInt(6, w/3)))
 	}
-	box := inputBoxStyle.Width(maxInt(10, w-2)).Render(out.Viewport.View())
+	box := outputBoxStyle.Width(maxInt(10, w-2)).Render(out.Viewport.View())
 	return strings.Join([]string{header, titleLine, box, m.statusBar()}, "\n")
 }
 

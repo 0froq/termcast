@@ -286,6 +286,7 @@ func newInput(placeholder string) textinput.Model {
 	ti.PlaceholderStyle = faintStyle
 	ti.CharLimit = 512
 	ti.Width = 72
+	_ = ti.SetCursorMode(textinput.CursorHide)
 	return ti
 }
 

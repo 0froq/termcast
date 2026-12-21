@@ -63,7 +63,8 @@ A Homebrew formula is not included in this initial version; `go install` or
 ## Interface design
 
 - A single-column, full-height canvas: slim header with the active mode and
-  result position, a rounded input box, and a pinned status bar with key hints.
+  result position, a square-cornered input box with a thin bar cursor, and a
+  pinned status bar with key hints.
 - On wide terminals (96+ columns) the list and preview sit side by side with a
   subtle gutter; narrower terminals stack them with a divider.
 - Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …) and
