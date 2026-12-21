@@ -8,43 +8,44 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// Palette: one violet accent, a cool secondary for tags and metadata, and
-// neutral text tones. Everything adapts to light and dark terminal themes.
+// Palette: neutral ink and slate surfaces, one blue accent, and semantic
+// green/amber/red for status only. Everything adapts to terminal light/dark.
 var (
-	colAccent   = lipgloss.AdaptiveColor{Light: "#5B3FD1", Dark: "#C4B5FD"}
-	colAccent2  = lipgloss.AdaptiveColor{Light: "#0F766E", Dark: "#7DD3FC"}
-	colText     = lipgloss.AdaptiveColor{Light: "#1F2430", Dark: "#E6E7EB"}
-	colMuted    = lipgloss.AdaptiveColor{Light: "#6B7280", Dark: "#9AA0AE"}
-	colFaint    = lipgloss.AdaptiveColor{Light: "#A1A7B3", Dark: "#6B7080"}
-	colBorder   = lipgloss.AdaptiveColor{Light: "#C9C0EA", Dark: "#4A4560"}
-	colSurface  = lipgloss.AdaptiveColor{Light: "#F3F1FA", Dark: "#1E1C2A"}
-	colOnAccent = lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#16131F"}
+	colAccent   = lipgloss.AdaptiveColor{Light: "#3451B2", Dark: "#7AA2F7"}
+	colText     = lipgloss.AdaptiveColor{Light: "#1E2330", Dark: "#E4E7EF"}
+	colMuted    = lipgloss.AdaptiveColor{Light: "#626B7E", Dark: "#8E96A8"}
+	colFaint    = lipgloss.AdaptiveColor{Light: "#9AA3B2", Dark: "#5F6779"}
+	colBorder   = lipgloss.AdaptiveColor{Light: "#C9D0DE", Dark: "#353B4B"}
+	colSelectBg = lipgloss.AdaptiveColor{Light: "#E7EBF5", Dark: "#242936"}
 	colDanger   = lipgloss.AdaptiveColor{Light: "#B91C1C", Dark: "#FF9B9B"}
 	colSuccess  = lipgloss.AdaptiveColor{Light: "#047857", Dark: "#8CE99A"}
 	colWarning  = lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FFD479"}
 )
 
 var (
-	brandStyle            = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	badgeStyle            = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	textStyle             = lipgloss.NewStyle().Foreground(colText)
-	dimStyle              = lipgloss.NewStyle().Foreground(colMuted)
-	faintStyle            = lipgloss.NewStyle().Foreground(colFaint)
-	accentStyle           = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	promptStyle           = accentStyle
-	tagStyle              = lipgloss.NewStyle().Foreground(colAccent2)
-	tagPillStyle          = lipgloss.NewStyle().Bold(true).Foreground(colOnAccent).Background(colAccent)
-	selectedTitleStyle    = lipgloss.NewStyle().Bold(true).Foreground(colText)
-	selectedSubtitleStyle = lipgloss.NewStyle().Foreground(colAccent2)
-	selectedMarkerStyle   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	previewKeyStyle       = lipgloss.NewStyle().Foreground(colAccent2)
-	previewLabelStyle     = lipgloss.NewStyle().Bold(true).Foreground(colAccent2)
-	infoStyle             = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
-	warnStyle             = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
-	borderStyle           = lipgloss.NewStyle().Foreground(colBorder)
-	inputBoxStyle         = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
-	cardStyle             = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
-	warnCardStyle         = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
+	brandStyle          = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	badgeStyle          = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	textStyle           = lipgloss.NewStyle().Foreground(colText)
+	dimStyle            = lipgloss.NewStyle().Foreground(colMuted)
+	faintStyle          = lipgloss.NewStyle().Foreground(colFaint)
+	accentStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	promptStyle         = accentStyle
+	tagStyle            = lipgloss.NewStyle().Foreground(colAccent)
+	selectedTitleStyle  = lipgloss.NewStyle().Bold(true).Foreground(colText)
+	selectedMarkerStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	previewKeyStyle     = lipgloss.NewStyle().Foreground(colAccent)
+	previewLabelStyle   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	infoStyle           = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
+	warnStyle           = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
+	borderStyle         = lipgloss.NewStyle().Foreground(colBorder)
+	inputBoxStyle       = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
+	cardStyle           = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
+	warnCardStyle       = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
+	selBgStyle          = lipgloss.NewStyle().Background(colSelectBg)
+	selMarkerStyle      = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
+	selTagStyle         = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent)
+	selTitleStyle       = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText).Bold(true)
+	selSubStyle         = lipgloss.NewStyle().Background(colSelectBg).Foreground(colMuted)
 )
 
 func (m *Model) viewSize() (int, int) {
@@ -253,23 +254,19 @@ func candidateTag(key string) string {
 func renderCandidateRow(c Candidate, width int, selected bool) string {
 	title := c.Title
 	if width < 30 {
+		text := truncateWidth(title, maxInt(4, width-2))
 		if selected {
-			return selectedMarkerStyle.Render("▌ ") + selectedTitleStyle.Render(truncateWidth(title, maxInt(4, width-2)))
+			row := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(text)
+			if pad := width - 2 - lipgloss.Width(text); pad > 0 {
+				row += selBgStyle.Render(strings.Repeat(" ", pad))
+			}
+			return row
 		}
-		return "  " + textStyle.Render(truncateWidth(title, maxInt(4, width-2)))
+		return "  " + textStyle.Render(text)
 	}
 
 	tag := truncateWidth(candidateTag(c.Key), 5)
 	inner := fmt.Sprintf("%-5s", tag)
-	marker := "  "
-	var tagBlock string
-	if selected {
-		marker = selectedMarkerStyle.Render("▌ ")
-		tagBlock = tagPillStyle.Render(" " + inner + " ")
-	} else {
-		tagBlock = tagStyle.Render(" " + inner + " ")
-	}
-
 	prefixW := 2 + 7 + 1
 	avail := maxInt(10, width-prefixW)
 	sub := c.Subtitle
@@ -284,22 +281,33 @@ func renderCandidateRow(c Candidate, width int, selected bool) string {
 		titleMax = maxInt(6, avail-subW-2)
 	}
 	title = truncateWidth(title, titleMax)
+
+	marker := "  "
+	tagBlock := tagStyle.Render(" " + inner + " ")
+	sep := " "
 	titleStyled := textStyle.Render(title)
+	subStyle := dimStyle
+	padStyle := lipgloss.NewStyle()
 	if selected {
-		titleStyled = selectedTitleStyle.Render(title)
+		marker = selMarkerStyle.Render("▌ ")
+		tagBlock = selTagStyle.Render(" " + inner + " ")
+		sep = selBgStyle.Render(" ")
+		titleStyled = selTitleStyle.Render(title)
+		subStyle = selSubStyle
+		padStyle = selBgStyle
 	}
 
-	row := marker + tagBlock + " " + titleStyled
+	row := marker + tagBlock + sep + titleStyled
 	if subW > 0 {
 		gap := avail - lipgloss.Width(title) - subW
 		if gap < 2 {
 			gap = 2
 		}
-		subStyle := dimStyle
-		if selected {
-			subStyle = selectedSubtitleStyle
+		row += padStyle.Render(strings.Repeat(" ", gap)) + subStyle.Render(sub)
+	} else if selected {
+		if pad := avail - lipgloss.Width(title); pad > 0 {
+			row += padStyle.Render(strings.Repeat(" ", pad))
 		}
-		row += strings.Repeat(" ", gap) + subStyle.Render(sub)
 	}
 	return row
 }
@@ -498,7 +506,11 @@ func (m *Model) renderActionPanel(width int) []string {
 		}
 		label = truncateWidth(label, innerW-2)
 		if i == m.actionIndex {
-			lines = append(lines, selectedMarkerStyle.Render("▌ ")+selectedTitleStyle.Render(label))
+			row := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(label)
+			if pad := innerW - 2 - lipgloss.Width(label); pad > 0 {
+				row += selBgStyle.Render(strings.Repeat(" ", pad))
+			}
+			lines = append(lines, row)
 		} else {
 			lines = append(lines, "  "+textStyle.Render(label))
 		}
@@ -599,9 +611,13 @@ func (m *Model) viewPicker() string {
 			row := truncateWidth(title, maxInt(6, w-8))
 			_, running := findRunning(app, m.running)
 			if i == p.Selected {
-				line := selectedMarkerStyle.Render("▌ ") + selectedTitleStyle.Render(row)
+				plain := "▌ " + row
 				if running {
-					line += dimStyle.Render("  ·  running")
+					plain += "  ·  running"
+				}
+				line := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(strings.TrimPrefix(plain, "▌ "))
+				if pad := maxInt(0, w-4) - lipgloss.Width(plain); pad > 0 {
+					line += selBgStyle.Render(strings.Repeat(" ", pad))
 				}
 				body = append(body, line)
 			} else {
@@ -740,7 +756,7 @@ func (m *Model) statusBar() string {
 		gap = 0
 	}
 	line := left + strings.Repeat(" ", gap) + hints
-	style := lipgloss.NewStyle().Background(colSurface).Foreground(colMuted).Width(w)
+	style := lipgloss.NewStyle().Foreground(colMuted)
 	if m.statusErr != "" {
 		style = style.Foreground(colDanger).Bold(true)
 	} else if m.statusInfo != "" {

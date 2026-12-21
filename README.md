@@ -66,13 +66,16 @@ A Homebrew formula is not included in this initial version; `go install` or
   result position, a rounded input box, and a pinned status bar with key hints.
 - On wide terminals (96+ columns) the list and preview sit side by side with a
   subtle gutter; narrower terminals stack them with a divider.
-- Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …), an
-  accent marker and pill for the selection, and right-aligned subtitles.
+- Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …) and
+  right-aligned subtitles. The selected row is highlighted across its full
+  width with a slate background and a blue side marker; tags are plain text,
+  not colored pills.
 - Previews have a small header, a rule, and styled `Label: value` metadata.
   Overlays (actions, confirmations, argument prompts, app picker, script
   output) use rounded cards.
-- One adaptive light/dark palette: violet accent, cool teal secondary for tags
-  and preview keys, neutral ink text, and muted rules.
+- One adaptive light/dark palette: a single blue accent, neutral ink and slate
+  surfaces, semantic green/amber/red for status only, and no tinted status
+  bar background.
 
 ## Usage
 
