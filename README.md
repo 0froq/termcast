@@ -174,11 +174,11 @@ uses the explicit target. Defaults are `[currency] primary = "USD"`,
 ```toml
 [integrations]
 oo = "oo"
-lo = "/path/to/mock-lo --json"
+lo = "/path/to/mock-lo"
 ```
 
-If the value is a path with arguments, point it at an executable wrapper script
-instead; the configured value is executed as the program path.
+The configured value is executed as the program path; if you need extra
+arguments, point it at an executable wrapper script instead.
 
 ### File search
 
