@@ -88,6 +88,10 @@ CREATE TABLE IF NOT EXISTS usage_stats (
   count INTEGER NOT NULL DEFAULT 0,
   last_used_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS favorites (
+  item_key TEXT PRIMARY KEY,
+  pinned_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -495,6 +499,36 @@ func (s *Store) GetUsage() (map[string]Usage, error) {
 		}
 		u.LastUsedAt = time.Unix(last, 0)
 		out[key] = u
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SetFavorite(key string, pinned bool, now time.Time) error {
+	if key == "" {
+		return nil
+	}
+	if pinned {
+		_, err := s.db.Exec(`INSERT INTO favorites (item_key, pinned_at) VALUES (?, ?)
+			ON CONFLICT(item_key) DO UPDATE SET pinned_at = excluded.pinned_at`, key, now.Unix())
+		return err
+	}
+	_, err := s.db.Exec(`DELETE FROM favorites WHERE item_key = ?`, key)
+	return err
+}
+
+func (s *Store) ListFavorites() (map[string]bool, error) {
+	rows, err := s.db.Query(`SELECT item_key FROM favorites`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		out[key] = true
 	}
 	return out, rows.Err()
 }

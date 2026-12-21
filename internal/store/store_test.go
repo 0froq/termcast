@@ -240,3 +240,28 @@ func TestAppsRatesUsageMeta(t *testing.T) {
 		t.Error("GetMeta missing reported ok")
 	}
 }
+
+func TestFavorites(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	t0 := time.Unix(1_700_000_000, 0)
+	if err := s.SetFavorite("app:a", true, t0); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetFavorite("sys:lock", true, t0); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetFavorite("app:a", false, t0); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.ListFavorites()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || !got["sys:lock"] || got["app:a"] {
+		t.Errorf("favorites = %v, want only sys:lock", got)
+	}
+}

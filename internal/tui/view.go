@@ -342,7 +342,7 @@ func (m *Model) renderListLines(width, maxRows int) []string {
 	end := minInt(len(m.results), start+window)
 	lines := make([]string, 0, end-start)
 	for i := start; i < end; i++ {
-		lines = append(lines, renderCandidateRow(m.results[i], width, i == m.selected))
+		lines = append(lines, renderCandidateRow(m.results[i], width, i == m.selected, m.favorites[m.results[i].Key]))
 	}
 	return lines
 }
@@ -380,9 +380,12 @@ func candidateTag(key string) string {
 	}
 }
 
-func renderCandidateRow(c Candidate, width int, selected bool) string {
+func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) string {
 	title := c.Title
 	if width < 30 {
+		if pinned {
+			title = "★ " + title
+		}
 		text := truncateWidth(title, maxInt(4, width-2))
 		if selected {
 			row := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(text)
@@ -396,6 +399,9 @@ func renderCandidateRow(c Candidate, width int, selected bool) string {
 
 	tag := truncateWidth(candidateTag(c.Key), 5)
 	inner := fmt.Sprintf("%-5s", tag)
+	if pinned {
+		inner = fmt.Sprintf("%-4s★", truncateWidth(tag, 4))
+	}
 	prefixW := 2 + 7 + 1
 	avail := maxInt(10, width-prefixW)
 	sub := c.Subtitle
@@ -669,12 +675,19 @@ func (m *Model) renderActionPanel(width int) []string {
 		maxW = maxInt(18, width-2)
 	}
 	innerW := maxInt(12, maxW-6)
+	m.actionInput.SetWidth(maxInt(8, innerW-2))
 	lines := []string{
 		accentStyle.Render("ACTIONS") + faintStyle.Render("  ·  ") +
 			selectedTitleStyle.Render(truncateWidth(m.actionCand.Title, maxInt(8, innerW-12))),
 		"",
+		renderTextInput(m.actionInput),
+		"",
 	}
-	for i, a := range m.actionCand.Actions {
+	actions := m.filteredActions()
+	if len(actions) == 0 {
+		lines = append(lines, "  "+dimStyle.Render("No matching actions"))
+	}
+	for i, a := range actions {
 		label := a.Label
 		if a.Destructive {
 			label += "  (confirm)"
@@ -885,7 +898,7 @@ func (m *Model) keyHints() string {
 	case m.picker != nil:
 		return "↑↓ select  ·  Enter open  ·  Esc cancel"
 	case m.actionPanel:
-		return "↑↓ select  ·  Enter run  ·  Esc close"
+		return "type to filter  ·  ↑↓ select  ·  Enter run  ·  Esc close"
 	case m.output != nil:
 		if m.output.Kind == "fullOutput" {
 			return "↑↓ scroll  ·  Enter copy & exit  ·  Esc back"

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -91,5 +92,73 @@ func TestOpenFileWithBumpsAppUsage(t *testing.T) {
 	_ = m.runOpenFileWith(files.File{Path: "/tmp/a.txt"}, apps.App{Path: "/Applications/Beta.app"})
 	if got := m.usage["app:/Applications/Beta.app"].Count; got != 1 {
 		t.Fatalf("usage count = %d, want 1", got)
+	}
+}
+
+func TestFilterActions(t *testing.T) {
+	actions := []Action{{Label: "Open"}, {Label: "Reveal in Finder"}, {Label: "Pin to top"}}
+	got := filterActions(actions, "finder")
+	if len(got) != 1 || got[0].Label != "Reveal in Finder" {
+		t.Fatalf("filterActions = %+v", got)
+	}
+	if got := filterActions(actions, "  "); len(got) != 3 {
+		t.Fatalf("blank query should keep all actions, got %d", len(got))
+	}
+}
+
+func TestToggleFavoritePersistsAndRanks(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(filepath.Join(dir, "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	now := time.Now()
+	m := &Model{
+		store:     st,
+		nowFn:     func() time.Time { return now },
+		favorites: map[string]bool{},
+		usage:     map[string]store.Usage{},
+		candidates: []Candidate{
+			{Key: "app:a", Title: "Alpha", Texts: []string{"Alpha"}, Weight: 1, Order: 0},
+			{Key: "app:b", Title: "Beta", Texts: []string{"Beta"}, Weight: 1, Order: 1},
+		},
+	}
+	m.mode = ModeRoot
+	m.recomputeRanked()
+	m.selected = 1
+	m.toggleFavorite("app:b")
+	m.recomputeRankedKeeping("app:b")
+	if !m.favorites["app:b"] {
+		t.Fatal("favorite was not recorded")
+	}
+	if len(m.results) != 2 || m.results[0].Key != "app:b" || m.selected != 0 {
+		t.Fatalf("results = %+v selected = %d, want app:b first", m.results, m.selected)
+	}
+	got, err := st.ListFavorites()
+	if err != nil || !got["app:b"] {
+		t.Fatalf("store favorites = %v, %v", got, err)
+	}
+	m.toggleFavorite("app:b")
+	if m.favorites["app:b"] {
+		t.Fatal("unpin did not remove favorite")
+	}
+}
+
+func TestOpenActionPanelAddsFavoriteAction(t *testing.T) {
+	m := &Model{
+		width:     100,
+		favorites: map[string]bool{},
+		results: []Candidate{{
+			Key:     "app:a",
+			Title:   "Alpha",
+			Actions: []Action{{Label: "Open"}},
+		}},
+	}
+	if cmd := m.openActionPanel(); cmd == nil {
+		t.Fatal("openActionPanel should focus the action filter input")
+	}
+	if !m.actionPanel || len(m.actionCand.Actions) != 2 || m.actionCand.Actions[1].Label != "Pin to top" {
+		t.Fatalf("action panel = %+v", m.actionCand.Actions)
 	}
 }

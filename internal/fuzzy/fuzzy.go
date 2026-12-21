@@ -14,6 +14,7 @@ type Candidate struct {
 	Key      string
 	Texts    []string
 	Weight   float64
+	Pinned   bool
 	Usage    int
 	LastUsed time.Time
 	Order    int
@@ -37,7 +38,7 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 	out := make([]Ranked, 0, len(cands))
 	if query == "" {
 		for _, c := range cands {
-			out = append(out, Ranked{Candidate: c, Total: c.Weight*10 + usageBoost(c, now)})
+			out = append(out, Ranked{Candidate: c, Total: c.Weight*10 + rankBoost(c, now)})
 		}
 		sortRanked(out)
 		return out
@@ -67,11 +68,20 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 		if !matched {
 			continue
 		}
-		total := float64(best) + c.Weight*10 + usageBoost(c, now)
+		total := float64(best) + c.Weight*10 + rankBoost(c, now)
 		out = append(out, Ranked{Candidate: c, Score: best, Total: total})
 	}
 	sortRanked(out)
 	return out
+}
+
+const pinnedBoost = 100000
+
+func rankBoost(c Candidate, now time.Time) float64 {
+	if c.Pinned {
+		return pinnedBoost + usageBoost(c, now)
+	}
+	return usageBoost(c, now)
 }
 
 func usageBoost(c Candidate, now time.Time) float64 {

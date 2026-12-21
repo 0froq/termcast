@@ -18,6 +18,9 @@ designed to run offline.
   (capped at 20) and a 7-day recency bonus. The Open With app picker shares app
   usage, and a tracked action re-ranks the current list in place while keeping
   the selection on the same item.
+- **Favorites and action search** — pin any result to the top from the action
+  panel. Pinned items outrank other matches, and the action panel has its own
+  live filter.
 - **Browser terminal** — `termcast web` opens a loopback-only browser terminal
   powered by an embedded xterm.js. It uses your login shell configuration
   (`zsh`, `bash`, `sh` or `fish`) and launches termcast in the current directory.
@@ -64,6 +67,7 @@ From a checkout:
 
 ```sh
 make build          # builds ./termcast
+make dist           # builds dist/termcast_<version>_darwin_<arch>.tar.gz and SHA256SUMS
 make check          # gofmt check, go vet, go test, build
 ```
 
@@ -124,6 +128,9 @@ termcast -h | --help
   and loaded.
 - `termcast web` starts a local browser terminal for the TUI. `--no-open` prints
   the URL without opening a browser.
+- `termcast doctor` checks config, store, daemon, LaunchAgent, required macOS
+  commands and the current terminal environment. It returns non-zero only on
+  failures.
 
 ### Browser terminal
 
@@ -156,9 +163,14 @@ termcast still runs as a local macOS process.
 | `Ctrl+C` | Exit |
 | `Backspace` (empty input) | Return from a subview to the root view |
 
-The Action Panel lists every secondary action for the selected item. For
-destructive system commands and clearing clipboard history, pressing `Enter` on
-the action asks for a second confirmation; `Esc` cancels.
+The Action Panel lists every secondary action for the selected item. Start
+typing to filter actions, use `↑` / `↓` to move, `Enter` to run. `Esc` clears the
+filter first, then closes the panel. For destructive system commands and
+clearing clipboard history, pressing `Enter` on the action asks for a second
+confirmation; `Esc` cancels.
+
+Every action panel includes **Pin to top** / **Unpin from top**. Favorites are
+stored in SQLite, show a `★` in the list, and rank above other matching results.
 
 ### Prefix views
 

@@ -101,20 +101,37 @@ func (m *Model) runActionNow(key string, a Action) tea.Cmd {
 	if a.Run != nil {
 		cmd = a.Run(m)
 	}
-	if bumped {
+	if bumped || a.Rerank {
 		m.recomputeRankedKeeping(key)
 	}
 	return cmd
 }
 
-func (m *Model) openActionPanel() {
+func (m *Model) openActionPanel() tea.Cmd {
 	cand, ok := m.selectedCandidate()
 	if !ok || len(cand.Actions) == 0 {
-		return
+		return nil
 	}
+	actions := append([]Action(nil), cand.Actions...)
+	label := "Pin to top"
+	if m.favorites[cand.Key] {
+		label = "Unpin from top"
+	}
+	actions = append(actions, Action{
+		Label:  label,
+		Rerank: true,
+		Run: func(m *Model) tea.Cmd {
+			m.toggleFavorite(cand.Key)
+			return nil
+		},
+	})
+	cand.Actions = actions
 	m.actionPanel = true
 	m.actionIndex = 0
 	m.actionCand = cand
+	m.actionInput = newInput("Filter actions…")
+	m.actionInput.SetWidth(maxInt(16, minInt(44, inputTextWidth(m.width)-2)))
+	return m.actionInput.Focus()
 }
 
 func (m *Model) startSnippet(s snippets.Snippet) tea.Cmd {

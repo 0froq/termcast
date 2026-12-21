@@ -16,6 +16,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.input.SetWidth(inputTextWidth(m.width))
+		if m.actionPanel {
+			m.actionInput.SetWidth(maxInt(16, minInt(44, inputTextWidth(m.width)-2)))
+		}
 		if m.prompt != nil {
 			m.prompt.Input.SetWidth(inputTextWidth(m.width))
 		}
@@ -297,8 +300,17 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
-	if m.confirm != nil || m.actionPanel || m.output != nil {
+	if m.confirm != nil || m.output != nil {
 		return m, nil
+	}
+	if m.actionPanel {
+		prev := m.actionInput.Value()
+		var cmd tea.Cmd
+		m.actionInput, cmd = m.actionInput.Update(msg)
+		if m.actionInput.Value() != prev {
+			m.actionIndex = 0
+		}
+		return m, cmd
 	}
 	if m.prompt != nil {
 		var cmd tea.Cmd
@@ -419,9 +431,14 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	if m.actionPanel {
-		cand := m.actionCand
+		actions := m.filteredActions()
 		switch key {
 		case "esc":
+			if m.actionInput.Value() != "" {
+				m.actionInput.SetValue("")
+				m.actionIndex = 0
+				return m, nil
+			}
 			m.actionPanel = false
 			return m, nil
 		case "up", "ctrl+p":
@@ -430,25 +447,30 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		case "down", "ctrl+n", "ctrl+j":
-			if m.actionIndex < len(cand.Actions)-1 {
+			if m.actionIndex < len(actions)-1 {
 				m.actionIndex++
 			}
 			return m, nil
 		case "enter":
-			if m.actionIndex < 0 || m.actionIndex >= len(cand.Actions) {
-				m.actionPanel = false
+			if len(actions) == 0 || m.actionIndex < 0 || m.actionIndex >= len(actions) {
 				return m, nil
 			}
-			a := cand.Actions[m.actionIndex]
+			a := actions[m.actionIndex]
 			m.actionPanel = false
-			return m, m.executeAction(cand.Key, a)
+			return m, m.executeAction(m.actionCand.Key, a)
+		default:
+			prev := m.actionInput.Value()
+			var cmd tea.Cmd
+			m.actionInput, cmd = m.actionInput.Update(msg)
+			if m.actionInput.Value() != prev {
+				m.actionIndex = 0
+			}
+			return m, cmd
 		}
-		return m, nil
 	}
 
 	if key == m.cfg.Keys.ActionPanel {
-		m.openActionPanel()
-		return m, nil
+		return m, m.openActionPanel()
 	}
 	switch key {
 	case "up", "ctrl+p":

@@ -16,6 +16,7 @@ import (
 
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/daemon"
+	"github.com/0froq/termcast/internal/doctor"
 	"github.com/0froq/termcast/internal/launchd"
 	"github.com/0froq/termcast/internal/paths"
 	"github.com/0froq/termcast/internal/store"
@@ -23,7 +24,7 @@ import (
 	"github.com/0froq/termcast/internal/webterm"
 )
 
-const Version = "0.1.0"
+var Version = "0.1.0"
 
 type commandKind int
 
@@ -36,6 +37,7 @@ const (
 	cmdDaemonUninstall
 	cmdDaemonStatus
 	cmdWeb
+	cmdDoctor
 )
 
 type parsed struct {
@@ -52,6 +54,7 @@ type Options struct {
 	Now     func() time.Time
 	Launchd *launchd.Manager
 	Web     webterm.Options
+	Doctor  doctor.Options
 }
 
 func helpText() string {
@@ -61,6 +64,7 @@ Usage:
   termcast [--cwd <path>] [--config <file>]
   termcast daemon [install|uninstall|status]
   termcast web [--no-open]
+  termcast doctor
   termcast --version
   termcast -h | --help
 
@@ -71,6 +75,7 @@ Commands:
   termcast daemon uninstall     Boot the LaunchAgent out and remove its plist
   termcast daemon status        Show whether the LaunchAgent is installed and loaded
   termcast web                  Run the TUI in a local browser terminal
+  termcast doctor               Check config, store, daemon, launchd and terminal setup
 
 Flags:
   --cwd <path>        Working directory passed from the quick-terminal recipe
@@ -132,6 +137,8 @@ func parseArgs(args []string) (parsed, error) {
 				p.kind = cmdDaemon
 			case !daemonMode && p.kind == cmdTUI && a == "web":
 				p.kind = cmdWeb
+			case !daemonMode && p.kind == cmdTUI && a == "doctor":
+				p.kind = cmdDoctor
 			case daemonMode && p.kind == cmdDaemon && a == "install":
 				p.kind = cmdDaemonInstall
 			case daemonMode && p.kind == cmdDaemon && a == "uninstall":
@@ -181,6 +188,26 @@ func Run(args []string, opts Options) int {
 		return runDaemonManage(p, stdout, stderr, opts)
 	case cmdWeb:
 		return runWeb(p, stdout, stderr, opts)
+	case cmdDoctor:
+		return runDoctor(p, stdout, stderr, opts)
+	}
+	return 0
+}
+
+func runDoctor(p parsed, stdout, _ io.Writer, opts Options) int {
+	dopts := opts.Doctor
+	if dopts.Version == "" {
+		dopts.Version = Version
+	}
+	if p.configPath != "" {
+		dopts.ConfigPath = p.configPath
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	checks := doctor.Run(ctx, dopts)
+	fmt.Fprint(stdout, doctor.Format(checks))
+	if doctor.HasFailures(checks) {
+		return 1
 	}
 	return 0
 }

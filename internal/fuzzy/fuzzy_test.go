@@ -104,3 +104,23 @@ func TestRankEmptyQueryReturnsAll(t *testing.T) {
 		t.Errorf("empty query score = %d, want 0", got[0].Score)
 	}
 }
+
+func TestRankPinnedBeforeUsage(t *testing.T) {
+	mk := func(key string, pinned bool, usage int) Candidate {
+		return Candidate{Key: key, Texts: []string{"terminal"}, Weight: 1, Usage: usage, LastUsed: testNow, Pinned: pinned}
+	}
+	got := keys(Rank("terminal", []Candidate{
+		mk("used", false, 20),
+		mk("pinned", true, 0),
+	}, testNow))
+	if len(got) != 2 || got[0] != "pinned" {
+		t.Errorf("pinned order = %v, want pinned first", got)
+	}
+	empty := keys(Rank("", []Candidate{
+		mk("used", false, 20),
+		mk("pinned", true, 0),
+	}, testNow))
+	if len(empty) != 2 || empty[0] != "pinned" {
+		t.Errorf("empty query pinned order = %v, want pinned first", empty)
+	}
+}

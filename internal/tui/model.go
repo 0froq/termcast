@@ -63,6 +63,7 @@ type Action struct {
 	Confirm     string
 	Destructive bool
 	Track       bool
+	Rerank      bool
 	Run         func(m *Model) tea.Cmd
 }
 
@@ -174,11 +175,13 @@ type Model struct {
 	ratesFetching bool
 	ratesTried    bool
 	usage         map[string]store.Usage
+	favorites     map[string]bool
 	statusErr     string
 	statusInfo    string
 	actionPanel   bool
 	actionIndex   int
 	actionCand    Candidate
+	actionInput   textinput.Model
 	confirm       *confirmState
 	prompt        *promptState
 	output        *outputState
@@ -230,6 +233,7 @@ func New(opts Options) *Model {
 		nowFn:      nowFn,
 		mode:       ModeRoot,
 		usage:      map[string]store.Usage{},
+		favorites:  map[string]bool{},
 		rates:      map[string]float64{},
 		cellWidth:  defaultCellWidth,
 		cellHeight: defaultCellHeight,
@@ -250,6 +254,9 @@ func New(opts Options) *Model {
 	if opts.Store != nil {
 		if u, err := m.store.GetUsage(); err == nil && u != nil {
 			m.usage = u
+		}
+		if favs, err := m.store.ListFavorites(); err == nil && favs != nil {
+			m.favorites = favs
 		}
 		if rs, err := m.store.ListRates(); err == nil {
 			for _, r := range rs {
@@ -452,6 +459,7 @@ func (m *Model) recomputeRanked() {
 			Key:      c.Key,
 			Texts:    c.Texts,
 			Weight:   c.Weight,
+			Pinned:   m.favorites[c.Key],
 			Usage:    u.Count,
 			LastUsed: u.LastUsedAt,
 			Order:    i,
@@ -1064,7 +1072,7 @@ func (m *Model) updatePicker() {
 		u := m.usage["app:"+app.Path]
 		fc[i] = fuzzy.Candidate{
 			Key: app.Path, Texts: texts, Weight: 1, Order: i, Target: i,
-			Usage: u.Count, LastUsed: u.LastUsedAt,
+			Pinned: m.favorites["app:"+app.Path], Usage: u.Count, LastUsed: u.LastUsedAt,
 		}
 	}
 	ranked := fuzzy.Rank(q, fc, m.now())
@@ -1101,6 +1109,44 @@ func (m *Model) recomputeRankedKeeping(key string) {
 			return
 		}
 	}
+}
+
+func (m *Model) toggleFavorite(key string) {
+	if key == "" {
+		return
+	}
+	pinned := !m.favorites[key]
+	if m.store != nil {
+		if err := m.store.SetFavorite(key, pinned, m.now()); err != nil {
+			m.setStatusErr(err)
+			return
+		}
+	}
+	if pinned {
+		m.favorites[key] = true
+		m.setStatusInfo("Pinned to top")
+	} else {
+		delete(m.favorites, key)
+		m.setStatusInfo("Unpinned")
+	}
+}
+
+func filterActions(actions []Action, query string) []Action {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return actions
+	}
+	out := make([]Action, 0, len(actions))
+	for _, a := range actions {
+		if strings.Contains(strings.ToLower(a.Label), q) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+func (m *Model) filteredActions() []Action {
+	return filterActions(m.actionCand.Actions, m.actionInput.Value())
 }
 
 func (m *Model) bumpUsage(key string) {
