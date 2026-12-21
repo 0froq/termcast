@@ -70,6 +70,12 @@ termcast daemon install
 
 socket 路径是 `$TMPDIR/termcast.sock`。
 
+## Doctor 和收藏
+
+运行 `termcast doctor` 检查配置、SQLite 存储、daemon、LaunchAgent、必需的 macOS 命令和终端环境。健康时退出码为 0。
+
+在动作面板（`Ctrl+K`）中用 **Pin to top** 置顶结果。置顶项显示 `★` 并排在最前；动作面板内输入文字可以过滤动作。
+
 ## 浏览器终端
 
 ```sh

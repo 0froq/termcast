@@ -6,6 +6,9 @@ order: 3
 
 ## Unreleased
 
+- Added `termcast doctor` and `make dist` release tarballs with checksums.
+- Added favorites/pinning in the action panel, pinned ranking, and live action
+  filtering.
 - Added `termcast web`, a loopback-only browser terminal using embedded xterm.js and your login shell configuration.
 - Added app icon previews and restored clipboard image previews through Bubble Tea v2's image pipeline.
 - Updated app previews to show only bundle id and path.

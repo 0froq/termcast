@@ -70,6 +70,14 @@ termcast daemon install
 
 The socket lives at `$TMPDIR/termcast.sock`.
 
+## Doctor and favorites
+
+Run `termcast doctor` to check config, SQLite store, daemon, LaunchAgent, required
+macOS commands and the terminal environment. A healthy setup exits 0.
+
+Use the action panel (`Ctrl+K`) to pin a result with **Pin to top**. Pinned items
+show `★` and rank first; type in the action panel to filter its actions.
+
 ## Browser terminal
 
 ```sh
