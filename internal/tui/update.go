@@ -1,0 +1,414 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/charmbracelet/bubbles/viewport"
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
+		m.input.Width = maxInt(20, m.width-4)
+		if m.prompt != nil {
+			m.prompt.Input.Width = maxInt(20, m.width-4)
+		}
+		if m.picker != nil {
+			m.picker.Input.Width = maxInt(20, m.width-4)
+		}
+		if m.output != nil && m.output.Kind == "fullOutput" {
+			m.output.Viewport.Width = maxInt(20, m.width-4)
+			m.output.Viewport.Height = maxInt(3, m.height-5)
+		}
+		return m, nil
+
+	case appsLoadedMsg:
+		if msg.err == nil {
+			m.apps = msg.list
+			m.needAppScan = false
+			m.buildAppCandidates()
+			if m.mode == ModeRoot || m.mode == ModeApps {
+				m.refreshResults()
+			}
+		}
+		return m, nil
+
+	case runningAppsMsg:
+		if msg.err == nil {
+			m.running = msg.list
+			m.buildAppCandidates()
+			if m.mode == ModeRoot || m.mode == ModeApps {
+				m.refreshResults()
+			}
+		}
+		return m, nil
+
+	case daemonPingMsg:
+		m.daemonRunning = msg.running
+		if m.mode == ModeClipboard {
+			if msg.running {
+				m.reloadClipboard()
+			}
+			m.refreshResults()
+		}
+		var cmds []tea.Cmd
+		if !msg.running && len(m.rates) == 0 && !m.ratesFetching && !m.ratesTried {
+			m.ratesFetching = true
+			m.ratesTried = true
+			cmds = append(cmds, m.ratesFetchCmd())
+		}
+		return m, tea.Batch(cmds...)
+
+	case ratesRefreshedMsg:
+		m.ratesFetching = false
+		if msg.err == nil && len(msg.rates) > 0 {
+			m.rates = msg.rates
+			m.ratesAt = msg.at
+			if m.mode == ModeRoot {
+				m.refreshResults()
+			}
+		}
+		return m, nil
+
+	case fileDebounceMsg:
+		if msg.seq != m.fileSeq || m.mode != ModeFiles || msg.query != m.query {
+			return m, nil
+		}
+		if m.fileCancel != nil {
+			m.fileCancel()
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		m.fileCancel = cancel
+		m.fileSearching = true
+		searcher := m.fileSearcher
+		seq, q := msg.seq, msg.query
+		cmd := func() tea.Msg {
+			results, err := searcher.Search(ctx, q)
+			return fileResultsMsg{seq: seq, files: results, err: err}
+		}
+		return m, cmd
+
+	case fileResultsMsg:
+		if msg.seq != m.fileSeq {
+			return m, nil
+		}
+		m.fileSearching = false
+		if errors.Is(msg.err, context.Canceled) {
+			return m, nil
+		}
+		if msg.err != nil {
+			m.fileErr = msg.err
+			m.fileResults = nil
+		} else {
+			m.fileErr = nil
+			m.fileResults = msg.files
+		}
+		m.buildFileCandidates()
+		if m.mode == ModeFiles {
+			m.refreshResults()
+		}
+		return m, nil
+
+	case ooDebounceMsg:
+		if msg.seq != m.ooSeq || m.mode != ModeRoot || msg.query != m.query || m.ooDisabled {
+			return m, nil
+		}
+		if m.ooCancel != nil {
+			m.ooCancel()
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		m.ooCancel = cancel
+		client := m.ooClient
+		seq, q := msg.seq, msg.query
+		cmd := func() tea.Msg {
+			target, ok, err := client.Resolve(ctx, q)
+			return ooResultMsg{seq: seq, query: q, target: target, ok: ok, err: err}
+		}
+		return m, cmd
+
+	case ooResultMsg:
+		if msg.seq != m.ooSeq || msg.query != m.query {
+			return m, nil
+		}
+		if msg.err != nil {
+			m.ooDisabled = true
+			m.ooTarget = ""
+			m.ooQuery = ""
+		} else if msg.ok {
+			m.ooTarget = msg.target
+			m.ooQuery = msg.query
+		} else {
+			m.ooTarget = ""
+			m.ooQuery = ""
+		}
+		if m.mode == ModeRoot {
+			m.refreshResults()
+		}
+		return m, nil
+
+	case loLoadedMsg:
+		if msg.seq != m.loSeq {
+			return m, nil
+		}
+		m.loLoading = false
+		if msg.err != nil {
+			m.loErr = msg.err
+			m.loServers = nil
+		} else {
+			m.loErr = nil
+			m.loServers = msg.servers
+		}
+		m.buildLOCandidates()
+		if m.mode == ModeLO {
+			m.refreshResults()
+		}
+		return m, nil
+
+	case scriptDoneMsg:
+		return m.handleScriptDone(msg)
+
+	case tea.KeyMsg:
+		return m.handleKey(msg)
+	}
+	return m, nil
+}
+
+func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
+	res := msg.result
+	switch msg.script.Mode {
+	case "silent":
+		if res.Err != nil {
+			m.setStatusErr(fmt.Errorf("脚本执行失败: %w", res.Err))
+			return m, nil
+		}
+		if res.ExitCode != 0 {
+			m.setStatusErr(fmt.Errorf("脚本退出码 %d: %s", res.ExitCode, strings.TrimSpace(firstNonEmpty(res.Stderr, res.Stdout))))
+			return m, nil
+		}
+		return m, tea.Quit
+
+	case "inline":
+		text := res.Stdout
+		errText := ""
+		if res.Err != nil {
+			errText = res.Err.Error()
+		} else if res.ExitCode != 0 {
+			errText = fmt.Sprintf("退出码 %d", res.ExitCode)
+		}
+		if res.Stderr != "" {
+			if errText != "" {
+				errText += "\n"
+			}
+			errText += strings.TrimSpace(res.Stderr)
+		}
+		if strings.TrimSpace(text) == "" && res.Stderr != "" {
+			text = res.Stderr
+		}
+		m.output = &outputState{
+			Kind:  "inline",
+			Title: msg.script.Title,
+			Text:  text,
+			Copy:  strings.TrimRight(res.Stdout, "\n"),
+			Error: errText,
+		}
+		return m, nil
+
+	case "fullOutput":
+		content := res.Stdout
+		if res.Stderr != "" {
+			if content != "" && !strings.HasSuffix(content, "\n") {
+				content += "\n"
+			}
+			content += res.Stderr
+		}
+		w := m.width
+		if w <= 0 {
+			w = 80
+		}
+		h := m.height
+		if h <= 0 {
+			h = 24
+		}
+		vp := viewport.New(maxInt(20, w-4), maxInt(3, h-5))
+		vp.SetContent(content)
+		errText := ""
+		if res.Err != nil {
+			errText = res.Err.Error()
+		}
+		m.output = &outputState{
+			Kind:     "fullOutput",
+			Title:    msg.script.Title,
+			Text:     content,
+			Copy:     strings.TrimRight(res.Stdout, "\n"),
+			Error:    errText,
+			Viewport: vp,
+		}
+		return m, nil
+
+	default:
+		return m, tea.Quit
+	}
+}
+
+func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	if key == "ctrl+c" {
+		return m, tea.Quit
+	}
+
+	if m.confirm != nil {
+		switch key {
+		case "enter":
+			c := m.confirm
+			m.confirm = nil
+			return m, m.runActionNow(c.CandidateKey, c.Action)
+		case "esc":
+			m.confirm = nil
+			m.setStatusInfo("已取消")
+		}
+		return m, nil
+	}
+
+	if m.prompt != nil {
+		switch key {
+		case "esc":
+			m.prompt = nil
+			return m, nil
+		case "enter":
+			p := m.prompt
+			p.Values[p.Index] = p.Input.Value()
+			p.Index++
+			if p.Index >= len(p.Labels) {
+				kind, sn, sc := p.Kind, p.Snippet, p.Script
+				values := append([]string(nil), p.Values...)
+				m.prompt = nil
+				if kind == "snippet" {
+					return m, m.copySnippetWithArgs(sn, values)
+				}
+				return m, m.executeScript(sc, values)
+			}
+			p.Input.SetValue("")
+			return m, p.Input.Focus()
+		default:
+			var cmd tea.Cmd
+			m.prompt.Input, cmd = m.prompt.Input.Update(msg)
+			return m, cmd
+		}
+	}
+
+	if m.picker != nil {
+		p := m.picker
+		switch key {
+		case "esc":
+			m.picker = nil
+			return m, nil
+		case "enter":
+			if len(p.Apps) == 0 {
+				return m, nil
+			}
+			app, f := p.Apps[p.Selected], p.File
+			m.picker = nil
+			return m, m.runOpenFileWith(f, app)
+		case "up", "ctrl+p":
+			if p.Selected > 0 {
+				p.Selected--
+			}
+			return m, nil
+		case "down", "ctrl+n", "ctrl+j":
+			if p.Selected < len(p.Apps)-1 {
+				p.Selected++
+			}
+			return m, nil
+		default:
+			var cmd tea.Cmd
+			p.Input, cmd = p.Input.Update(msg)
+			m.updatePicker()
+			return m, cmd
+		}
+	}
+
+	if m.output != nil {
+		switch key {
+		case "esc":
+			m.output = nil
+			return m, m.switchMode(ModeRoot, "")
+		case "enter":
+			if m.output.Copy != "" {
+				return m, m.copyTextCmd(m.output.Copy)
+			}
+			return m, nil
+		}
+		if m.output.Kind == "fullOutput" {
+			var cmd tea.Cmd
+			m.output.Viewport, cmd = m.output.Viewport.Update(msg)
+			return m, cmd
+		}
+		return m, nil
+	}
+
+	if m.actionPanel {
+		cand := m.actionCand
+		switch key {
+		case "esc":
+			m.actionPanel = false
+			return m, nil
+		case "up", "ctrl+p":
+			if m.actionIndex > 0 {
+				m.actionIndex--
+			}
+			return m, nil
+		case "down", "ctrl+n", "ctrl+j":
+			if m.actionIndex < len(cand.Actions)-1 {
+				m.actionIndex++
+			}
+			return m, nil
+		case "enter":
+			if m.actionIndex < 0 || m.actionIndex >= len(cand.Actions) {
+				m.actionPanel = false
+				return m, nil
+			}
+			a := cand.Actions[m.actionIndex]
+			m.actionPanel = false
+			return m, m.executeAction(cand.Key, a)
+		}
+		return m, nil
+	}
+
+	if key == m.cfg.Keys.ActionPanel {
+		m.openActionPanel()
+		return m, nil
+	}
+	switch key {
+	case "up", "ctrl+p":
+		m.moveSelection(-1)
+		return m, nil
+	case "down", "ctrl+n", "ctrl+j":
+		m.moveSelection(1)
+		return m, nil
+	case "enter":
+		return m, m.executeSelected()
+	case "esc":
+		if m.mode != ModeRoot {
+			return m, m.switchMode(ModeRoot, "")
+		}
+		return m, tea.Quit
+	case "backspace":
+		if m.input.Value() == "" && m.mode != ModeRoot {
+			return m, m.switchMode(ModeRoot, "")
+		}
+	}
+
+	prev := m.input.Value()
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	if m.input.Value() != prev {
+		qcmd := m.onInputChanged()
+		return m, tea.Batch(cmd, qcmd)
+	}
+	return m, cmd
+}

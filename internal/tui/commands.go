@@ -1,0 +1,230 @@
+package tui
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/0froq/termcast/internal/apps"
+	"github.com/0froq/termcast/internal/daemon"
+	"github.com/0froq/termcast/internal/files"
+	"github.com/0froq/termcast/internal/integrations"
+	"github.com/0froq/termcast/internal/paths"
+	"github.com/0froq/termcast/internal/rates"
+	"github.com/0froq/termcast/internal/scripts"
+)
+
+type appsLoadedMsg struct {
+	list []apps.App
+	err  error
+}
+
+type runningAppsMsg struct {
+	list []apps.RunningApp
+	err  error
+}
+
+type daemonPingMsg struct{ running bool }
+
+type ratesRefreshedMsg struct {
+	rates map[string]float64
+	at    time.Time
+	err   error
+}
+
+type fileDebounceMsg struct {
+	seq   int
+	query string
+}
+
+type fileResultsMsg struct {
+	seq   int
+	files []files.File
+	err   error
+}
+
+type ooDebounceMsg struct {
+	seq   int
+	query string
+}
+
+type ooResultMsg struct {
+	seq    int
+	query  string
+	target string
+	ok     bool
+	err    error
+}
+
+type loLoadedMsg struct {
+	seq     int
+	servers []integrations.LoServer
+	err     error
+}
+
+type scriptDoneMsg struct {
+	script scripts.Script
+	result scripts.RunResult
+}
+
+func (m *Model) scanAppsCmd() tea.Cmd {
+	st := m.store
+	nowFn := m.nowFn
+	return func() tea.Msg {
+		list, err := apps.ScanDefault()
+		if err == nil && st != nil {
+			_ = apps.SyncStore(st, list, nowFn())
+		}
+		return appsLoadedMsg{list: list, err: err}
+	}
+}
+
+func (m *Model) loadRunningAppsCmd() tea.Cmd {
+	return func() tea.Msg {
+		list, err := apps.Running()
+		return runningAppsMsg{list: list, err: err}
+	}
+}
+
+func (m *Model) pingDaemonCmd() tea.Cmd {
+	path := paths.SocketPath()
+	return func() tea.Msg {
+		resp, err := daemon.SendCommand(path, "ping", 200*time.Millisecond)
+		return daemonPingMsg{running: err == nil && strings.TrimSpace(resp) == "pong"}
+	}
+}
+
+func (m *Model) ratesFetchCmd() tea.Cmd {
+	st := m.store
+	nowFn := m.nowFn
+	fetcher := rates.Fetcher{
+		URL:   rates.DefaultURL,
+		Fetch: rates.DefaultFetch,
+		Now:   nowFn,
+		Save: func(r map[string]float64, at time.Time) error {
+			if st != nil {
+				return st.ReplaceRates(r, at)
+			}
+			return nil
+		},
+	}
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		r, at, err := fetcher.Refresh(ctx)
+		return ratesRefreshedMsg{rates: r, at: at, err: err}
+	}
+}
+
+func (m *Model) refreshLOCmd() tea.Cmd {
+	m.loSeq++
+	seq := m.loSeq
+	m.loErr = nil
+	if strings.TrimSpace(m.cfg.Integrations.LO) == "" {
+		m.loLoading = false
+		m.loServers = nil
+		m.loCands = nil
+		return nil
+	}
+	m.loLoading = true
+	client := m.loClient
+	return func() tea.Msg {
+		servers, err := client.List(context.Background())
+		return loLoadedMsg{seq: seq, servers: servers, err: err}
+	}
+}
+
+// queryChangedCmds clears stale async results and schedules the debounced oo
+// preview and file search for the current mode/query.
+func (m *Model) queryChangedCmds() tea.Cmd {
+	if m.ooCancel != nil {
+		m.ooCancel()
+		m.ooCancel = nil
+	}
+	m.ooSeq++
+	m.ooTarget = ""
+	m.ooQuery = ""
+	var cmds []tea.Cmd
+	if m.mode == ModeRoot && m.query != "" && !m.ooDisabled && strings.TrimSpace(m.cfg.Integrations.OO) != "" {
+		seq, q := m.ooSeq, m.query
+		cmds = append(cmds, tea.Tick(120*time.Millisecond, func(time.Time) tea.Msg {
+			return ooDebounceMsg{seq: seq, query: q}
+		}))
+	}
+
+	if m.fileCancel != nil {
+		m.fileCancel()
+		m.fileCancel = nil
+	}
+	m.fileSeq++
+	if m.mode == ModeFiles {
+		if len([]rune(m.query)) < 2 {
+			m.fileResults = nil
+			m.fileErr = nil
+			m.fileSearching = false
+			m.buildFileCandidates()
+		} else {
+			seq, q := m.fileSeq, m.query
+			cmds = append(cmds, tea.Tick(80*time.Millisecond, func(time.Time) tea.Msg {
+				return fileDebounceMsg{seq: seq, query: q}
+			}))
+		}
+	} else {
+		m.fileSearching = false
+	}
+	return tea.Batch(cmds...)
+}
+
+func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
+	m.mode = mode
+	m.query = strings.TrimSpace(query)
+	m.input.SetValue(m.query)
+	m.input.Placeholder = m.placeholderFor(mode)
+	if m.width > 0 {
+		m.input.Width = maxInt(20, m.width-4)
+	}
+	m.selected = 0
+	m.actionPanel = false
+	m.actionIndex = 0
+	m.statusErr = ""
+	m.statusInfo = ""
+
+	var cmds []tea.Cmd
+	switch mode {
+	case ModeClipboard:
+		m.reloadClipboard()
+		cmds = append(cmds, m.pingDaemonCmd())
+	case ModeEmoji:
+		m.ensureEmoji()
+	case ModeLO:
+		cmds = append(cmds, m.refreshLOCmd())
+	}
+	cmds = append(cmds, m.queryChangedCmds())
+	m.rebuildCandidates()
+	m.recomputeRanked()
+	return tea.Batch(cmds...)
+}
+
+func (m *Model) onInputChanged() tea.Cmd {
+	if m.mode == ModeRoot {
+		value := m.input.Value()
+		if mode, rest, ok := m.matchPrefix(value); ok {
+			return m.switchMode(mode, rest)
+		}
+	}
+	m.query = strings.TrimSpace(m.input.Value())
+	m.selected = 0
+	m.statusErr = ""
+	m.statusInfo = ""
+	cmd := m.queryChangedCmds()
+	m.rebuildCandidates()
+	m.recomputeRanked()
+	return cmd
+}
+
+func (m *Model) refreshResults() {
+	m.rebuildCandidates()
+	m.recomputeRanked()
+}

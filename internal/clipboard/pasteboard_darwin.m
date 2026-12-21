@@ -62,6 +62,18 @@ int tc_pb_write_text(const char* text) {
 	}
 }
 
+int tc_pb_write_png(const unsigned char* data, long len) {
+	@autoreleasepool {
+		if (!data || len <= 0) {
+			return 1;
+		}
+		NSData *d = [NSData dataWithBytes:data length:(NSUInteger)len];
+		NSPasteboard *pb = [NSPasteboard generalPasteboard];
+		[pb clearContents];
+		return [pb setData:d forType:NSPasteboardTypePNG] ? 0 : 1;
+	}
+}
+
 int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int* out_height) {
 	@autoreleasepool {
 		if (out_data) *out_data = NULL;

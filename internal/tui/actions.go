@@ -1,0 +1,272 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+	"runtime"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/0froq/termcast/internal/apps"
+	"github.com/0froq/termcast/internal/clipboard"
+	"github.com/0froq/termcast/internal/files"
+	"github.com/0froq/termcast/internal/scripts"
+	"github.com/0froq/termcast/internal/snippets"
+	"github.com/0froq/termcast/internal/syscmd"
+)
+
+func simulatePaste() {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	script := "delay 0.25\ntell application \"System Events\" to keystroke \"v\" using command down"
+	cmd := exec.Command("osascript", "-e", script)
+	if err := cmd.Start(); err == nil && cmd.Process != nil {
+		_ = cmd.Process.Release()
+	}
+}
+
+func (m *Model) copyToClipboard(text string, paste bool) tea.Cmd {
+	if m.pb != nil {
+		if err := m.pb.WriteText(text); err != nil {
+			m.setStatusErr(fmt.Errorf("复制失败: %w", err))
+			return nil
+		}
+	}
+	if paste || m.cfg.Clipboard.PasteOnEnter {
+		simulatePaste()
+	}
+	return tea.Quit
+}
+
+func (m *Model) copyTextCmd(text string) tea.Cmd {
+	return m.copyToClipboard(text, false)
+}
+
+func (m *Model) copyImageToClipboard(path string, paste bool) tea.Cmd {
+	if err := clipboard.WriteImageFile(path); err != nil {
+		m.setStatusErr(fmt.Errorf("复制图片失败: %w", err))
+		return nil
+	}
+	if paste || m.cfg.Clipboard.PasteOnEnter {
+		simulatePaste()
+	}
+	return tea.Quit
+}
+
+func quickLookCmd(path string) tea.Cmd {
+	return func() tea.Msg {
+		cmd := exec.Command("qlmanage", "-p", path)
+		if err := cmd.Start(); err == nil && cmd.Process != nil {
+			_ = cmd.Process.Release()
+		}
+		return nil
+	}
+}
+
+func (m *Model) executeSelected() tea.Cmd {
+	cand, ok := m.selectedCandidate()
+	if !ok || len(cand.Actions) == 0 {
+		return nil
+	}
+	return m.executeAction(cand.Key, cand.Actions[0])
+}
+
+func (m *Model) executeAction(key string, a Action) tea.Cmd {
+	if a.Destructive {
+		m.statusErr = ""
+		m.statusInfo = ""
+		m.confirm = &confirmState{CandidateKey: key, Action: a}
+		return nil
+	}
+	return m.runActionNow(key, a)
+}
+
+func (m *Model) runActionNow(key string, a Action) tea.Cmd {
+	m.statusErr = ""
+	m.statusInfo = ""
+	if a.Track {
+		m.bumpUsage(key)
+	}
+	if a.Run == nil {
+		return nil
+	}
+	return a.Run(m)
+}
+
+func (m *Model) openActionPanel() {
+	cand, ok := m.selectedCandidate()
+	if !ok || len(cand.Actions) == 0 {
+		return
+	}
+	m.actionPanel = true
+	m.actionIndex = 0
+	m.actionCand = cand
+}
+
+func (m *Model) startSnippet(s snippets.Snippet) tea.Cmd {
+	labels := snippets.FindArgs(s.Content)
+	if len(labels) == 0 {
+		return m.copySnippetWithArgs(s, nil)
+	}
+	p := &promptState{
+		Kind:    "snippet",
+		Snippet: s,
+		Labels:  labels,
+		Values:  make([]string, len(labels)),
+	}
+	p.Input = newInput("输入参数…")
+	p.Input.Width = maxInt(20, m.width-4)
+	m.prompt = p
+	return p.Input.Focus()
+}
+
+func (m *Model) copySnippetWithArgs(s snippets.Snippet, values []string) tea.Cmd {
+	labels := snippets.FindArgs(s.Content)
+	args := map[string]string{}
+	for i, label := range labels {
+		if i < len(values) {
+			args[label] = values[i]
+		}
+	}
+	clip := ""
+	if m.pb != nil {
+		if t, err := m.pb.ReadText(); err == nil {
+			clip = t
+		}
+	}
+	rendered, ok := snippets.Render(s.Content, snippets.RenderOptions{
+		Now:       m.now(),
+		Clipboard: clip,
+		Args:      args,
+	})
+	if !ok {
+		m.setStatusErr(errors.New("片段参数不完整"))
+		return nil
+	}
+	return m.copyTextCmd(rendered)
+}
+
+func (m *Model) startScript(s scripts.Script) tea.Cmd {
+	if len(s.Arguments) == 0 {
+		return m.executeScript(s, nil)
+	}
+	labels := make([]string, len(s.Arguments))
+	for i, a := range s.Arguments {
+		labels[i] = firstNonEmpty(a.Placeholder, fmt.Sprintf("参数 %d", i+1))
+	}
+	p := &promptState{
+		Kind:   "script",
+		Script: s,
+		Labels: labels,
+		Values: make([]string, len(labels)),
+	}
+	p.Input = newInput("输入参数…")
+	p.Input.Width = maxInt(20, m.width-4)
+	m.prompt = p
+	return p.Input.Focus()
+}
+
+func (m *Model) executeScript(s scripts.Script, args []string) tea.Cmd {
+	cwd := m.cwd
+	script := s
+	return func() tea.Msg {
+		res := scripts.Execute(context.Background(), script, args, cwd, scripts.OSExec)
+		return scriptDoneMsg{script: script, result: res}
+	}
+}
+
+func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := cmd.Execute(ctx, m.runner); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) runAppOpen(app apps.App) tea.Cmd {
+	if err := apps.Open(context.Background(), app, m.runner); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) runAppReveal(app apps.App) tea.Cmd {
+	if err := apps.Reveal(context.Background(), app, m.runner); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) runAppQuit(pid int, force bool) tea.Cmd {
+	if err := apps.Quit(pid, force); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) runOOOpen(input string) tea.Cmd {
+	if err := m.ooClient.Open(context.Background(), input); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) openURLCommand(url string) tea.Cmd {
+	if _, err := m.runner.Run(context.Background(), "open", url); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) loKillCommand(port int, force bool) tea.Cmd {
+	if err := m.loClient.Kill(context.Background(), port, force); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	m.setStatusInfo(fmt.Sprintf("已停止 :%d", port))
+	return m.refreshLOCmd()
+}
+
+func (m *Model) runFileOpen(f files.File) tea.Cmd {
+	if err := files.Open(context.Background(), f, m.runner); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) runFileReveal(f files.File) tea.Cmd {
+	if err := files.Reveal(context.Background(), f, m.runner); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}
+
+func (m *Model) openAppPicker(f files.File) tea.Cmd {
+	ti := newInput("搜索应用…")
+	ti.Width = maxInt(20, m.width-4)
+	p := &pickerState{File: f, Input: ti}
+	m.picker = p
+	m.updatePicker()
+	return p.Input.Focus()
+}
+
+func (m *Model) runOpenFileWith(f files.File, app apps.App) tea.Cmd {
+	if _, err := m.runner.Run(context.Background(), "open", files.OpenWithArgs(app.Path, f.Path)...); err != nil {
+		m.setStatusErr(err)
+		return nil
+	}
+	return tea.Quit
+}

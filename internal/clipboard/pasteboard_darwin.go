@@ -8,6 +8,7 @@ package clipboard
 char* tc_pb_snapshot_json(void);
 char* tc_pb_read_text(void);
 int tc_pb_write_text(const char* text);
+int tc_pb_write_png(const unsigned char* data, long len);
 int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int* out_height);
 void tc_free_bytes(void* p);
 */
@@ -16,6 +17,7 @@ import "C"
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"unsafe"
 )
 
@@ -68,6 +70,22 @@ func (darwinPasteboard) WriteText(text string) error {
 	defer C.free(unsafe.Pointer(cs))
 	if C.tc_pb_write_text(cs) != 0 {
 		return errors.New("clipboard: write failed")
+	}
+	return nil
+}
+
+// WriteImageFile writes the PNG file at path to the pasteboard so pasting
+// image history items puts the image itself back on the clipboard.
+func WriteImageFile(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if len(data) == 0 {
+		return errors.New("clipboard: empty image")
+	}
+	if C.tc_pb_write_png((*C.uchar)(unsafe.Pointer(&data[0])), C.long(len(data))) != 0 {
+		return errors.New("clipboard: image write failed")
 	}
 	return nil
 }
