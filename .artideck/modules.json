@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "tui-shell",
+      "name": "TUI shell",
+      "description": "Main Bubble Tea interface: input, candidate list, preview panes, action panel and key handling.",
+      "paths": ["internal/tui/**"],
+      "aliases": []
+    },
+    {
+      "id": "launcher-sources",
+      "name": "Apps, system commands, calculator",
+      "description": "Application index and actions, built-in system commands, calculator and converters.",
+      "paths": ["internal/apps/**", "internal/syscmd/**", "internal/calc/**", "internal/convert/**", "internal/fuzzy/**"],
+      "aliases": []
+    },
+    {
+      "id": "clipboard",
+      "name": "Clipboard history",
+      "description": "Pasteboard polling, sensitive-type filtering, image cache and pruning.",
+      "paths": ["internal/clipboard/**"],
+      "aliases": []
+    },
+    {
+      "id": "daemon",
+      "name": "Background daemon",
+      "description": "Polling daemon, Unix socket, SQLite storage, exchange rate refresh and LaunchAgent management.",
+      "paths": ["internal/daemon/**", "internal/launchd/**", "internal/store/**", "internal/rates/**"],
+      "aliases": []
+    },
+    {
+      "id": "content-sources",
+      "name": "Files, emoji, snippets and scripts",
+      "description": "File search, embedded emoji dataset, snippets and script commands.",
+      "paths": ["internal/files/**", "internal/emoji/**", "internal/snippets/**", "internal/scripts/**", "hack/**"],
+      "aliases": []
+    },
+    {
+      "id": "integrations",
+      "name": "oo and lo integrations",
+      "description": "Preview and action integrations for the external oo and lo CLIs.",
+      "paths": ["internal/integrations/**"],
+      "aliases": []
+    },
+    {
+      "id": "cli",
+      "name": "CLI and configuration",
+      "description": "Command-line entry points, configuration loading, local paths and shared command runners.",
+      "paths": ["cmd/**", "internal/cli/**", "internal/config/**", "internal/paths/**", "internal/executil/**"],
+      "aliases": []
+    }
+  ]
+}
