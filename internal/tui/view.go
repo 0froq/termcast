@@ -39,7 +39,6 @@ var (
 	selectedMarkerStyle   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	previewKeyStyle       = lipgloss.NewStyle().Foreground(colAccent2)
 	previewLabelStyle     = lipgloss.NewStyle().Bold(true).Foreground(colAccent2)
-	errStyle              = lipgloss.NewStyle().Bold(true).Foreground(colDanger)
 	infoStyle             = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
 	warnStyle             = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
 	borderStyle           = lipgloss.NewStyle().Foreground(colBorder)
@@ -276,7 +275,7 @@ func renderCandidateRow(c Candidate, width int, selected bool) string {
 	sub := c.Subtitle
 	subW := 0
 	if sub != "" && avail >= 30 {
-		subW = minInt(maxInt(10, avail*38/100), maxInt(10, avail-16))
+		subW = minInt(maxInt(10, avail*42/100), maxInt(10, avail-16))
 		sub = truncateWidth(sub, subW)
 		subW = lipgloss.Width(sub)
 	}
@@ -486,10 +485,10 @@ func (m *Model) renderActionPanel(width int) []string {
 	if maxW < 30 {
 		maxW = maxInt(18, width-2)
 	}
-	innerW := maxInt(12, maxW-4)
+	innerW := maxInt(12, maxW-6)
 	lines := []string{
 		accentStyle.Render("ACTIONS") + faintStyle.Render("  ·  ") +
-			selectedTitleStyle.Render(truncateWidth(m.actionCand.Title, maxInt(8, innerW-10))),
+			selectedTitleStyle.Render(truncateWidth(m.actionCand.Title, maxInt(8, innerW-12))),
 		"",
 	}
 	for i, a := range m.actionCand.Actions {
@@ -513,12 +512,12 @@ func (m *Model) renderConfirm(width int) []string {
 	if maxW < 30 {
 		maxW = maxInt(18, width-2)
 	}
-	innerW := maxInt(12, maxW-4)
+	innerW := maxInt(12, maxW-6)
 	c := m.confirm
 	lines := []string{
 		warnStyle.Render("Confirm action"),
 		"",
-		textStyle.Render("Run: ") + selectedTitleStyle.Render(truncateWidth(c.Action.Label, maxInt(8, innerW-5))),
+		selectedTitleStyle.Render(truncateWidth(c.Title, maxInt(8, innerW))),
 		"",
 		dimStyle.Render("Press Enter to confirm, Esc to cancel."),
 	}
@@ -563,7 +562,8 @@ func (m *Model) viewPrompt() string {
 			body = append(body, infoStyle.Render("✓ ")+dimStyle.Render(p.Labels[i]+": ")+textStyle.Render(p.Values[i]))
 		}
 	}
-	body = append(body, "", m.renderInputBox(p.Input.View()))
+	body = append(body, "")
+	body = append(body, strings.Split(m.renderInputBox(p.Input.View()), "\n")...)
 	return m.compose(m.renderHeader(), "", body, m.statusBar())
 }
 
@@ -574,9 +574,9 @@ func (m *Model) viewPicker() string {
 		accentStyle.Render("Open with") + faintStyle.Render("  ·  ") +
 			selectedTitleStyle.Render(truncateWidth(p.File.Name, maxInt(8, w-16))),
 		"",
-		m.renderInputBox(p.Input.View()),
-		"",
 	}
+	body = append(body, strings.Split(m.renderInputBox(p.Input.View()), "\n")...)
+	body = append(body, "")
 	availRows := maxInt(3, h-9)
 	if len(p.Apps) == 0 {
 		body = append(body, "  "+dimStyle.Render("No matching applications"))
@@ -762,11 +762,50 @@ func wrapText(text string, width int) []string {
 			continue
 		}
 		line := []rune(raw)
-		for len(line) > width {
-			out = append(out, string(line[:width]))
-			line = line[width:]
+		for len(line) > 0 {
+			if lipgloss.Width(string(line)) <= width {
+				out = append(out, string(line))
+				break
+			}
+			used, end := 0, 0
+			for end < len(line) {
+				rw := lipgloss.Width(string(line[end]))
+				if used+rw > width {
+					break
+				}
+				used += rw
+				end++
+			}
+			if end == 0 {
+				end = 1
+			}
+			cut := end
+			spaceBreak, slashBreak := -1, -1
+			for i := end - 1; i > 0; i-- {
+				if spaceBreak < 0 && (line[i] == ' ' || line[i] == '\t') {
+					spaceBreak = i
+				}
+				if slashBreak < 0 && line[i] == '/' {
+					slashBreak = i
+				}
+				if spaceBreak >= 0 && slashBreak >= 0 {
+					break
+				}
+			}
+			if slashBreak > spaceBreak {
+				cut = slashBreak + 1
+				out = append(out, string(line[:cut]))
+				line = line[cut:]
+				continue
+			}
+			if spaceBreak > 0 {
+				out = append(out, strings.TrimRight(string(line[:spaceBreak]), " "))
+				line = []rune(strings.TrimLeft(string(line[spaceBreak:]), " "))
+				continue
+			}
+			out = append(out, string(line[:cut]))
+			line = line[cut:]
 		}
-		out = append(out, string(line))
 	}
 	return out
 }

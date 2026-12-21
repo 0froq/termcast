@@ -79,7 +79,11 @@ func (m *Model) executeAction(key string, a Action) tea.Cmd {
 	if a.Destructive {
 		m.statusErr = ""
 		m.statusInfo = ""
-		m.confirm = &confirmState{CandidateKey: key, Action: a}
+		title := a.Confirm
+		if title == "" {
+			title = a.Label
+		}
+		m.confirm = &confirmState{CandidateKey: key, Title: title, Action: a}
 		return nil
 	}
 	return m.runActionNow(key, a)

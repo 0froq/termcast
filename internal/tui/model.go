@@ -59,6 +59,7 @@ type Candidate struct {
 // it can set status messages and return the next command.
 type Action struct {
 	Label       string
+	Confirm     string
 	Destructive bool
 	Track       bool
 	Run         func(m *Model) tea.Cmd
@@ -85,6 +86,7 @@ type promptState struct {
 
 type confirmState struct {
 	CandidateKey string
+	Title        string
 	Action       Action
 }
 
@@ -278,6 +280,7 @@ func New(opts Options) *Model {
 func newInput(placeholder string) textinput.Model {
 	ti := textinput.New()
 	ti.Prompt = "› "
+	ti.Placeholder = placeholder
 	ti.PromptStyle = promptStyle
 	ti.TextStyle = textStyle
 	ti.PlaceholderStyle = faintStyle
@@ -593,7 +596,7 @@ func (m *Model) buildAppCandidates() {
 		subtitle := "Application"
 		preview := fmt.Sprintf("Name: %s\nFile: %s\nBundle ID: %s\nPath: %s", title, app.Name, app.BundleID, app.Path)
 		if isRunning {
-			subtitle = fmt.Sprintf("Application  ·  Running (PID %d)", running.PID)
+			subtitle = fmt.Sprintf("Running  ·  PID %d", running.PID)
 			preview += fmt.Sprintf("\nStatus: Running (PID %d)", running.PID)
 		}
 		texts := append([]string{}, app.Names...)
@@ -644,7 +647,7 @@ func buildSysCandidates() []Candidate {
 			Texts:    texts,
 			Weight:   0.8,
 			Actions: []Action{{
-				Label: "Run", Track: true, Destructive: cmd.Destructive,
+				Label: "Run", Confirm: cmd.Title, Track: true, Destructive: cmd.Destructive,
 				Run: func(m *Model) tea.Cmd { return m.runSysCommand(cmd) },
 			}},
 		})

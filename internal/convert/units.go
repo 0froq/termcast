@@ -147,14 +147,26 @@ func unitResult(amount float64, srcKey, dstKey string, srcDef, dstDef unitDef) R
 }
 
 func formatUnitValue(v float64) string {
-	if math.Abs(v) < 0.005 {
-		v = 0
+	if v == 0 {
+		return "0"
 	}
-	rounded := math.Round(v*100) / 100
+	abs := math.Abs(v)
+	decimals := 2
+	if abs < 0.01 {
+		decimals = int(math.Ceil(-math.Log10(abs))) + 1
+		if decimals < 2 {
+			decimals = 2
+		}
+		if decimals > 10 {
+			decimals = 10
+		}
+	}
+	factor := math.Pow10(decimals)
+	rounded := math.Round(v*factor) / factor
 	if rounded == 0 {
-		rounded = 0
+		return "0"
 	}
-	s := strconv.FormatFloat(rounded, 'f', 2, 64)
+	s := strconv.FormatFloat(rounded, 'f', decimals, 64)
 	s = strings.TrimRight(s, "0")
 	s = strings.TrimRight(s, ".")
 	if s == "-0" || s == "" {
