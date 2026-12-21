@@ -42,3 +42,61 @@ int tc_quit_app(int pid, int force) {
 		return ok ? 0 : 2;
 	}
 }
+
+char* tc_app_icon_png(const char* path, int size, int* outLen) {
+	@autoreleasepool {
+		if (!path || size <= 0) {
+			return NULL;
+		}
+		NSString *appPath = [NSString stringWithUTF8String:path];
+		if (!appPath) {
+			return NULL;
+		}
+		NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:appPath];
+		if (!icon) {
+			return NULL;
+		}
+		NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
+			initWithBitmapDataPlanes:NULL
+			pixelsWide:size
+			pixelsHigh:size
+			bitsPerSample:8
+			samplesPerPixel:4
+			hasAlpha:YES
+			isPlanar:NO
+			colorSpaceName:NSDeviceRGBColorSpace
+			bytesPerRow:0
+			bitsPerPixel:0];
+		if (!rep) {
+			return NULL;
+		}
+		[NSGraphicsContext saveGraphicsState];
+		NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
+		if (!ctx) {
+			[NSGraphicsContext restoreGraphicsState];
+			[rep release];
+			return NULL;
+		}
+		[NSGraphicsContext setCurrentContext:ctx];
+		[icon drawInRect:NSMakeRect(0, 0, size, size)
+			fromRect:NSZeroRect
+			operation:NSCompositingOperationSourceOver
+			fraction:1.0];
+		[ctx flushGraphics];
+		[NSGraphicsContext restoreGraphicsState];
+		NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+		[rep release];
+		if (!png || png.length == 0) {
+			return NULL;
+		}
+		char *out = malloc(png.length);
+		if (!out) {
+			return NULL;
+		}
+		memcpy(out, png.bytes, png.length);
+		if (outLen) {
+			*outLen = (int)png.length;
+		}
+		return out;
+	}
+}

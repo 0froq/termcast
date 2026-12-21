@@ -2,14 +2,15 @@ package tui
 
 import (
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	"github.com/charmbracelet/bubbles/viewport"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/calc"
@@ -115,11 +116,19 @@ type Model struct {
 	runner executil.Runner
 	nowFn  func() time.Time
 
-	width, height int
-	input         textinput.Model
-	mode          Mode
-	query         string
-	selected      int
+	width, height         int
+	cellWidth, cellHeight int
+	input                 textinput.Model
+	mode                  Mode
+	query                 string
+	selected              int
+
+	imageCache        map[string]image.Image
+	imageMiss         map[string]bool
+	iconCache         map[string]image.Image
+	iconMiss          map[string]bool
+	imageSupportKnown bool
+	imageEpoch        int
 
 	candidates []Candidate
 	results    []Candidate
@@ -213,15 +222,21 @@ func New(opts Options) *Model {
 	}
 
 	m := &Model{
-		cfg:    cfg,
-		store:  opts.Store,
-		cwd:    cwd,
-		pb:     pb,
-		runner: runner,
-		nowFn:  nowFn,
-		mode:   ModeRoot,
-		usage:  map[string]store.Usage{},
-		rates:  map[string]float64{},
+		cfg:        cfg,
+		store:      opts.Store,
+		cwd:        cwd,
+		pb:         pb,
+		runner:     runner,
+		nowFn:      nowFn,
+		mode:       ModeRoot,
+		usage:      map[string]store.Usage{},
+		rates:      map[string]float64{},
+		cellWidth:  defaultCellWidth,
+		cellHeight: defaultCellHeight,
+		imageCache: map[string]image.Image{},
+		imageMiss:  map[string]bool{},
+		iconCache:  map[string]image.Image{},
+		iconMiss:   map[string]bool{},
 		fileSearcher: files.New(files.Options{
 			Sources:  cfg.Files.Sources,
 			ScanDirs: cfg.Files.ScanDirs,
@@ -281,12 +296,8 @@ func newInput(placeholder string) textinput.Model {
 	ti := textinput.New()
 	ti.Prompt = "› "
 	ti.Placeholder = placeholder
-	ti.PromptStyle = promptStyle
-	ti.TextStyle = textStyle
-	ti.PlaceholderStyle = faintStyle
 	ti.CharLimit = 512
-	ti.Width = 72
-	_ = ti.SetCursorMode(textinput.CursorHide)
+	ti.SetWidth(72)
 	return ti
 }
 
@@ -299,7 +310,7 @@ func inputTextWidth(width int) int {
 
 func (m *Model) Init() tea.Cmd {
 	focus := m.input.Focus()
-	cmds := []tea.Cmd{focus, m.pingDaemonCmd(), m.loadRunningAppsCmd()}
+	cmds := []tea.Cmd{focus, tea.RequestBackgroundColor, tea.RequestImageSupport, m.pingDaemonCmd(), m.loadRunningAppsCmd()}
 	if m.needAppScan {
 		cmds = append(cmds, m.scanAppsCmd())
 	}

@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/clipboard"
@@ -123,7 +123,7 @@ func (m *Model) startSnippet(s snippets.Snippet) tea.Cmd {
 		Values:  make([]string, len(labels)),
 	}
 	p.Input = newInput("Enter argument value…")
-	p.Input.Width = inputTextWidth(m.width)
+	p.Input.SetWidth(inputTextWidth(m.width))
 	m.prompt = p
 	return p.Input.Focus()
 }
@@ -169,7 +169,7 @@ func (m *Model) startScript(s scripts.Script) tea.Cmd {
 		Values: make([]string, len(labels)),
 	}
 	p.Input = newInput("Enter argument value…")
-	p.Input.Width = inputTextWidth(m.width)
+	p.Input.SetWidth(inputTextWidth(m.width))
 	m.prompt = p
 	return p.Input.Focus()
 }
@@ -257,7 +257,7 @@ func (m *Model) runFileReveal(f files.File) tea.Cmd {
 
 func (m *Model) openAppPicker(f files.File) tea.Cmd {
 	ti := newInput("Search apps…")
-	ti.Width = inputTextWidth(m.width)
+	ti.SetWidth(inputTextWidth(m.width))
 	p := &pickerState{File: f, Input: ti}
 	m.picker = p
 	m.updatePicker()

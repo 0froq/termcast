@@ -7,25 +7,33 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/viewport"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 )
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.input.Width = inputTextWidth(m.width)
+		m.input.SetWidth(inputTextWidth(m.width))
 		if m.prompt != nil {
-			m.prompt.Input.Width = inputTextWidth(m.width)
+			m.prompt.Input.SetWidth(inputTextWidth(m.width))
 		}
 		if m.picker != nil {
-			m.picker.Input.Width = inputTextWidth(m.width)
+			m.picker.Input.SetWidth(inputTextWidth(m.width))
 		}
 		if m.output != nil && m.output.Kind == "fullOutput" {
-			m.output.Viewport.Width = maxInt(20, m.width-6)
-			m.output.Viewport.Height = maxInt(3, m.height-5)
+			m.output.Viewport.SetWidth(maxInt(20, m.width-6))
+			m.output.Viewport.SetHeight(maxInt(3, m.height-5))
 		}
+		return m, nil
+
+	case tea.BackgroundColorMsg:
+		setDarkBackground(msg.IsDark())
+		return m, nil
+
+	case tea.ImageSupportMsg:
+		m.setImageCellSize(msg.CellWidth, msg.CellHeight)
 		return m, nil
 
 	case appsLoadedMsg:
@@ -203,8 +211,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scriptDoneMsg:
 		return m.handleScriptDone(msg)
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+	case tea.PasteMsg:
+		return m.handlePaste(msg)
 	}
 	return m, nil
 }
@@ -265,7 +275,7 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 		if h <= 0 {
 			h = 24
 		}
-		vp := viewport.New(maxInt(20, w-6), maxInt(3, h-5))
+		vp := viewport.New(viewport.WithWidth(maxInt(20, w-6)), viewport.WithHeight(maxInt(3, h-5)))
 		vp.SetContent(content)
 		errText := ""
 		if res.Err != nil {
@@ -286,7 +296,33 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 	}
 }
 
-func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m *Model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
+	if m.confirm != nil || m.actionPanel || m.output != nil {
+		return m, nil
+	}
+	if m.prompt != nil {
+		var cmd tea.Cmd
+		m.prompt.Input, cmd = m.prompt.Input.Update(msg)
+		return m, cmd
+	}
+	if m.picker != nil {
+		p := m.picker
+		var cmd tea.Cmd
+		p.Input, cmd = p.Input.Update(msg)
+		m.updatePicker()
+		return m, cmd
+	}
+	prev := m.input.Value()
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	if m.input.Value() != prev {
+		qcmd := m.onInputChanged()
+		return m, tea.Batch(cmd, qcmd)
+	}
+	return m, cmd
+}
+
+func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	if key == "ctrl+c" {
 		return m, tea.Quit

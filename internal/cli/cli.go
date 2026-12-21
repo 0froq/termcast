@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/daemon"
@@ -184,7 +184,7 @@ func runTUI(p parsed, _ io.Writer, stderr io.Writer, opts Options) int {
 		}
 	}
 	model := tui.New(tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now})
-	program := tea.NewProgram(model, tea.WithAltScreen())
+	program := tea.NewProgram(model)
 	if _, err := program.Run(); err != nil {
 		fmt.Fprintf(stderr, "termcast: %v\n", err)
 		return 1

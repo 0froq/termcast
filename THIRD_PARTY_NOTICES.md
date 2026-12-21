@@ -41,9 +41,9 @@ emojibase; see the Unicode CLDR project for the CLDR data license and terms.
 
 ## Charmbracelet libraries
 
-- Bubble Tea v1.3.11 — MIT License, Copyright (c) 2020-2025 Charmbracelet, Inc
-- Lip Gloss v1.1.1 — MIT License, Copyright (c) 2021-2023 Charmbracelet, Inc
-- Bubbles v0.21.0 — MIT License, Copyright (c) 2020-2023 Charmbracelet, Inc
+- Bubble Tea v2.4.1 (`charm.land/bubbletea/v2`) — MIT License, Copyright (c) 2020-2026 Charmbracelet, Inc
+- Lip Gloss v2.1.1 (`charm.land/lipgloss/v2`) — MIT License, Copyright (c) 2021-2026 Charmbracelet, Inc
+- Bubbles v2.2.2 (`charm.land/bubbles/v2`) — MIT License, Copyright (c) 2020-2026 Charmbracelet, Inc
 
 ## Other Go dependencies
 

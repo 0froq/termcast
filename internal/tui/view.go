@@ -2,25 +2,55 @@ package tui
 
 import (
 	"fmt"
-	"os"
+	"image/color"
 	"strings"
+	"sync/atomic"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
+
+// darkBackground follows the terminal background query. It starts dark so the
+// first frame has sensible contrast before Bubble Tea gets the answer.
+var darkBackground atomic.Bool
+
+func init() {
+	darkBackground.Store(true)
+}
+
+func setDarkBackground(dark bool) {
+	darkBackground.Store(dark)
+}
+
+type adaptiveColor struct {
+	light color.Color
+	dark  color.Color
+}
+
+func (c adaptiveColor) RGBA() (uint32, uint32, uint32, uint32) {
+	if darkBackground.Load() {
+		return c.dark.RGBA()
+	}
+	return c.light.RGBA()
+}
+
+func adaptive(light, dark string) adaptiveColor {
+	return adaptiveColor{light: lipgloss.Color(light), dark: lipgloss.Color(dark)}
+}
 
 // Palette: neutral ink and slate surfaces, one blue accent, and semantic
 // green/amber/red for status only. Everything adapts to terminal light/dark.
 var (
-	colAccent   = lipgloss.AdaptiveColor{Light: "#3451B2", Dark: "#7AA2F7"}
-	colText     = lipgloss.AdaptiveColor{Light: "#1E2330", Dark: "#E4E7EF"}
-	colMuted    = lipgloss.AdaptiveColor{Light: "#626B7E", Dark: "#8E96A8"}
-	colFaint    = lipgloss.AdaptiveColor{Light: "#9AA3B2", Dark: "#5F6779"}
-	colBorder   = lipgloss.AdaptiveColor{Light: "#C9D0DE", Dark: "#353B4B"}
-	colSelectBg = lipgloss.AdaptiveColor{Light: "#E7EBF5", Dark: "#242936"}
-	colDanger   = lipgloss.AdaptiveColor{Light: "#B91C1C", Dark: "#FF9B9B"}
-	colSuccess  = lipgloss.AdaptiveColor{Light: "#047857", Dark: "#8CE99A"}
-	colWarning  = lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FFD479"}
+	colAccent   = adaptive("#3451B2", "#7AA2F7")
+	colText     = adaptive("#1E2330", "#E4E7EF")
+	colMuted    = adaptive("#626B7E", "#8E96A8")
+	colFaint    = adaptive("#9AA3B2", "#5F6779")
+	colBorder   = adaptive("#C9D0DE", "#353B4B")
+	colSelectBg = adaptive("#E7EBF5", "#242936")
+	colDanger   = adaptive("#B91C1C", "#FF9B9B")
+	colSuccess  = adaptive("#047857", "#8CE99A")
+	colWarning  = adaptive("#B45309", "#FFD479")
 )
 
 var (
@@ -61,35 +91,60 @@ func (m *Model) viewSize() (int, int) {
 	return w, h
 }
 
-func (m *Model) View() string {
+func (m *Model) View() tea.View {
+	content, images := m.viewContent()
+	v := tea.NewView(content)
+	v.AltScreen = true
+	v.WindowTitle = "termcast"
+	v.Images = images
+	return v
+}
+
+func (m *Model) viewContent() (string, []tea.Image) {
 	w, h := m.viewSize()
 	m.width, m.height = w, h
 
 	if m.output != nil && m.output.Kind == "fullOutput" {
-		return m.viewFullOutput()
+		return m.viewFullOutput(), nil
 	}
 	if m.output != nil {
-		return m.viewInlineOutput()
+		return m.viewInlineOutput(), nil
 	}
 	if m.prompt != nil {
-		return m.viewPrompt()
+		return m.viewPrompt(), nil
 	}
 	if m.picker != nil {
-		return m.viewPicker()
+		return m.viewPicker(), nil
 	}
 
 	header := m.renderHeader()
 	input := m.renderInputBox(renderTextInput(m.input))
 	var body []string
+	var bodyImages []viewImage
 	switch {
 	case m.confirm != nil:
 		body = m.renderConfirm(w)
 	case m.actionPanel:
 		body = m.renderActionPanel(w)
 	default:
-		body = m.renderMain(m.mainBodyHeight(input))
+		body, bodyImages = m.renderMain(m.mainBodyHeight(input))
 	}
-	return m.compose(header, input, body, m.statusBar())
+	content := m.compose(header, input, body, m.statusBar())
+	bodyTop := 1 + lipgloss.Height(input)
+	var images []tea.Image
+	if m.imageSupportKnown {
+		images = make([]tea.Image, 0, len(bodyImages))
+		for _, im := range bodyImages {
+			images = append(images, tea.Image{
+				Image:  im.img,
+				X:      im.x,
+				Y:      im.y + bodyTop,
+				Width:  im.width,
+				Height: im.height,
+			})
+		}
+	}
+	return content, images
 }
 
 func (m *Model) mainBodyHeight(input string) int {
@@ -156,7 +211,7 @@ func (m *Model) renderInputBox(view string) string {
 // renderTextInput draws the input value with a thin bar cursor, keeping the
 // textinput model for editing, cursor position and horizontal scrolling.
 func renderTextInput(ti textinput.Model) string {
-	width := ti.Width
+	width := ti.Width()
 	if width < 4 {
 		width = 40
 	}
@@ -212,7 +267,7 @@ func cutWidth(s string, width int) string {
 	return b.String()
 }
 
-func (m *Model) renderMain(height int) []string {
+func (m *Model) renderMain(height int) ([]string, []viewImage) {
 	w, _ := m.viewSize()
 	if w >= 96 {
 		leftW := maxInt(34, w*57/100)
@@ -221,7 +276,7 @@ func (m *Model) renderMain(height int) []string {
 		}
 		rightW := maxInt(20, w-leftW-3)
 		list := m.renderListLines(leftW, height)
-		preview := m.renderPreview(rightW, height)
+		preview, pimg := m.renderPreview(rightW, height)
 		rows := maxInt(len(list), len(preview))
 		gutter := borderStyle.Render(" │ ")
 		out := make([]string, 0, rows)
@@ -239,7 +294,13 @@ func (m *Model) renderMain(height int) []string {
 			}
 			out = append(out, l+strings.Repeat(" ", pad)+gutter+r)
 		}
-		return out
+		var images []viewImage
+		if pimg != nil {
+			im := *pimg
+			im.x += leftW + 3
+			images = append(images, im)
+		}
+		return out, images
 	}
 
 	previewH := maxInt(2, height*42/100)
@@ -249,8 +310,15 @@ func (m *Model) renderMain(height int) []string {
 	listH := maxInt(1, height-previewH-1)
 	out := m.renderListLines(w, listH)
 	out = append(out, borderStyle.Render(strings.Repeat("─", maxInt(1, w))))
-	out = append(out, m.renderPreview(w, previewH)...)
-	return fitHeight(out, height)
+	preview, pimg := m.renderPreview(w, previewH)
+	out = append(out, preview...)
+	var images []viewImage
+	if pimg != nil {
+		im := *pimg
+		im.y += listH + 1
+		images = append(images, im)
+	}
+	return fitHeight(out, height), images
 }
 
 func (m *Model) renderListLines(width, maxRows int) []string {
@@ -397,30 +465,76 @@ func (m *Model) renderEmptyState(width, maxRows int) []string {
 	return clipHeight(out, maxInt(1, maxRows))
 }
 
-func (m *Model) renderPreview(width, maxHeight int) []string {
+func (m *Model) renderPreview(width, maxHeight int) ([]string, *viewImage) {
 	width = maxInt(10, width)
 	maxHeight = maxInt(1, maxHeight)
 	cand, ok := m.selectedCandidate()
 	if !ok {
-		return m.renderGuide(width, maxHeight)
+		return m.renderGuide(width, maxHeight), nil
 	}
 
 	var lines []string
 	contentH := maxHeight
+	contentOrigin := 0
 	if maxHeight >= 3 {
 		head := previewLabelStyle.Render("PREVIEW") + faintStyle.Render("  ·  ") +
 			selectedTitleStyle.Render(truncateWidth(cand.Title, maxInt(8, width-11)))
 		lines = append(lines, head, borderStyle.Render(strings.Repeat("─", width)))
 		contentH = maxHeight - 2
+		contentOrigin = 2
 	}
 	if contentH <= 0 {
-		return clipHeight(lines, maxHeight)
+		return clipHeight(lines, maxHeight), nil
 	}
 
 	content := make([]string, 0, contentH)
+	var placement *viewImage
 	if cand.ImagePath != "" {
-		if seq, ok := imagePreviewSequence(cand.ImagePath, maxInt(10, width-4), minInt(16, maxInt(4, contentH-2)), os.Getenv); ok {
-			content = append(content, seq)
+		if img := m.clipboardImage(cand.ImagePath); img != nil {
+			cellW, cellH := m.cellSize()
+			boxW := maxInt(10, width)
+			boxH := imageRowsForWidth(img, boxW, cellW, cellH)
+			maxBoxH := contentH - 1
+			if maxBoxH < 1 {
+				maxBoxH = contentH
+			}
+			if boxH > maxBoxH {
+				boxH = maxBoxH
+			}
+			if boxH > 0 {
+				token := m.imageRowToken(cand, boxW, boxH)
+				for i := 0; i < boxH; i++ {
+					content = append(content, token)
+				}
+				placement = &viewImage{
+					img: img, x: 0, y: contentOrigin,
+					width: boxW, height: boxH,
+				}
+				if len(content) < contentH {
+					content = append(content, token)
+				}
+			}
+		}
+	} else if appPath, isApp := strings.CutPrefix(cand.Key, "app:"); isApp && appPath != "" {
+		if img := m.appIcon(appPath); img != nil {
+			cellW, cellH := m.cellSize()
+			maxW := minInt(12, maxInt(4, width))
+			maxH := maxInt(1, contentH-1)
+			boxW, boxH := squareBox(maxW, maxH, cellW, cellH)
+			if boxW > 0 && boxH > 0 {
+				token := m.imageRowToken(cand, boxW, boxH)
+				for i := 0; i < boxH; i++ {
+					content = append(content, token)
+				}
+				x := maxInt(0, (width-boxW)/2)
+				placement = &viewImage{
+					img: img, x: x, y: contentOrigin,
+					width: boxW, height: boxH,
+				}
+				if len(content) < contentH {
+					content = append(content, token)
+				}
+			}
 		}
 	}
 	raw := wrapText(cand.Preview, width)
@@ -436,7 +550,7 @@ func (m *Model) renderPreview(width, maxHeight int) []string {
 		content = content[:contentH]
 	}
 	lines = append(lines, content...)
-	return clipHeight(lines, maxHeight)
+	return clipHeight(lines, maxHeight), placement
 }
 
 func stylePreviewLine(line string) string {

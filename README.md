@@ -12,7 +12,8 @@ designed to run offline.
 
 - **Apps** — search applications from `/Applications`, `~/Applications` and
   `/System/Applications` by English name, filename, bundle id or localized
-  Chinese name. Open, Quit, Force Quit, or reveal in Finder.
+  Chinese name. The preview shows the app icon. Open, Quit, Force Quit, or
+  reveal in Finder.
 - **Calculator & converters** — live math expressions, currency conversion
   (`100usd`, `300jpy`, `3usd to jpy`), unit conversion (`3cm`, `1 m to ft`,
   `100 c to f`) and time/date helpers (`3pm pst`, `3pm pst to cst`,
@@ -22,8 +23,9 @@ designed to run offline.
   Destructive commands ask for confirmation first.
 - **Clipboard history** — the background daemon watches the macOS pasteboard
   for text and images, skips password-manager marker types, stores history in
-  SQLite, and prunes by age, count and image cache size. Pin, delete, search,
-  filter by type, copy, paste and Quick Look are available.
+  SQLite, and prunes by age, count and image cache size. The preview renders
+  clipboard images inline. Pin, delete, search, filter by type, copy, paste and
+  Quick Look are available.
 - **File search** — Spotlight (`mdfind`) or directory scanning, debounced and
   cancellable while typing. Open, reveal in Finder, copy path, or open with a
   chosen app.
@@ -43,8 +45,9 @@ designed to run offline.
 
 ## Install
 
-macOS is the target platform. Building needs Go 1.24 or newer, Xcode command
-line tools (clang) and cgo for the thin Objective-C pasteboard/workspace layer.
+macOS is the target platform. Building needs Go 1.26 or newer (the Go
+toolchain switches automatically when supported), Xcode command line tools
+(clang) and cgo for the thin Objective-C pasteboard/workspace layer.
 
 ```sh
 go install github.com/0froq/termcast@latest
@@ -72,8 +75,9 @@ A Homebrew formula is not included in this initial version; `go install` or
   width with a slate background and a blue side marker; tags are plain text,
   not colored pills.
 - Previews have a small header, a rule, and styled `Label: value` metadata.
-  Overlays (actions, confirmations, argument prompts, app picker, script
-  output) use rounded cards.
+  App candidates show their app icon and clipboard image items render the
+  image through the terminal's image protocol. Overlays (actions, confirmations,
+  argument prompts, app picker, script output) use rounded cards.
 - One adaptive light/dark palette: a single blue accent, neutral ink and slate
   surfaces, semantic green/amber/red for status only, and no tinted status
   bar background.
@@ -426,10 +430,12 @@ For terminals that cannot open a temporary tab, the fallback is to run
 
 - macOS + cgo is the supported build target for this initial version. A Linux
   build is kept as a clear-error fallback for discovery/daemon pieces.
-- Clipboard image preview emits Kitty graphics or iTerm2/WezTerm inline-image
-  sequences when the terminal is detected, and falls back to metadata
-  (dimensions, format, size, source, path) with a **Quick Look** action. The
-  escape sequences are unit-tested but not yet verified in a live terminal.
+- Clipboard image previews and app icons use Bubble Tea v2's image rendering:
+  Kitty graphics in Ghostty and Kitty, iTerm2 inline images in iTerm2 and
+  WezTerm, Sixel where supported, and half-block cells everywhere else. The
+  screenshot harness captures the half-block path; the Kitty upload path was
+  verified through a PTY probe with simulated terminal replies. A visual check
+  in a live Ghostty quick terminal is still on the manual list.
 - The UI is English-first; Chinese keywords, localized app names and aliases
   still match in search.
 - `{cursor}` in snippets is removed in copy mode; cursor positioning after paste

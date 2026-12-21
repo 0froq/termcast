@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/daemon"
@@ -191,7 +191,7 @@ func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
 	m.query = strings.TrimSpace(query)
 	m.input.SetValue(m.query)
 	m.input.Placeholder = m.placeholderFor(mode)
-	m.input.Width = inputTextWidth(m.width)
+	m.input.SetWidth(inputTextWidth(m.width))
 	m.selected = 0
 	m.actionPanel = false
 	m.actionIndex = 0
