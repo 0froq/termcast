@@ -1,0 +1,81 @@
+:root {
+  color-scheme: dark;
+  --bg: #11131a;
+  --text: #e4e7ef;
+  --muted: #8e96a8;
+  --faint: #5f6779;
+  --accent: #7aa2f7;
+  --danger: #ff9b9b;
+  --ok: #8ce99a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden;
+}
+
+.shell {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #262b39;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.badge {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.status {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.status[data-state="ok"] {
+  color: var(--ok);
+}
+
+.status[data-state="error"] {
+  color: var(--danger);
+}
+
+.terminal {
+  min-height: 0;
+  flex: 1;
+  padding: 6px 8px;
+  background: var(--bg);
+}
+
+.terminal .xterm {
+  height: 100%;
+}
+
+.terminal .xterm-viewport {
+  background-color: var(--bg) !important;
+}

@@ -18,6 +18,9 @@ designed to run offline.
   (capped at 20) and a 7-day recency bonus. The Open With app picker shares app
   usage, and a tracked action re-ranks the current list in place while keeping
   the selection on the same item.
+- **Browser terminal** — `termcast web` opens a loopback-only browser terminal
+  powered by an embedded xterm.js. It uses your login shell configuration
+  (`zsh`, `bash`, `sh` or `fish`) and launches termcast in the current directory.
 - **Calculator & converters** — live math expressions, currency conversion
   (`100usd`, `300jpy`, `3usd to jpy`), unit conversion (`3cm`, `1 m to ft`,
   `100 c to f`) and time/date helpers (`3pm pst`, `3pm pst to cst`,
@@ -54,7 +57,7 @@ toolchain switches automatically when supported), Xcode command line tools
 (clang) and cgo for the thin Objective-C pasteboard/workspace layer.
 
 ```sh
-go install github.com/0froq/termcast@latest
+go install github.com/0froq/termcast/cmd/termcast@latest
 ```
 
 From a checkout:
@@ -92,6 +95,7 @@ A Homebrew formula is not included in this initial version; `go install` or
 termcast [--cwd <path>] [--config <file>]
 termcast daemon
 termcast daemon install|uninstall|status
+termcast web [--no-open]
 termcast --version
 termcast -h | --help
 ```
@@ -106,6 +110,28 @@ termcast -h | --help
 - `termcast daemon uninstall` boots it out and removes the plist.
 - `termcast daemon status` prints the plist path and whether it is installed
   and loaded.
+- `termcast web` starts a local browser terminal for the TUI. `--no-open` prints
+  the URL without opening a browser.
+
+### Browser terminal
+
+`termcast web` listens on `127.0.0.1` with a random port and a random access
+token, then opens the tokenized URL in your default browser. The page, styles,
+xterm.js and fit addon are embedded in the binary. Only loopback clients can
+connect, the page cannot be reached from other machines, and only one terminal
+session is served per command.
+
+Typing in the browser sends keystrokes to a PTY running your login shell with
+interactive startup files (`$SHELL -l -i -c 'exec termcast --cwd ...'`), so your
+`zsh` config, PATH and environment are loaded before termcast starts. `--cwd`
+and `--config` are forwarded to the child process. When termcast exits or the
+browser connection closes, the session ends and the command returns. Press
+`Ctrl+C` in the host terminal to stop it early.
+
+The browser terminal uses xterm.js, which does not implement the Kitty image
+protocol, so inline previews use the half-block fallback instead of high
+resolution images. The rest of the macOS features stay available because
+termcast still runs as a local macOS process.
 
 ### Keys
 

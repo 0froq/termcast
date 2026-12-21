@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"github.com/0froq/termcast/internal/paths"
 	"github.com/0froq/termcast/internal/store"
 	"github.com/0froq/termcast/internal/tui"
+	"github.com/0froq/termcast/internal/webterm"
 )
 
 const Version = "0.1.0"
@@ -33,12 +35,14 @@ const (
 	cmdDaemonInstall
 	cmdDaemonUninstall
 	cmdDaemonStatus
+	cmdWeb
 )
 
 type parsed struct {
 	kind       commandKind
 	cwd        string
 	configPath string
+	noOpen     bool
 }
 
 // Options carries streams and test hooks for Run.
@@ -47,6 +51,7 @@ type Options struct {
 	Stderr  io.Writer
 	Now     func() time.Time
 	Launchd *launchd.Manager
+	Web     webterm.Options
 }
 
 func helpText() string {
@@ -55,6 +60,7 @@ func helpText() string {
 Usage:
   termcast [--cwd <path>] [--config <file>]
   termcast daemon [install|uninstall|status]
+  termcast web [--no-open]
   termcast --version
   termcast -h | --help
 
@@ -64,10 +70,12 @@ Commands:
   termcast daemon install       Write the LaunchAgent plist and bootstrap it
   termcast daemon uninstall     Boot the LaunchAgent out and remove its plist
   termcast daemon status        Show whether the LaunchAgent is installed and loaded
+  termcast web                  Run the TUI in a local browser terminal
 
 Flags:
   --cwd <path>        Working directory passed from the quick-terminal recipe
   --config <file>     Use another config.toml
+  --no-open           Do not open the browser for termcast web
   --version           Print the version
   -h, --help          Show this help
 `
@@ -85,6 +93,8 @@ func parseArgs(args []string) (parsed, error) {
 		case a == "--version":
 			p.kind = cmdVersion
 			return p, nil
+		case a == "--no-open":
+			p.noOpen = true
 		case a == "--cwd":
 			i++
 			if i >= len(args) {
@@ -120,6 +130,8 @@ func parseArgs(args []string) (parsed, error) {
 			case !daemonMode && p.kind == cmdTUI && a == "daemon":
 				daemonMode = true
 				p.kind = cmdDaemon
+			case !daemonMode && p.kind == cmdTUI && a == "web":
+				p.kind = cmdWeb
 			case daemonMode && p.kind == cmdDaemon && a == "install":
 				p.kind = cmdDaemonInstall
 			case daemonMode && p.kind == cmdDaemon && a == "uninstall":
@@ -132,6 +144,9 @@ func parseArgs(args []string) (parsed, error) {
 				return p, fmt.Errorf("unexpected argument %q", a)
 			}
 		}
+	}
+	if p.noOpen && p.kind != cmdWeb {
+		return p, errors.New("--no-open requires web")
 	}
 	return p, nil
 }
@@ -164,6 +179,49 @@ func Run(args []string, opts Options) int {
 		return runDaemon(p, stdout, stderr, opts)
 	case cmdDaemonInstall, cmdDaemonUninstall, cmdDaemonStatus:
 		return runDaemonManage(p, stdout, stderr, opts)
+	case cmdWeb:
+		return runWeb(p, stdout, stderr, opts)
+	}
+	return 0
+}
+
+func runWeb(p parsed, stdout, stderr io.Writer, opts Options) int {
+	wo := opts.Web
+	if wo.Executable == "" {
+		exe, err := os.Executable()
+		if err != nil {
+			fmt.Fprintf(stderr, "termcast: web: %v\n", err)
+			return 1
+		}
+		wo.Executable = exe
+	}
+	if p.cwd != "" {
+		wo.Cwd = p.cwd
+	}
+	if p.configPath != "" {
+		if abs, err := filepath.Abs(p.configPath); err == nil {
+			wo.ConfigPath = abs
+		} else {
+			wo.ConfigPath = p.configPath
+		}
+	}
+	wo.NoOpen = wo.NoOpen || p.noOpen
+	if wo.OnURL == nil {
+		wo.OnURL = func(u string) {
+			fmt.Fprintf(stdout, "termcast web: %s\n", u)
+			fmt.Fprintln(stdout, "Press Ctrl+C to stop.")
+		}
+	}
+	if wo.OnOpenError == nil {
+		wo.OnOpenError = func(err error) {
+			fmt.Fprintf(stderr, "termcast: could not open browser: %v\n", err)
+		}
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := webterm.Run(ctx, wo); err != nil {
+		fmt.Fprintf(stderr, "termcast: web: %v\n", err)
+		return 1
 	}
 	return 0
 }

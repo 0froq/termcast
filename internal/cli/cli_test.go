@@ -29,11 +29,15 @@ func TestParseArgs(t *testing.T) {
 		{args: []string{"daemon", "install"}, kind: cmdDaemonInstall},
 		{args: []string{"daemon", "uninstall"}, kind: cmdDaemonUninstall},
 		{args: []string{"daemon", "status"}, kind: cmdDaemonStatus},
+		{args: []string{"web"}, kind: cmdWeb},
+		{args: []string{"web", "--no-open"}, kind: cmdWeb},
 		{args: []string{"help"}, kind: cmdHelp},
 		{args: []string{"--help"}, kind: cmdHelp},
 		{args: []string{"version"}, kind: cmdVersion},
 		{args: []string{"--version"}, kind: cmdVersion},
 		{args: []string{"--bogus"}, wantErr: "unknown flag"},
+		{args: []string{"--no-open"}, wantErr: "--no-open requires web"},
+		{args: []string{"web", "extra"}, wantErr: "unexpected argument"},
 		{args: []string{"--cwd"}, wantErr: "--cwd requires"},
 		{args: []string{"--config"}, wantErr: "--config requires"},
 		{args: []string{"extra"}, wantErr: "unexpected argument"},
@@ -63,7 +67,7 @@ func TestRunHelpVersionAndErrors(t *testing.T) {
 	if code := Run([]string{"-h"}, Options{Stdout: &out, Stderr: &errBuf}); code != 0 {
 		t.Fatalf("help exit = %d", code)
 	}
-	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>"} {
+	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>", "termcast web", "--no-open"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("help output missing %q:\n%s", want, out.String())
 		}
