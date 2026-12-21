@@ -2,6 +2,8 @@ package emoji
 
 import "testing"
 
+// Search ranks the embedded dataset with fzf and respects aliases.
+
 func TestSearchHitsKnownEmoji(t *testing.T) {
 	lib, err := Load(nil)
 	if err != nil {

@@ -1,5 +1,6 @@
 package scripts
 
+// Metadata parsing and execution tests use fakes only.
 import (
 	"context"
 	"os"
