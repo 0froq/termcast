@@ -92,13 +92,19 @@ func (m *Model) executeAction(key string, a Action) tea.Cmd {
 func (m *Model) runActionNow(key string, a Action) tea.Cmd {
 	m.statusErr = ""
 	m.statusInfo = ""
+	bumped := false
 	if a.Track {
 		m.bumpUsage(key)
+		bumped = true
 	}
-	if a.Run == nil {
-		return nil
+	var cmd tea.Cmd
+	if a.Run != nil {
+		cmd = a.Run(m)
 	}
-	return a.Run(m)
+	if bumped {
+		m.recomputeRankedKeeping(key)
+	}
+	return cmd
 }
 
 func (m *Model) openActionPanel() {
@@ -265,6 +271,7 @@ func (m *Model) openAppPicker(f files.File) tea.Cmd {
 }
 
 func (m *Model) runOpenFileWith(f files.File, app apps.App) tea.Cmd {
+	m.bumpUsage("app:" + app.Path)
 	runner := m.runner
 	return asyncAction(true, false, "", func(ctx context.Context) error {
 		_, err := runner.Run(ctx, "open", files.OpenWithArgs(app.Path, f.Path)...)

@@ -1061,7 +1061,11 @@ func (m *Model) updatePicker() {
 	for i, app := range m.apps {
 		title := firstNonEmpty(app.DisplayName, app.Name)
 		texts := append([]string{title}, app.Names...)
-		fc[i] = fuzzy.Candidate{Key: app.Path, Texts: texts, Weight: 1, Order: i, Target: i}
+		u := m.usage["app:"+app.Path]
+		fc[i] = fuzzy.Candidate{
+			Key: app.Path, Texts: texts, Weight: 1, Order: i, Target: i,
+			Usage: u.Count, LastUsed: u.LastUsedAt,
+		}
 	}
 	ranked := fuzzy.Rank(q, fc, m.now())
 	list := make([]apps.App, 0, len(ranked))
@@ -1076,6 +1080,26 @@ func (m *Model) updatePicker() {
 	}
 	if p.Selected < 0 {
 		p.Selected = 0
+	}
+}
+
+func (m *Model) recomputeRankedKeeping(key string) {
+	found := false
+	for _, c := range m.results {
+		if c.Key == key {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return
+	}
+	m.recomputeRanked()
+	for i, c := range m.results {
+		if c.Key == key {
+			m.selected = i
+			return
+		}
 	}
 }
 
