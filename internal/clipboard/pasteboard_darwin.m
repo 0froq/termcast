@@ -32,7 +32,12 @@ char* tc_pb_snapshot_json(void) {
 			return NULL;
 		}
 		NSString *s = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-		return tc_strdup_ns(s);
+		if (!s) {
+			return NULL;
+		}
+		char *out = tc_strdup_ns(s);
+		[s release];
+		return out;
 	}
 }
 
@@ -94,6 +99,7 @@ int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int*
 			}
 		}
 		NSData *png = nil;
+		NSBitmapImageRep *ownedRep = nil;
 		if (rep) {
 			png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
 			if (!png) return 2;
@@ -101,8 +107,11 @@ int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int*
 			NSImage *img = [[NSImage alloc] initWithPasteboard:pb];
 			if (!img) return 1;
 			NSSize size = img.size;
-			if (size.width < 1 || size.height < 1) return 1;
-			rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+			if (size.width < 1 || size.height < 1) {
+				[img release];
+				return 1;
+			}
+			ownedRep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
 				pixelsWide:(NSInteger)size.width
 				pixelsHigh:(NSInteger)size.height
 				bitsPerSample:8
@@ -112,7 +121,11 @@ int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int*
 				colorSpaceName:NSCalibratedRGBColorSpace
 				bytesPerRow:0
 				bitsPerPixel:0];
-			if (!rep) return 2;
+			if (!ownedRep) {
+				[img release];
+				return 2;
+			}
+			rep = ownedRep;
 			[NSGraphicsContext saveGraphicsState];
 			[NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithBitmapImageRep:rep]];
 			[img drawInRect:NSMakeRect(0, 0, size.width, size.height)
@@ -120,16 +133,24 @@ int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int*
 				operation:NSCompositingOperationCopy
 				fraction:1.0];
 			[NSGraphicsContext restoreGraphicsState];
+			[img release];
 			png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-			if (!png) return 2;
+			if (!png) {
+				[ownedRep release];
+				return 2;
+			}
 		}
 
 		if (out_width) *out_width = (int)rep.pixelsWide;
 		if (out_height) *out_height = (int)rep.pixelsHigh;
 		size_t len = [png length];
 		unsigned char *buf = malloc(len ? len : 1);
-		if (!buf) return 2;
+		if (!buf) {
+			if (ownedRep) [ownedRep release];
+			return 2;
+		}
 		if (len) memcpy(buf, [png bytes], len);
+		if (ownedRep) [ownedRep release];
 		if (out_data) *out_data = buf;
 		if (out_len) *out_len = (long)len;
 		return 0;

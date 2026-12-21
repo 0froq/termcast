@@ -26,7 +26,9 @@ char* tc_running_apps_json(void) {
 		if (!s) {
 			return NULL;
 		}
-		return strdup([s UTF8String]);
+		char *out = strdup([s UTF8String]);
+		[s release];
+		return out;
 	}
 }
 
