@@ -5,6 +5,7 @@ go 1.24.0
 require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/junegunn/fzf v0.76.0
+	howett.net/plist v1.0.1
 	modernc.org/sqlite v1.44.3
 )
 
