@@ -237,6 +237,69 @@ func TestPollerImageAndPrune(t *testing.T) {
 	}
 }
 
+func TestPollerPrefersImageWhenBothPresent(t *testing.T) {
+	s := openStore(t)
+	imagesDir := filepath.Join(t.TempDir(), "clipboard")
+	now := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	pb := &fakePB{}
+	p := NewPoller(PollerOptions{
+		Store: s, Pasteboard: pb, ImagesDir: imagesDir,
+		MaxItems: 10, MaxAgeDays: 30, MaxImageCacheMB: 10,
+		Now: func() time.Time { return now },
+	})
+	pb.snap = Snapshot{ChangeCount: 1, HasText: true, HasImage: true, SourceApp: "Safari"}
+	pb.text = "image caption"
+	pb.img, pb.imgW, pb.imgH = []byte("png bytes"), 4, 4
+	if err := p.PollOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	items, _ := s.ListClipboard("", 10)
+	if len(items) != 1 || items[0].Kind != "image" {
+		t.Fatalf("both-present snapshot = %+v, want a single image item", items)
+	}
+	if items[0].ImagePath == "" {
+		t.Errorf("image path empty: %+v", items[0])
+	}
+}
+
+func TestPollerRetriesAfterRecordError(t *testing.T) {
+	s := openStore(t)
+	base := t.TempDir()
+	imagesDir := filepath.Join(base, "not-a-dir")
+	if err := os.WriteFile(imagesDir, []byte("file"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	pb := &fakePB{}
+	p := NewPoller(PollerOptions{
+		Store: s, Pasteboard: pb, ImagesDir: imagesDir,
+		MaxItems: 10, MaxAgeDays: 30, MaxImageCacheMB: 10,
+		Now: func() time.Time { return now },
+	})
+	pb.snap = Snapshot{ChangeCount: 7, HasImage: true, SourceApp: "Preview"}
+	pb.img, pb.imgW, pb.imgH = []byte("retry png"), 2, 2
+	if err := p.PollOnce(context.Background()); err == nil {
+		t.Fatal("expected an error when the image directory is a file")
+	}
+	if items, _ := s.ListClipboard("", 10); len(items) != 0 {
+		t.Fatalf("no item should be stored yet: %+v", items)
+	}
+	if err := os.Remove(imagesDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(imagesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Same changeCount must be retried after the transient failure.
+	if err := p.PollOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	items, _ := s.ListClipboard("image", 10)
+	if len(items) != 1 || items[0].Kind != "image" {
+		t.Fatalf("retry did not record image: %+v", items)
+	}
+}
+
 func TestPollerImageCacheLimit(t *testing.T) {
 	s := openStore(t)
 	imagesDir := filepath.Join(t.TempDir(), "clipboard")

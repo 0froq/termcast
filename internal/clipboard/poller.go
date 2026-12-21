@@ -55,10 +55,24 @@ func (p *Poller) PollOnce(ctx context.Context) error {
 	if p.initialized && snap.ChangeCount == p.lastChangeCount {
 		return nil
 	}
-	p.initialized = true
-	p.lastChangeCount = snap.ChangeCount
 	if ShouldIgnore(snap, p.opts.IgnoreApps) {
+		p.mark(snap)
 		return nil
+	}
+	// Prefer the image representation when both text and image types are on
+	// the pasteboard; apps often attach a caption or URL alongside images.
+	if snap.HasImage {
+		data, width, height, err := p.opts.Pasteboard.ReadImagePNG()
+		if err != nil && !errors.Is(err, ErrNoImage) {
+			return err
+		}
+		if err == nil && len(data) > 0 {
+			if err := p.recordImage(data, width, height, snap); err != nil {
+				return err
+			}
+			p.mark(snap)
+			return nil
+		}
 	}
 	if snap.HasText {
 		text, err := p.opts.Pasteboard.ReadText()
@@ -66,19 +80,20 @@ func (p *Poller) PollOnce(ctx context.Context) error {
 			return err
 		}
 		if text != "" {
-			return p.recordText(text, snap)
+			if err := p.recordText(text, snap); err != nil {
+				return err
+			}
 		}
 	}
-	if snap.HasImage {
-		data, width, height, err := p.opts.Pasteboard.ReadImagePNG()
-		if err != nil {
-			return err
-		}
-		if len(data) > 0 {
-			return p.recordImage(data, width, height, snap)
-		}
-	}
+	p.mark(snap)
 	return nil
+}
+
+// mark advances the processed changeCount only after an item was recorded or
+// intentionally skipped, so transient errors retry on the next poll.
+func (p *Poller) mark(snap Snapshot) {
+	p.initialized = true
+	p.lastChangeCount = snap.ChangeCount
 }
 
 // RecordNow reads the current clipboard even when the changeCount is
