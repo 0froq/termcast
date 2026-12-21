@@ -606,10 +606,16 @@ func (m *Model) buildAppCandidates() {
 			title = app.Name
 		}
 		subtitle := "Application"
-		preview := fmt.Sprintf("Name: %s\nFile: %s\nBundle ID: %s\nPath: %s", title, app.Name, app.BundleID, app.Path)
+		var previewLines []string
+		if app.BundleID != "" {
+			previewLines = append(previewLines, "Bundle ID: "+app.BundleID)
+		}
+		if app.Path != "" {
+			previewLines = append(previewLines, "Path: "+app.Path)
+		}
+		preview := strings.Join(previewLines, "\n")
 		if isRunning {
 			subtitle = fmt.Sprintf("Running  ·  PID %d", running.PID)
-			preview += fmt.Sprintf("\nStatus: Running (PID %d)", running.PID)
 		}
 		texts := append([]string{}, app.Names...)
 		texts = append(texts, title, "app", "application", "应用")
