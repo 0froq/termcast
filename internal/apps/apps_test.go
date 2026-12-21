@@ -217,3 +217,47 @@ func TestOpenAndRevealActions(t *testing.T) {
 		t.Errorf("OpenFileWithArgs = %q", got)
 	}
 }
+
+func TestScanSkipsHiddenDirectories(t *testing.T) {
+	root := t.TempDir()
+	good := filepath.Join(root, "Good.app")
+	write(t, filepath.Join(good, "Contents", "Info.plist"), `<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>Good</string>
+</dict></plist>`)
+	hidden := filepath.Join(root, ".WorkBuddy AI.app.installing.5.9.4.42593613", "Contents", "Frameworks", "Repair.app")
+	write(t, filepath.Join(hidden, "Contents", "Info.plist"), `<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>RepairApp</string>
+</dict></plist>`)
+
+	apps, err := Scan([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(apps) != 1 || apps[0].Path != good {
+		t.Fatalf("Scan = %+v, want only %s", apps, good)
+	}
+}
+
+func TestLoadCachedHidesHelpersAndHiddenBundles(t *testing.T) {
+	dir := t.TempDir()
+	s, err := store.Open(filepath.Join(dir, "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	records := []App{
+		{Path: "/Applications/Demo.app", Name: "Demo", DisplayName: "Demo", BundleID: "com.example.demo", Names: []string{"Demo"}},
+		{Path: "/Applications/.WorkBuddy AI.app.installing.5.9.4.42593613/Contents/Frameworks/Repair.app", Name: "Repair", DisplayName: "RepairApp"},
+		{Path: "/Applications/Demo.app/Contents/Frameworks/Demo Helper.app", Name: "Demo Helper", DisplayName: "Demo Helper"},
+	}
+	if err := SyncStore(s, records, time.Unix(1_700_000_000, 0)); err != nil {
+		t.Fatal(err)
+	}
+	cached, ok, err := LoadCached(s)
+	if err != nil || !ok {
+		t.Fatalf("LoadCached = %+v, %v, %v", cached, ok, err)
+	}
+	if len(cached) != 1 || cached[0].Path != "/Applications/Demo.app" {
+		t.Fatalf("LoadCached = %+v, want only Demo.app", cached)
+	}
+}

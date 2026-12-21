@@ -65,8 +65,11 @@ func Scan(roots []string) ([]App, error) {
 			if path == expanded {
 				return nil
 			}
+			if strings.HasPrefix(d.Name(), ".") {
+				return filepath.SkipDir
+			}
 			if strings.HasSuffix(strings.ToLower(d.Name()), ".app") {
-				if !seen[path] {
+				if allowAppPath(path) && !seen[path] {
 					seen[path] = true
 					out = append(out, appFromBundle(path))
 				}
@@ -198,6 +201,25 @@ var escapeReplacer = strings.NewReplacer(`\"`, `"`, `\\`, `\`, `\n`, "\n", `\t`,
 
 func unescapeQuoted(s string) string { return escapeReplacer.Replace(s) }
 
+// allowAppPath hides updates staging folders, hidden helpers and nested app
+// bundles that are not launchable applications.
+func allowAppPath(path string) bool {
+	clean := filepath.Clean(path)
+	parts := strings.Split(clean, string(filepath.Separator))
+	for i, part := range parts {
+		if part == "" || part == "." || part == ".." {
+			continue
+		}
+		if strings.HasPrefix(part, ".") {
+			return false
+		}
+		if i < len(parts)-1 && strings.HasSuffix(strings.ToLower(part), ".app") {
+			return false
+		}
+	}
+	return true
+}
+
 func uniqueNonEmpty(parts ...string) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -256,10 +278,16 @@ func LoadCached(s *store.Store) (apps []App, found bool, err error) {
 	if err != nil {
 		return nil, false, err
 	}
-	if len(records) == 0 {
+	filtered := make([]store.AppRecord, 0, len(records))
+	for _, r := range records {
+		if allowAppPath(r.Path) {
+			filtered = append(filtered, r)
+		}
+	}
+	if len(filtered) == 0 {
 		return nil, false, nil
 	}
-	return FromRecords(records), true, nil
+	return FromRecords(filtered), true, nil
 }
 
 // LoadOrScan uses the cached app index, otherwise scans once with scan and
