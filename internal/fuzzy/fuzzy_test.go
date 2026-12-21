@@ -1,0 +1,106 @@
+package fuzzy
+
+import (
+	"testing"
+	"time"
+)
+
+var testNow = time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+
+func keys(rs []Ranked) []string {
+	out := make([]string, len(rs))
+	for i, r := range rs {
+		out[i] = r.Candidate.Key
+	}
+	return out
+}
+
+func TestRankMatchesAnyTextAndExcludesNonMatches(t *testing.T) {
+	cands := []Candidate{
+		{Key: "chrome", Texts: []string{"Google Chrome", "com.google.Chrome"}, Weight: 1, Order: 1},
+		{Key: "calc", Texts: []string{"Calculator"}, Weight: 1, Order: 2},
+	}
+	got := Rank("chr", cands, testNow)
+	if len(got) != 1 || got[0].Candidate.Key != "chrome" {
+		t.Fatalf("Rank(chr) = %v, want only chrome", keys(got))
+	}
+	if got[0].Score <= 0 {
+		t.Errorf("Score = %d, want positive fzf score", got[0].Score)
+	}
+	got = Rank("com.google", cands, testNow)
+	if len(got) != 1 || got[0].Candidate.Key != "chrome" {
+		t.Fatalf("Rank(com.google) = %v, want chrome via second text", keys(got))
+	}
+	if got := Rank("zzz", cands, testNow); len(got) != 0 {
+		t.Errorf("Rank(zzz) = %v, want empty", keys(got))
+	}
+}
+
+func TestRankPrefersContiguousMatch(t *testing.T) {
+	cands := []Candidate{
+		{Key: "gapped", Texts: []string{"xxgxxixxt"}, Weight: 1, Order: 0},
+		{Key: "contiguous", Texts: []string{"gitlab"}, Weight: 1, Order: 1},
+	}
+	got := Rank("git", cands, testNow)
+	if len(got) != 2 || got[0].Candidate.Key != "contiguous" {
+		t.Errorf("Rank(git) = %v, want contiguous match first over gapped", keys(got))
+	}
+	if got[0].Score <= got[1].Score {
+		t.Errorf("scores = %d, %d; want contiguous higher", got[0].Score, got[1].Score)
+	}
+}
+
+func TestRankWeightUsageRecencyAndTieBreak(t *testing.T) {
+	// Equal match text, so raw fzf score is identical; ranking comes from boosts.
+	mk := func(key string, mutate func(*Candidate)) Candidate {
+		c := Candidate{Key: key, Texts: []string{"terminal"}, Weight: 1}
+		mutate(&c)
+		return c
+	}
+
+	weighted := []Candidate{
+		mk("low", func(c *Candidate) { c.Order = 0 }),
+		mk("high", func(c *Candidate) { c.Weight = 2; c.Order = 1 }),
+	}
+	if got := keys(Rank("terminal", weighted, testNow)); len(got) != 2 || got[0] != "high" {
+		t.Errorf("weight order = %v, want high first", got)
+	}
+
+	usage := []Candidate{
+		mk("unused", func(c *Candidate) { c.Order = 0 }),
+		mk("used", func(c *Candidate) { c.Usage = 3; c.Order = 1 }),
+	}
+	if got := keys(Rank("terminal", usage, testNow)); len(got) != 2 || got[0] != "used" {
+		t.Errorf("usage order = %v, want used first", got)
+	}
+
+	recent := []Candidate{
+		mk("stale", func(c *Candidate) { c.Usage = 1; c.LastUsed = testNow.Add(-30 * 24 * time.Hour); c.Order = 0 }),
+		mk("recent", func(c *Candidate) { c.Usage = 1; c.LastUsed = testNow.Add(-time.Hour); c.Order = 1 }),
+	}
+	if got := keys(Rank("terminal", recent, testNow)); len(got) != 2 || got[0] != "recent" {
+		t.Errorf("recency order = %v, want recent first", got)
+	}
+
+	ties := []Candidate{
+		mk("b", func(c *Candidate) { c.Order = 1 }),
+		mk("a", func(c *Candidate) { c.Order = 0 }),
+	}
+	if got := keys(Rank("terminal", ties, testNow)); len(got) != 2 || got[0] != "a" {
+		t.Errorf("tie order = %v, want lower Order first", got)
+	}
+}
+
+func TestRankEmptyQueryReturnsAll(t *testing.T) {
+	cands := []Candidate{
+		{Key: "b", Texts: []string{"Beta"}, Weight: 1, Order: 1},
+		{Key: "a", Texts: []string{"Alpha"}, Weight: 1, Order: 0},
+	}
+	got := Rank("", cands, testNow)
+	if len(got) != 2 || got[0].Candidate.Key != "a" {
+		t.Errorf("Rank empty = %v, want both with order a,b", keys(got))
+	}
+	if got[0].Score != 0 {
+		t.Errorf("empty query score = %d, want 0", got[0].Score)
+	}
+}

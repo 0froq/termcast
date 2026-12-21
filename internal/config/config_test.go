@@ -1,0 +1,161 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+)
+
+func writeConfig(t *testing.T, dir, body string) string {
+	t.Helper()
+	path := filepath.Join(dir, "config.toml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestLoadMissingUsesDefaults(t *testing.T) {
+	cfg, err := Load(filepath.Join(t.TempDir(), "config.toml"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.General.CwdFromTerminal {
+		t.Error("CwdFromTerminal = false, want true")
+	}
+	if cfg.Currency.Primary != "USD" || cfg.Currency.Secondary != "CNY" {
+		t.Errorf("currency = %s/%s, want USD/CNY", cfg.Currency.Primary, cfg.Currency.Secondary)
+	}
+	if cfg.Clipboard.MaxItems != 1000 || cfg.Clipboard.MaxAgeDays != 30 || cfg.Clipboard.MaxImageCacheMB != 500 {
+		t.Errorf("clipboard defaults = %+v", cfg.Clipboard)
+	}
+	if cfg.Clipboard.PasteOnEnter {
+		t.Error("PasteOnEnter = true, want false")
+	}
+	if !reflect.DeepEqual(cfg.Files.Sources, []string{"spotlight"}) {
+		t.Errorf("files.sources = %v", cfg.Files.Sources)
+	}
+	if !reflect.DeepEqual(cfg.Files.ScanDirs, []string{"~/code"}) {
+		t.Errorf("files.scan_dirs = %v", cfg.Files.ScanDirs)
+	}
+	if !reflect.DeepEqual(cfg.Scripts.Dirs, []string{"~/.config/termcast/scripts"}) {
+		t.Errorf("scripts.dirs = %v", cfg.Scripts.Dirs)
+	}
+	if cfg.Integrations.OO != "oo" || cfg.Integrations.LO != "lo" {
+		t.Errorf("integrations = %+v", cfg.Integrations)
+	}
+	if cfg.Keys.ActionPanel != "ctrl+k" {
+		t.Errorf("action_panel = %q, want ctrl+k", cfg.Keys.ActionPanel)
+	}
+	wantPrefixes := PrefixesConfig{
+		Apps: "app", Clipboard: "clip", Files: "file", Emoji: "emoji",
+		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo",
+	}
+	if cfg.Prefixes != wantPrefixes {
+		t.Errorf("prefixes = %+v, want %+v", cfg.Prefixes, wantPrefixes)
+	}
+	if cfg.Emoji.Aliases == nil {
+		t.Error("Emoji.Aliases is nil, want empty map")
+	}
+}
+
+func TestLoadPartialKeepsDefaultsAndOverrides(t *testing.T) {
+	path := writeConfig(t, t.TempDir(), `
+[general]
+cwd_from_terminal = false
+[currency]
+primary = "eur"
+secondary = "jpy"
+[clipboard]
+max_items = 50
+ignore_apps = ["1Password"]
+paste_on_enter = true
+[files]
+sources = ["scan"]
+scan_dirs = ["~/code", "/tmp"]
+[scripts]
+dirs = ["~/bin"]
+[integrations]
+oo = "/x/oo"
+lo = "/x/lo"
+[keys]
+action_panel = "ctrl+o"
+[emoji.aliases]
+"🥹" = ["感动", "破防"]
+[prefixes]
+clipboard = "cb"
+`)
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.General.CwdFromTerminal {
+		t.Error("CwdFromTerminal = true, want false")
+	}
+	if cfg.Currency.Primary != "EUR" || cfg.Currency.Secondary != "JPY" {
+		t.Errorf("currency = %s/%s, want normalized EUR/JPY", cfg.Currency.Primary, cfg.Currency.Secondary)
+	}
+	if cfg.Clipboard.MaxItems != 50 || cfg.Clipboard.MaxAgeDays != 30 || cfg.Clipboard.MaxImageCacheMB != 500 {
+		t.Errorf("clipboard partial = %+v", cfg.Clipboard)
+	}
+	if !reflect.DeepEqual(cfg.Clipboard.IgnoreApps, []string{"1Password"}) || !cfg.Clipboard.PasteOnEnter {
+		t.Errorf("clipboard partial = %+v", cfg.Clipboard)
+	}
+	if !reflect.DeepEqual(cfg.Files.Sources, []string{"scan"}) || !reflect.DeepEqual(cfg.Files.ScanDirs, []string{"~/code", "/tmp"}) {
+		t.Errorf("files = %+v", cfg.Files)
+	}
+	if !reflect.DeepEqual(cfg.Scripts.Dirs, []string{"~/bin"}) {
+		t.Errorf("scripts = %+v", cfg.Scripts)
+	}
+	if cfg.Integrations.OO != "/x/oo" || cfg.Integrations.LO != "/x/lo" {
+		t.Errorf("integrations = %+v", cfg.Integrations)
+	}
+	if cfg.Keys.ActionPanel != "ctrl+o" {
+		t.Errorf("action_panel = %q", cfg.Keys.ActionPanel)
+	}
+	if !reflect.DeepEqual(cfg.Emoji.Aliases["🥹"], []string{"感动", "破防"}) {
+		t.Errorf("aliases = %v", cfg.Emoji.Aliases)
+	}
+	if cfg.Prefixes.Clipboard != "cb" || cfg.Prefixes.Files != "file" {
+		t.Errorf("prefixes = %+v", cfg.Prefixes)
+	}
+}
+
+func TestLoadRejectsInvalidValues(t *testing.T) {
+	cases := map[string]string{
+		"bad toml":       "[currency\nprimary = \"USD\"",
+		"bad cap code":   "[currency]\nprimary = \"US\"\n",
+		"bad cap digits": "[currency]\nsecondary = \"US1\"\n",
+		"bad source":     "[files]\nsources = [\"nope\"]\n",
+		"zero max items": "[clipboard]\nmax_items = 0\n",
+		"neg age":        "[clipboard]\nmax_age_days = -1\n",
+		"neg image mb":   "[clipboard]\nmax_image_cache_mb = -1\n",
+		"empty key":      "[keys]\naction_panel = \"\"\n",
+		"duplicate pref": "[prefixes]\napp = \"x\"\nclipboard = \"x\"\n",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Load(writeConfig(t, t.TempDir(), body)); err == nil {
+				t.Errorf("expected error for %s", name)
+			}
+		})
+	}
+}
+
+func TestLoadDefaultPathAndExpand(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cfgDir := filepath.Join(home, ".config", "termcast")
+	writeConfig(t, cfgDir, "[currency]\nprimary = \"gbp\"\n")
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Currency.Primary != "GBP" || cfg.Currency.Secondary != "CNY" {
+		t.Errorf("currency = %s/%s", cfg.Currency.Primary, cfg.Currency.Secondary)
+	}
+}
