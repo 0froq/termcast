@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/0froq/termcast/internal/launchd"
-	"github.com/0froq/termcast/internal/setup"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -30,15 +29,11 @@ func TestParseArgs(t *testing.T) {
 		{args: []string{"daemon", "install"}, kind: cmdDaemonInstall},
 		{args: []string{"daemon", "uninstall"}, kind: cmdDaemonUninstall},
 		{args: []string{"daemon", "status"}, kind: cmdDaemonStatus},
-		{args: []string{"setup"}, kind: cmdSetup},
-		{args: []string{"setup", "--dry-run"}, kind: cmdSetup},
 		{args: []string{"help"}, kind: cmdHelp},
 		{args: []string{"--help"}, kind: cmdHelp},
 		{args: []string{"version"}, kind: cmdVersion},
 		{args: []string{"--version"}, kind: cmdVersion},
 		{args: []string{"--bogus"}, wantErr: "unknown flag"},
-		{args: []string{"--dry-run"}, wantErr: "--dry-run requires setup"},
-		{args: []string{"setup", "extra"}, wantErr: "unexpected argument"},
 		{args: []string{"--cwd"}, wantErr: "--cwd requires"},
 		{args: []string{"--config"}, wantErr: "--config requires"},
 		{args: []string{"extra"}, wantErr: "unexpected argument"},
@@ -68,7 +63,7 @@ func TestRunHelpVersionAndErrors(t *testing.T) {
 	if code := Run([]string{"-h"}, Options{Stdout: &out, Stderr: &errBuf}); code != 0 {
 		t.Fatalf("help exit = %d", code)
 	}
-	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>", "termcast setup", "--dry-run"} {
+	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("help output missing %q:\n%s", want, out.String())
 		}
@@ -171,35 +166,5 @@ func TestDaemonManageCommands(t *testing.T) {
 	}
 	if _, err := os.Stat(plistPath); !os.IsNotExist(err) {
 		t.Errorf("plist should be removed, stat err = %v", err)
-	}
-}
-
-func TestRunSetupDryRun(t *testing.T) {
-	root := t.TempDir()
-	home := filepath.Join(root, "home")
-	apps := filepath.Join(root, "Applications")
-	for _, dir := range []string{home, filepath.Join(apps, "Ghostty.app"), filepath.Join(apps, "Rex.app")} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	rc := filepath.Join(home, ".zshrc")
-	if err := os.WriteFile(rc, []byte("export FOO=1\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	var out, errBuf bytes.Buffer
-	code := Run([]string{"setup", "--dry-run"}, Options{
-		Stdout: &out, Stderr: &errBuf,
-		Setup: setup.Options{Home: home, AppsDir: apps, Shell: "/bin/zsh", Executable: "/opt/termcast/termcast"},
-	})
-	if code != 0 || errBuf.Len() != 0 {
-		t.Fatalf("setup dry-run = code %d stderr %q", code, errBuf.String())
-	}
-	if !strings.Contains(out.String(), "termcast setup (dry run)") || !strings.Contains(out.String(), "would update") {
-		t.Errorf("setup output = %q", out.String())
-	}
-	got, _ := os.ReadFile(rc)
-	if string(got) != "export FOO=1\n" {
-		t.Errorf("dry-run modified rc: %q", got)
 	}
 }

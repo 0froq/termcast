@@ -106,8 +106,6 @@ termcast -h | --help
 - `termcast daemon uninstall` boots it out and removes the plist.
 - `termcast daemon status` prints the plist path and whether it is installed
   and loaded.
-- `termcast setup` wires quick-terminal integration for Ghostty and Rex plus a
-  `tc` shell alias. `--dry-run` prints the changes without writing files.
 
 ### Keys
 
@@ -344,35 +342,25 @@ global hotkey → open a temporary terminal surface running `termcast --cwd <pat
 → on action or `Esc`, termcast exits and the surface closes, returning to your
 shell.
 
-### Automatic setup
-
-`termcast setup` (or `termcast setup --dry-run` to preview) configures Ghostty
-and Rex on macOS:
-
-- **Ghostty**: adds a managed `# >>> termcast >>>` block to the active config
-  (`~/.config/ghostty/config` or the legacy Application Support path) with
-  `keybind = global:cmd+grave_accent=toggle_quick_terminal`, unless an active
-  `toggle_quick_terminal` binding already exists.
-- **Rex**: adds a `client.quick_terminal.toggle` binding with `cmd+\`` to
-  `~/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json`
-  unless one is already configured.
-- **Shell** (`zsh`, `bash` or `fish`): adds a managed block to the shell rc with
-  `alias tc='<termcast> --cwd "$PWD"'` and quick-terminal hooks. Ghostty sets
-  `GHOSTTY_QUICK_TERMINAL=1` inside quick terminals. Rex quick terminals are
-  detected through the `quick-terminal` session label using the `rex` CLI from
-  `REX_BIN_DIR`. When the hook fires, the shell runs termcast in the current
-  directory and exits after termcast returns, so the next hotkey press starts it
-  again.
-
-Re-running setup updates the managed blocks in place. Restart Ghostty and Rex
-after running it so the new keybindings load.
-
-These recipes are a starting point for the initial version. On this machine I
-only checked the installed CLI/config surface (`tmux 3.6a` has `display-popup`,
+These recipes are starting points, not an automatic installer. On this machine
+I only checked the installed CLI/config surface (`tmux 3.6a` has `display-popup`,
 Ghostty 1.4.0 exposes `quick-terminal-*` and `command` config keys); interactive
 hotkey behavior still needs a quick manual check in your terminal setup. Kitty's
 Homebrew wrapper on this machine pointed at a missing app bundle, and WezTerm and
 iTerm2 are not installed here.
+
+Ghostty and Rex each expose only one quick terminal instance, and its toggle
+shortcut does not take a per-shortcut startup command. Recipes that make the
+quick terminal launch termcast therefore dedicate that terminal's quick terminal
+to termcast. If you want a normal-shell quick terminal as well, keep it in
+another terminal (for example Rex for shell and Ghostty for termcast).
+
+A shell alias is the smallest manual entry point for a normal shell or for a
+quick terminal that stays a shell:
+
+```sh
+alias tc='termcast --cwd "$PWD"'
+```
 
 **tmux (universal fallback)**
 
@@ -392,8 +380,8 @@ tmux display-popup -E -w 80% -h 70% "termcast --cwd \"$PWD\""
 
 **Ghostty**
 
-`termcast setup` handles this automatically. For a manual setup, Ghostty needs a
-quick terminal global keybind in `~/.config/ghostty/config`:
+Ghostty supports a quick terminal global keybind and a `command` config key.
+Set a quick terminal key in `~/.config/ghostty/config`:
 
 ```conf
 # Example global keybind; use your preferred key
@@ -402,12 +390,25 @@ quick-terminal-position = top
 ```
 
 To run termcast immediately in a new surface, point the profile/surface
-`command` at the binary (`command = /full/path/to/termcast`). That replaces the
-shell for every new Ghostty surface. To keep normal Ghostty windows on your
-shell, run `termcast setup` instead (it hooks `GHOSTTY_QUICK_TERMINAL=1` in the
-shell rc), or type `tc` in the quick terminal. Check
-`ghostty +show-config --default` for your installed version's exact
-quick-terminal options.
+`command` at the binary (`command = /full/path/to/termcast`). That makes every
+new Ghostty surface run termcast. For a quick terminal dedicated to termcast
+while normal Ghostty windows keep your shell, a custom shell startup hook can
+check the `GHOSTTY_QUICK_TERMINAL=1` environment variable Ghostty sets on quick
+terminal surfaces and `exec termcast --cwd "$PWD"` only there. This still uses
+Ghostty's only quick terminal, so use another terminal's quick terminal for the
+normal shell. If you want to keep the quick terminal as a shell, use the `tc`
+alias above instead. Check `ghostty +show-config --default` for your installed
+version's exact quick-terminal command options.
+
+**Rex**
+
+Rex records its quick terminal shortcut under Settings > Interface > Quick
+Terminal (also stored in
+`~/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json`).
+It keeps a single quick terminal session and has no per-shortcut startup command.
+Keep Rex's quick terminal for your shell and run the `tc` alias inside it. For a
+termcast-only quick terminal surface, use another terminal's quick terminal, or
+run `termcast --cwd "$PWD"` in a dedicated Rex tab/window.
 
 **Kitty**
 
@@ -476,11 +477,8 @@ For terminals that cannot open a temporary tab, the fallback is to run
 - Scripts are scanned one directory level deep and run in the effective cwd.
 - The chatty fallback rate refresh happens only when the cache is empty and the
   daemon was not detected at startup.
-- `termcast setup` covers Ghostty and Rex with managed config blocks and a
-  shell rc hook; unit tests exercise the generated script and file edits, and
-  `--dry-run` was checked against this machine. The other terminal recipes above
-  were checked against CLI/config surfaces where possible but not interactively
-  verified in every terminal.
+- Quick-terminal recipes above were checked against CLI/config surfaces where
+  possible but not interactively verified in every terminal.
 
 ## Development
 
