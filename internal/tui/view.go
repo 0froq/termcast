@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"unicode/utf8"
 
@@ -55,7 +56,7 @@ func (m *Model) renderMain(mainHeight int) []string {
 		leftW := maxInt(32, m.width*55/100)
 		rightW := maxInt(24, m.width-leftW-3)
 		list := m.renderListLines(leftW, mainHeight)
-		preview := clipHeight(wrapText(m.previewText(), rightW), mainHeight)
+		preview := m.renderPreview(rightW, mainHeight)
 		rows := maxInt(len(list), len(preview))
 		out := make([]string, 0, rows)
 		for i := 0; i < rows; i++ {
@@ -78,7 +79,7 @@ func (m *Model) renderMain(mainHeight int) []string {
 	listHeight := maxInt(1, mainHeight-previewHeight-1)
 	out := m.renderListLines(m.width, listHeight)
 	out = append(out, dimStyle.Render(strings.Repeat("─", maxInt(1, m.width))))
-	preview := clipHeight(wrapText(m.previewText(), maxInt(10, m.width)), previewHeight)
+	preview := m.renderPreview(maxInt(10, m.width), previewHeight)
 	out = append(out, preview...)
 	return out
 }
@@ -129,6 +130,23 @@ func (m *Model) previewText() string {
 		return ""
 	}
 	return cand.Preview
+}
+
+func (m *Model) renderPreview(width, maxHeight int) []string {
+	width = maxInt(10, width)
+	maxHeight = maxInt(1, maxHeight)
+	cand, ok := m.selectedCandidate()
+	if !ok {
+		return nil
+	}
+	if cand.ImagePath != "" {
+		meta := wrapText(cand.Preview, width)
+		if seq, ok := imagePreviewSequence(cand.ImagePath, maxInt(10, width-2), maxInt(4, minInt(20, maxHeight-2)), os.Getenv); ok {
+			return clipHeight(append([]string{seq}, meta...), maxHeight)
+		}
+		return clipHeight(meta, maxHeight)
+	}
+	return clipHeight(wrapText(cand.Preview, width), maxHeight)
 }
 
 func (m *Model) emptyMessages() []string {

@@ -86,6 +86,86 @@ func TestSocketServerCommands(t *testing.T) {
 	}
 }
 
+func TestSocketStartsBeforeInitialScan(t *testing.T) {
+	dir := t.TempDir()
+	sockDir, err := os.MkdirTemp("/tmp", "tc-sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
+	socketPath := filepath.Join(sockDir, "termcast.sock")
+	st, err := store.Open(filepath.Join(dir, "termcast.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+
+	scanStarted := make(chan struct{})
+	releaseScan := make(chan struct{})
+	var once sync.Once
+	release := func() { once.Do(func() { close(releaseScan) }) }
+	t.Cleanup(release)
+	scanApps := func() ([]apps.App, error) {
+		select {
+		case <-scanStarted:
+		default:
+			close(scanStarted)
+		}
+		<-releaseScan
+		return nil, nil
+	}
+
+	d := New(Options{
+		Config: config.Default(), Store: st, ImagesDir: filepath.Join(dir, "clipboard"), SocketPath: socketPath,
+		Pasteboard: &fakePB{snap: clipboard.Snapshot{}},
+		ScanApps:   scanApps,
+		WatchApps: func(ctx context.Context, onChange func()) (func(), error) {
+			return func() {}, nil
+		},
+		Rates: rates.Fetcher{Fetch: func(ctx context.Context, url string) ([]byte, error) {
+			return []byte(ratesFixture), nil
+		}},
+		PollInterval: time.Hour, RatesInterval: time.Hour,
+		Now:  func() time.Time { return time.Unix(1_700_000_000, 0) },
+		Logf: func(format string, args ...any) {},
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- d.Run(ctx) }()
+
+	select {
+	case <-scanStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("initial app scan did not start")
+	}
+
+	deadline := time.Now().Add(time.Second)
+	var lastErr error
+	ready := false
+	for time.Now().Before(deadline) {
+		resp, err := SendCommand(socketPath, "ping", 100*time.Millisecond)
+		if err == nil && resp == "pong" {
+			ready = true
+			break
+		}
+		lastErr = err
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !ready {
+		release()
+		cancel()
+		t.Fatalf("socket was not ready during the initial scan: %v", lastErr)
+	}
+	release()
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("daemon did not stop")
+	}
+}
+
 func TestDaemonRunIntegratesPollerSocketAppsRates(t *testing.T) {
 	dir := t.TempDir()
 	sockDir, err := os.MkdirTemp("/tmp", "tc-sock")

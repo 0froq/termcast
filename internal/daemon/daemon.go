@@ -142,6 +142,14 @@ func (d *Daemon) Run(ctx context.Context) error {
 		Now:             d.opts.Now,
 	})
 
+	// Start the socket before the initial scans so "ping" works immediately
+	// while the daemon is still warming up.
+	srv := NewSocketServer(d.opts.SocketPath, d.handleLine)
+	if err := srv.Start(); err != nil {
+		return fmt.Errorf("socket %s: %w", d.opts.SocketPath, err)
+	}
+	defer func() { _ = srv.Close() }()
+
 	if err := d.refreshApps(ctx); err != nil {
 		d.logf("app scan: %v", err)
 	}
@@ -164,12 +172,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 	} else if stopWatch != nil {
 		defer stopWatch()
 	}
-
-	srv := NewSocketServer(d.opts.SocketPath, d.handleLine)
-	if err := srv.Start(); err != nil {
-		return fmt.Errorf("socket %s: %w", d.opts.SocketPath, err)
-	}
-	defer func() { _ = srv.Close() }()
 
 	go d.ratesLoop(ctx)
 

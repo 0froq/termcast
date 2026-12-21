@@ -28,6 +28,8 @@ type runningAppsMsg struct {
 
 type daemonPingMsg struct{ running bool }
 
+type daemonPingTickMsg struct{ seq int }
+
 type ratesRefreshedMsg struct {
 	rates map[string]float64
 	at    time.Time
@@ -67,6 +69,13 @@ type loLoadedMsg struct {
 type scriptDoneMsg struct {
 	script scripts.Script
 	result scripts.RunResult
+}
+
+type actionDoneMsg struct {
+	err       error
+	info      string
+	quit      bool
+	refreshLO bool
 }
 
 func (m *Model) scanAppsCmd() tea.Cmd {

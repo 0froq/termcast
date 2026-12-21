@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
@@ -49,6 +50,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case daemonPingMsg:
+		m.pingSeq++
 		m.daemonRunning = msg.running
 		if m.mode == ModeClipboard {
 			if msg.running {
@@ -57,10 +59,39 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.refreshResults()
 		}
 		var cmds []tea.Cmd
+		if m.mode == ModeClipboard && !msg.running {
+			seq := m.pingSeq
+			cmds = append(cmds, tea.Tick(time.Second, func(time.Time) tea.Msg {
+				return daemonPingTickMsg{seq: seq}
+			}))
+		}
 		if !msg.running && len(m.rates) == 0 && !m.ratesFetching && !m.ratesTried {
 			m.ratesFetching = true
 			m.ratesTried = true
 			cmds = append(cmds, m.ratesFetchCmd())
+		}
+		return m, tea.Batch(cmds...)
+
+	case daemonPingTickMsg:
+		if msg.seq != m.pingSeq || m.mode != ModeClipboard || m.daemonRunning {
+			return m, nil
+		}
+		return m, m.pingDaemonCmd()
+
+	case actionDoneMsg:
+		if msg.err != nil {
+			m.setStatusErr(msg.err)
+			return m, nil
+		}
+		if msg.info != "" {
+			m.setStatusInfo(msg.info)
+		}
+		if msg.quit {
+			return m, tea.Quit
+		}
+		var cmds []tea.Cmd
+		if msg.refreshLO {
+			cmds = append(cmds, m.refreshLOCmd())
 		}
 		return m, tea.Batch(cmds...)
 

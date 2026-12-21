@@ -44,14 +44,15 @@ const (
 
 // Candidate is one row in the TUI list.
 type Candidate struct {
-	Key      string
-	Title    string
-	Subtitle string
-	Preview  string
-	Texts    []string
-	Weight   float64
-	Order    int
-	Actions  []Action
+	Key       string
+	Title     string
+	Subtitle  string
+	Preview   string
+	ImagePath string
+	Texts     []string
+	Weight    float64
+	Order     int
+	Actions   []Action
 }
 
 // Action is one entry in the Action Panel. Run receives the live model copy so
@@ -132,6 +133,7 @@ type Model struct {
 	scriptCands   []Candidate
 	emojiLib      *emoji.Library
 	emojiCands    []Candidate
+	emojiByKey    map[string]Candidate
 	clipItems     []store.ClipboardItem
 	clipCands     []Candidate
 	clipboardKind string // "", "text", "image"
@@ -148,6 +150,7 @@ type Model struct {
 	ooSeq         int
 	ooCancel      func()
 	ooDisabled    bool
+	pingSeq       int
 	ooClient      *integrations.OO
 	loClient      *integrations.LO
 	loServers     []integrations.LoServer
@@ -249,12 +252,20 @@ func New(opts Options) *Model {
 		m.needAppScan = true
 	}
 	if dir, err := paths.SnippetsDir(); err == nil {
-		if list, err := snippets.LoadDir(dir); err == nil {
-			m.snippets = list
+		list, loadErr := snippets.LoadDir(dir)
+		m.snippets = list
+		if loadErr != nil {
+			m.statusErr = loadErr.Error()
 		}
 	}
-	if list, err := scripts.ScanDirs(cfg.Scripts.Dirs); err == nil {
-		m.scripts = list
+	list, loadErr := scripts.ScanDirs(cfg.Scripts.Dirs)
+	m.scripts = list
+	if loadErr != nil {
+		if m.statusErr != "" {
+			m.statusErr += "; " + loadErr.Error()
+		} else {
+			m.statusErr = loadErr.Error()
+		}
 	}
 	m.buildAppCandidates()
 	m.sysCandidates = buildSysCandidates()
@@ -387,6 +398,23 @@ func (m *Model) moveSelection(delta int) {
 }
 
 func (m *Model) recomputeRanked() {
+	if m.mode == ModeEmoji && m.emojiLib != nil {
+		entries := m.emojiLib.Search(m.query)
+		out := make([]Candidate, 0, len(entries))
+		for _, e := range entries {
+			if c, ok := m.emojiByKey[emojiCandidateKey(e)]; ok {
+				out = append(out, c)
+			}
+		}
+		m.results = out
+		if m.selected >= len(m.results) {
+			m.selected = len(m.results) - 1
+		}
+		if m.selected < 0 {
+			m.selected = 0
+		}
+		return
+	}
 	if len(m.candidates) == 0 {
 		m.results = nil
 		m.selected = 0
@@ -693,8 +721,10 @@ func (m *Model) buildClipboardCandidates() {
 		source := firstNonEmpty(item.SourceApp, "未知来源")
 		when := item.LastCopiedAt.Local().Format("01-02 15:04")
 		var title, subtitle, preview string
+		imagePath := ""
 		var texts []string
 		if item.Kind == "image" {
+			imagePath = item.ImagePath
 			title = fmt.Sprintf("图片 %d×%d · %s · %s", item.Width, item.Height, strings.ToUpper(firstNonEmpty(item.ImageFormat, "PNG")), files.FormatSize(item.ByteSize))
 			preview = fmt.Sprintf("%s\n来源: %s\n时间: %s\n路径: %s", title, source, item.LastCopiedAt.Local().Format("2006-01-02 15:04"), item.ImagePath)
 			texts = []string{title, strings.ToLower(item.ImageFormat), source, "image", "图片"}
@@ -788,13 +818,14 @@ func (m *Model) buildClipboardCandidates() {
 			}},
 		)
 		out = append(out, Candidate{
-			Key:      fmt.Sprintf("clip:%d", item.ID),
-			Title:    title,
-			Subtitle: subtitle,
-			Preview:  preview,
-			Texts:    texts,
-			Weight:   1.0,
-			Actions:  actions,
+			Key:       fmt.Sprintf("clip:%d", item.ID),
+			Title:     title,
+			Subtitle:  subtitle,
+			Preview:   preview,
+			ImagePath: imagePath,
+			Texts:     texts,
+			Weight:    1.0,
+			Actions:   actions,
 		})
 	}
 	m.clipCands = out
@@ -823,20 +854,27 @@ func (m *Model) buildFileCandidates() {
 	m.fileCands = out
 }
 
+func emojiCandidateKey(e emoji.Entry) string {
+	return "emoji:" + e.Emoji + ":" + e.LabelEN
+}
+
 func (m *Model) buildEmojiCandidates() {
 	if m.emojiLib == nil {
 		m.emojiCands = nil
+		m.emojiByKey = nil
 		return
 	}
 	entries := m.emojiLib.Search("")
 	out := make([]Candidate, 0, len(entries))
+	byKey := make(map[string]Candidate, len(entries))
 	for _, e := range entries {
 		e := e
 		title := e.Title()
 		tags := strings.Join(e.Tags, " ")
 		preview := fmt.Sprintf("%s\n%s\n\n%s", e.Emoji, title, strings.Join(e.Tags, ", "))
-		out = append(out, Candidate{
-			Key:      "emoji:" + e.Emoji + ":" + e.LabelEN,
+		key := emojiCandidateKey(e)
+		cand := Candidate{
+			Key:      key,
 			Title:    title,
 			Subtitle: strings.Join(firstN(e.Tags, 6), " "),
 			Preview:  preview,
@@ -846,9 +884,12 @@ func (m *Model) buildEmojiCandidates() {
 				Label: "复制", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.copyTextCmd(e.Emoji) },
 			}},
-		})
+		}
+		out = append(out, cand)
+		byKey[key] = cand
 	}
 	m.emojiCands = out
+	m.emojiByKey = byKey
 }
 
 func (m *Model) buildLOCandidates() {

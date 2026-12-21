@@ -179,79 +179,76 @@ func (m *Model) executeScript(s scripts.Script, args []string) tea.Cmd {
 	}
 }
 
-func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	if err := cmd.Execute(ctx, m.runner); err != nil {
-		m.setStatusErr(err)
-		return nil
+func asyncAction(quit, refreshLO bool, info string, fn func(ctx context.Context) error) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		err := fn(ctx)
+		return actionDoneMsg{err: err, info: info, quit: quit, refreshLO: refreshLO}
 	}
-	return tea.Quit
+}
+
+func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return cmd.Execute(ctx, runner)
+	})
 }
 
 func (m *Model) runAppOpen(app apps.App) tea.Cmd {
-	if err := apps.Open(context.Background(), app, m.runner); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return apps.Open(ctx, app, runner)
+	})
 }
 
 func (m *Model) runAppReveal(app apps.App) tea.Cmd {
-	if err := apps.Reveal(context.Background(), app, m.runner); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return apps.Reveal(ctx, app, runner)
+	})
 }
 
 func (m *Model) runAppQuit(pid int, force bool) tea.Cmd {
-	if err := apps.Quit(pid, force); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return apps.Quit(pid, force)
+	})
 }
 
 func (m *Model) runOOOpen(input string) tea.Cmd {
-	if err := m.ooClient.Open(context.Background(), input); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	client := m.ooClient
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return client.Open(ctx, input)
+	})
 }
 
 func (m *Model) openURLCommand(url string) tea.Cmd {
-	if _, err := m.runner.Run(context.Background(), "open", url); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		_, err := runner.Run(ctx, "open", url)
+		return err
+	})
 }
 
 func (m *Model) loKillCommand(port int, force bool) tea.Cmd {
-	if err := m.loClient.Kill(context.Background(), port, force); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	m.setStatusInfo(fmt.Sprintf("已停止 :%d", port))
-	return m.refreshLOCmd()
+	client := m.loClient
+	return asyncAction(false, true, fmt.Sprintf("已停止 :%d", port), func(ctx context.Context) error {
+		return client.Kill(ctx, port, force)
+	})
 }
 
 func (m *Model) runFileOpen(f files.File) tea.Cmd {
-	if err := files.Open(context.Background(), f, m.runner); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return files.Open(ctx, f, runner)
+	})
 }
 
 func (m *Model) runFileReveal(f files.File) tea.Cmd {
-	if err := files.Reveal(context.Background(), f, m.runner); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		return files.Reveal(ctx, f, runner)
+	})
 }
 
 func (m *Model) openAppPicker(f files.File) tea.Cmd {
@@ -264,9 +261,9 @@ func (m *Model) openAppPicker(f files.File) tea.Cmd {
 }
 
 func (m *Model) runOpenFileWith(f files.File, app apps.App) tea.Cmd {
-	if _, err := m.runner.Run(context.Background(), "open", files.OpenWithArgs(app.Path, f.Path)...); err != nil {
-		m.setStatusErr(err)
-		return nil
-	}
-	return tea.Quit
+	runner := m.runner
+	return asyncAction(true, false, "", func(ctx context.Context) error {
+		_, err := runner.Run(ctx, "open", files.OpenWithArgs(app.Path, f.Path)...)
+		return err
+	})
 }
