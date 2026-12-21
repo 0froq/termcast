@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/0froq/termcast/internal/executil"
+	"github.com/0froq/termcast/internal/fuzzy"
 	"github.com/0froq/termcast/internal/paths"
 )
 
@@ -91,7 +92,7 @@ func (s *Searcher) Search(ctx context.Context, query string) ([]File, error) {
 		}
 		switch src {
 		case "spotlight":
-			out, err := s.runner.Run(ctx, "mdfind", "-name", q)
+			out, err := s.runner.Run(ctx, "mdfind", spotlightQuery(q))
 			if err != nil {
 				if ctx.Err() != nil {
 					return nil, ctx.Err()
@@ -107,12 +108,25 @@ func (s *Searcher) Search(ctx context.Context, query string) ([]File, error) {
 			}
 		}
 	}
+	if len(pathsList) == 0 {
+		return nil, nil
+	}
 
-	results := make([]File, 0, min(len(pathsList), s.limit))
-	for _, p := range pathsList {
+	cands := make([]fuzzy.Candidate, 0, len(pathsList))
+	for i, p := range pathsList {
+		cands = append(cands, fuzzy.Candidate{
+			Key:    p,
+			Texts:  []string{filepath.Base(p)},
+			Weight: 1, Order: i, Target: p,
+		})
+	}
+	ranked := fuzzy.Rank(q, cands, time.Time{})
+	results := make([]File, 0, min(len(ranked), s.limit))
+	for _, r := range ranked {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+		p, _ := r.Candidate.Target.(string)
 		info, err := os.Stat(p)
 		if err != nil || info.IsDir() {
 			continue
@@ -131,8 +145,38 @@ func (s *Searcher) Search(ctx context.Context, query string) ([]File, error) {
 	return results, nil
 }
 
+// spotlightQuery turns a subsequence query into a Spotlight filename pattern so
+// fuzzy queries like "prj" still produce candidates for fzf ranking.
+func spotlightQuery(q string) string {
+	var tokens []string
+	for _, r := range q {
+		switch r {
+		case '"':
+			tokens = append(tokens, `\"`)
+		case '\\':
+			tokens = append(tokens, `\\`)
+		default:
+			tokens = append(tokens, string(r))
+		}
+	}
+	return `kMDItemFSName == "*` + strings.Join(tokens, "*") + `*"c`
+}
+
+func fuzzySubsequence(query, text string) bool {
+	q := []rune(strings.ToLower(query))
+	i := 0
+	for _, r := range strings.ToLower(text) {
+		if i < len(q) && r == q[i] {
+			i++
+			if i == len(q) {
+				return true
+			}
+		}
+	}
+	return i == len(q)
+}
+
 func (s *Searcher) scanQuery(ctx context.Context, query string, add func(string)) error {
-	needle := strings.ToLower(query)
 	for _, raw := range s.scanDirs {
 		root, err := paths.Expand(raw)
 		if err != nil {
@@ -159,7 +203,7 @@ func (s *Searcher) scanQuery(ctx context.Context, query string, add func(string)
 				}
 				return nil
 			}
-			if strings.Contains(strings.ToLower(name), needle) {
+			if fuzzySubsequence(query, name) || fuzzySubsequence(query, path) {
 				add(path)
 			}
 			return nil

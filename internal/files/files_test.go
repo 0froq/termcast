@@ -54,14 +54,14 @@ func TestSpotlightSearch(t *testing.T) {
 	}
 	missing := filepath.Join(root, "missing.txt")
 	r := &fakeRunner{respond: func(name string, args []string) ([]byte, error) {
-		return []byte(p1 + "\n" + missing + "\n"), nil
+		return []byte(p1 + "\n" + p2 + "\n" + missing + "\n"), nil
 	}}
 	s := New(Options{Sources: []string{"spotlight"}, Limit: 10, Runner: r})
 	got, err := s.Search(context.Background(), "demo")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.calls) != 1 || r.calls[0].name != "mdfind" || strings.Join(r.calls[0].args, " ") != "-name demo" {
+	if len(r.calls) != 1 || r.calls[0].name != "mdfind" || len(r.calls[0].args) != 1 || !strings.Contains(r.calls[0].args[0], "*d*e*m*o*") {
 		t.Errorf("mdfind call = %+v", r.calls)
 	}
 	if len(got) != 1 || got[0].Path != p1 || got[0].Name != "demo.txt" || got[0].Size != 5 || got[0].IsDir {
@@ -85,19 +85,19 @@ func TestSpotlightSearch(t *testing.T) {
 
 func TestScanSearch(t *testing.T) {
 	root := t.TempDir()
-	makeFile(t, filepath.Join(root, "docs", "report.txt"), "abc")
+	makeFile(t, filepath.Join(root, "docs", "project.txt"), "abc")
 	makeFile(t, filepath.Join(root, "docs", "demo.txt"), "1234")
 	makeFile(t, filepath.Join(root, "code", "demo.go"), "package main")
 	makeFile(t, filepath.Join(root, "node_modules", "demo.js"), "skip")
 	makeFile(t, filepath.Join(root, ".hidden", "demo.txt"), "skip")
 	s := New(Options{Sources: []string{"scan"}, ScanDirs: []string{root}, Limit: 10, Runner: &fakeRunner{}})
 
-	got, err := s.Search(context.Background(), "report")
+	got, err := s.Search(context.Background(), "project")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Name != "report.txt" || got[0].Size != 3 {
-		t.Fatalf("report results = %+v", got)
+	if len(got) != 1 || got[0].Name != "project.txt" || got[0].Size != 3 {
+		t.Fatalf("project results = %+v", got)
 	}
 
 	got, err = s.Search(context.Background(), "DEMO")
@@ -111,6 +111,18 @@ func TestScanSearch(t *testing.T) {
 	sort.Strings(names)
 	if strings.Join(names, ",") != "demo.go,demo.txt" {
 		t.Fatalf("demo results = %v, want only docs/demo.txt and code/demo.go", names)
+	}
+
+	// Fuzzy subsequence queries must still find files.
+	fuzzy := New(Options{Sources: []string{"scan"}, ScanDirs: []string{root}, Limit: 10, Runner: &fakeRunner{}})
+	for query, want := range map[string]string{"prj": "project.txt", "dmgo": "demo.go"} {
+		got, err := fuzzy.Search(context.Background(), query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) == 0 || got[0].Name != want {
+			t.Errorf("fuzzy search %q = %+v, want %q first", query, got, want)
+		}
 	}
 }
 
