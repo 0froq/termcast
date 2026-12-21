@@ -79,6 +79,25 @@ echo no
 	}
 }
 
+func TestScanDirsKeepsValidScriptsAndReportsErrors(t *testing.T) {
+	dir := t.TempDir()
+	writeScript(t, dir, "a_good.sh", `#!/bin/bash
+# @termcast.title Good
+echo ok
+`, 0o755)
+	writeScript(t, dir, "b_bad.sh", `#!/bin/bash
+# @termcast.mode bogus
+echo bad
+`, 0o755)
+	list, err := ScanDirs([]string{dir})
+	if len(list) != 1 || list[0].Title != "Good" {
+		t.Fatalf("ScanDirs mixed = %+v, want Good kept", list)
+	}
+	if err == nil || !strings.Contains(err.Error(), "b_bad.sh") {
+		t.Errorf("ScanDirs mixed err = %v, want b_bad.sh error", err)
+	}
+}
+
 func TestParseScriptFallbacksAndErrors(t *testing.T) {
 	s, err := ParseScript("/tmp/untitled.sh", strings.NewReader("#!/bin/sh\n# @termcast.description hi\necho x\n"))
 	if err != nil {

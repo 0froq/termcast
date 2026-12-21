@@ -127,6 +127,7 @@ func ParseScript(path string, r io.Reader) (Script, error) {
 // skipped.
 func ScanDirs(dirs []string) ([]Script, error) {
 	var out []Script
+	var errs []error
 	seen := map[string]bool{}
 	for _, raw := range dirs {
 		dir, err := paths.Expand(raw)
@@ -138,7 +139,8 @@ func ScanDirs(dirs []string) ([]Script, error) {
 			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
-			return nil, err
+			errs = append(errs, err)
+			continue
 		}
 		for _, entry := range entries {
 			if entry.IsDir() {
@@ -157,15 +159,18 @@ func ScanDirs(dirs []string) ([]Script, error) {
 			}
 			f, err := os.Open(path)
 			if err != nil {
-				return nil, err
+				errs = append(errs, err)
+				continue
 			}
 			s, parseErr := ParseScript(path, f)
 			closeErr := f.Close()
 			if parseErr != nil {
-				return nil, parseErr
+				errs = append(errs, parseErr)
+				continue
 			}
 			if closeErr != nil {
-				return nil, closeErr
+				errs = append(errs, closeErr)
+				continue
 			}
 			seen[path] = true
 			out = append(out, s)
@@ -177,7 +182,7 @@ func ScanDirs(dirs []string) ([]Script, error) {
 		}
 		return out[i].Path < out[j].Path
 	})
-	return out, nil
+	return out, errors.Join(errs...)
 }
 
 // Execute runs the script with args in dir through ex (OSExec when nil).

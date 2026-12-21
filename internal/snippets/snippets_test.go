@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -71,6 +72,19 @@ content = "D={date} T={time} DT={datetime} F={date:2006/01/02} TF={time:15:04:05
 	}
 	if _, ok := Render("{input}!", RenderOptions{Args: map[string]string{"input": "X"}}); !ok {
 		t.Error("Render {input} with arg failed")
+	}
+}
+
+func TestLoadDirKeepsValidFilesAndReportsErrors(t *testing.T) {
+	dir := t.TempDir()
+	writeSnippet(t, dir, "a_good.toml", `title = "Good"`+"\n"+`content = "ok"`)
+	writeSnippet(t, dir, "b_bad.toml", `title = "Bad"`)
+	list, err := LoadDir(dir)
+	if len(list) != 1 || list[0].Title != "Good" {
+		t.Fatalf("LoadDir mixed = %+v, want Good kept", list)
+	}
+	if err == nil || !strings.Contains(err.Error(), "b_bad.toml") {
+		t.Errorf("LoadDir mixed err = %v, want b_bad.toml error", err)
 	}
 }
 

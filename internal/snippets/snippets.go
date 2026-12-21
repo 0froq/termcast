@@ -40,6 +40,7 @@ func LoadDir(dir string) ([]Snippet, error) {
 		return nil, err
 	}
 	var out []Snippet
+	var errs []error
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".toml") {
 			continue
@@ -47,14 +48,17 @@ func LoadDir(dir string) ([]Snippet, error) {
 		path := filepath.Join(dir, entry.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return nil, fmt.Errorf("snippet %s: %w", path, err)
+			errs = append(errs, fmt.Errorf("snippet %s: %w", path, err))
+			continue
 		}
 		var raw rawSnippet
 		if _, err := toml.Decode(string(data), &raw); err != nil {
-			return nil, fmt.Errorf("snippet %s: %w", path, err)
+			errs = append(errs, fmt.Errorf("snippet %s: %w", path, err))
+			continue
 		}
 		if strings.TrimSpace(raw.Content) == "" {
-			return nil, fmt.Errorf("snippet %s: missing content", path)
+			errs = append(errs, fmt.Errorf("snippet %s: missing content", path))
+			continue
 		}
 		title := strings.TrimSpace(raw.Title)
 		if title == "" {
@@ -74,7 +78,7 @@ func LoadDir(dir string) ([]Snippet, error) {
 		}
 		return out[i].Path < out[j].Path
 	})
-	return out, nil
+	return out, errors.Join(errs...)
 }
 
 var tokenRe = regexp.MustCompile(`\{(date|time|datetime)(?::([^}]*))?\}|\{clipboard\}|\{cursor\}|\{argument\s+name=(?:"([^"]*)"|'([^']*)')\}|\{input\}`)
