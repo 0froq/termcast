@@ -1115,6 +1115,9 @@ func (m *Model) toggleFavorite(key string) {
 	if key == "" {
 		return
 	}
+	if m.favorites == nil {
+		m.favorites = map[string]bool{}
+	}
 	pinned := !m.favorites[key]
 	if m.store != nil {
 		if err := m.store.SetFavorite(key, pinned, m.now()); err != nil {
