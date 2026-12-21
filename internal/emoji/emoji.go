@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/0froq/termcast/internal/fuzzy"
 )
@@ -21,11 +22,16 @@ type Entry struct {
 	Tags    []string `json:"t"`
 }
 
-// Title is the display line: emoji plus the Chinese label when available.
+// Title is the display line: English label first, Chinese fallback only when
+// the English label is missing.
 func (e Entry) Title() string {
-	label := e.LabelZH
-	if label == "" {
-		label = e.LabelEN
+	label := strings.TrimSpace(e.LabelEN)
+	if label != "" {
+		runes := []rune(label)
+		runes[0] = unicode.ToUpper(runes[0])
+		label = string(runes)
+	} else {
+		label = strings.TrimSpace(e.LabelZH)
 	}
 	if label == "" {
 		return e.Emoji
@@ -125,8 +131,8 @@ func (l *Library) Len() int {
 	return len(l.entries)
 }
 
-// Search ranks entries with fzf. An empty query returns every entry in
-// dataset order.
+// Search ranks entries with fzf. Exact alias keywords for an emoji rank that
+// emoji first. An empty query returns every entry in dataset order.
 func (l *Library) Search(query string) []Entry {
 	if l == nil {
 		return nil

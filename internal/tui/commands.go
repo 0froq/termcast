@@ -191,9 +191,7 @@ func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
 	m.query = strings.TrimSpace(query)
 	m.input.SetValue(m.query)
 	m.input.Placeholder = m.placeholderFor(mode)
-	if m.width > 0 {
-		m.input.Width = maxInt(20, m.width-4)
-	}
+	m.input.Width = inputTextWidth(m.width)
 	m.selected = 0
 	m.actionPanel = false
 	m.actionIndex = 0

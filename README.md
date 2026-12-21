@@ -60,6 +60,20 @@ make check          # gofmt check, go vet, go test, build
 A Homebrew formula is not included in this initial version; `go install` or
 `make build` is supported.
 
+## Interface design
+
+- A single-column, full-height canvas: slim header with the active mode and
+  result position, a rounded input box, and a pinned status bar with key hints.
+- On wide terminals (96+ columns) the list and preview sit side by side with a
+  subtle gutter; narrower terminals stack them with a divider.
+- Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …), an
+  accent marker and pill for the selection, and right-aligned subtitles.
+- Previews have a small header, a rule, and styled `Label: value` metadata.
+  Overlays (actions, confirmations, argument prompts, app picker, script
+  output) use rounded cards.
+- One adaptive light/dark palette: violet accent, cool teal secondary for tags
+  and preview keys, neutral ink text, and muted rules.
+
 ## Usage
 
 ```text
@@ -196,13 +210,15 @@ Chinese data plus GitHub/emojibase shortcodes. Chinese labels and tags come from
 Unicode CLDR annotations distributed by emojibase. The emojibase license text is
 kept in `internal/emoji/data/LICENSE`; see `THIRD_PARTY_NOTICES.md`.
 
-Built-in aliases include `🥹` → 感动 / 破防 (the CLDR zh tags alone do not include
-感动). Add or extend aliases in config:
+The interface is English-first: labels, previews and action names are shown in
+English, while Chinese keywords, app names and aliases remain searchable.
+Built-in aliases for `🥹` include the Chinese keywords 感动 and 破防 because the
+CLDR zh tags alone do not include 感动. Add or extend aliases in config:
 
 ```toml
 [emoji.aliases]
-"🥹" = ["感动", "破防"]
-"😀" = ["开心怪"]
+"🥹" = ["touched", "感动", "破防"]
+"😀" = ["grin", "开心怪"]
 ```
 
 ### Snippets
@@ -210,10 +226,10 @@ Built-in aliases include `🥹` → 感动 / 破防 (the CLDR zh tags alone do n
 One TOML file per snippet in `~/.config/termcast/snippets/`:
 
 ```toml
-title = "问候"
-description = "带名字的问候"
-keywords = ["hi", "问候"]
-content = "Hi {argument name=\"名字\"}! Today is {date:2006/01/02}."
+title = "Greeting"
+description = "Greeting with a name"
+keywords = ["hi", "hello"]
+content = "Hi {argument name=\"Name\"}! Today is {date:2006/01/02}."
 ```
 
 Template variables:
@@ -292,7 +308,7 @@ system = "sys"
 lo = "lo"
 
 [emoji.aliases]
-"🥹" = ["感动", "破防"]
+"🥹" = ["touched", "soft"]
 ```
 
 Local paths:
@@ -406,9 +422,12 @@ For terminals that cannot open a temporary tab, the fallback is to run
 
 - macOS + cgo is the supported build target for this initial version. A Linux
   build is kept as a clear-error fallback for discovery/daemon pieces.
-- Clipboard image preview currently shows metadata (dimensions, format, size,
-  source, path) and offers a **Quick Look** action; Kitty/iTerm2 inline image
-  protocols are not emitted yet.
+- Clipboard image preview emits Kitty graphics or iTerm2/WezTerm inline-image
+  sequences when the terminal is detected, and falls back to metadata
+  (dimensions, format, size, source, path) with a **Quick Look** action. The
+  escape sequences are unit-tested but not yet verified in a live terminal.
+- The UI is English-first; Chinese keywords, localized app names and aliases
+  still match in search.
 - `{cursor}` in snippets is removed in copy mode; cursor positioning after paste
   is not implemented. `paste_on_enter` and the clipboard **Paste** action require
   macOS Accessibility permission for System Events.

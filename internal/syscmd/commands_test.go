@@ -70,6 +70,9 @@ func TestCatalogShape(t *testing.T) {
 		if c.Title == "" || c.Description == "" {
 			t.Errorf("%s missing title/description", c.ID)
 		}
+		if hasCJK(c.Title) || hasCJK(c.Description) {
+			t.Errorf("%s display strings must be English: %q / %q", c.ID, c.Title, c.Description)
+		}
 		if c.Destructive != destructive[c.ID] {
 			t.Errorf("%s Destructive = %v, want %v", c.ID, c.Destructive, destructive[c.ID])
 		}
@@ -108,7 +111,7 @@ func TestExecuteStaticStepsAndErrorHint(t *testing.T) {
 	}}
 	lock, _ := ByID("lock")
 	err := lock.Execute(context.Background(), fr)
-	if err == nil || !strings.Contains(err.Error(), "锁屏") || !strings.Contains(err.Error(), "辅助功能") {
+	if err == nil || !strings.Contains(err.Error(), "Lock Screen") || !strings.Contains(err.Error(), "Accessibility") {
 		t.Errorf("lock error = %v, want title and hint", err)
 	}
 	if len(fr.calls) != 1 || fr.calls[0].name != "osascript" {

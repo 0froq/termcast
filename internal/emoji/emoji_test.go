@@ -31,8 +31,11 @@ func TestSearchHitsKnownEmoji(t *testing.T) {
 		t.Error("Search(tears) did not include 🥹")
 	}
 	got := lib.Search("感动")
-	if got[0].Title() != "🥹 忍住泪水" {
-		t.Errorf("Title = %q, want 🥹 忍住泪水", got[0].Title())
+	if got[0].Title() != "🥹 Face holding back tears" {
+		t.Errorf("Title = %q, want 🥹 Face holding back tears", got[0].Title())
+	}
+	if got := lib.Search("holding back tears"); len(got) == 0 || got[0].Title() != "🥹 Face holding back tears" {
+		t.Errorf("English label search = %+v, want 🥹 first", first(got))
 	}
 	if found := lib.Search("zzzzzzzz"); len(found) != 0 {
 		t.Errorf("nonsense query = %+v, want none", found[:min(3, len(found))])

@@ -4,26 +4,65 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
 )
 
+// Palette: one violet accent, a cool secondary for tags and metadata, and
+// neutral text tones. Everything adapts to light and dark terminal themes.
 var (
-	selectedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("212")).Bold(true)
-	dimStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
-	errStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
-	infoStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("78"))
-	promptStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("212")).Bold(true)
+	colAccent   = lipgloss.AdaptiveColor{Light: "#5B3FD1", Dark: "#C4B5FD"}
+	colAccent2  = lipgloss.AdaptiveColor{Light: "#0F766E", Dark: "#7DD3FC"}
+	colText     = lipgloss.AdaptiveColor{Light: "#1F2430", Dark: "#E6E7EB"}
+	colMuted    = lipgloss.AdaptiveColor{Light: "#6B7280", Dark: "#9AA0AE"}
+	colFaint    = lipgloss.AdaptiveColor{Light: "#A1A7B3", Dark: "#6B7080"}
+	colBorder   = lipgloss.AdaptiveColor{Light: "#C9C0EA", Dark: "#4A4560"}
+	colSurface  = lipgloss.AdaptiveColor{Light: "#F3F1FA", Dark: "#1E1C2A"}
+	colOnAccent = lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#16131F"}
+	colDanger   = lipgloss.AdaptiveColor{Light: "#B91C1C", Dark: "#FF9B9B"}
+	colSuccess  = lipgloss.AdaptiveColor{Light: "#047857", Dark: "#8CE99A"}
+	colWarning  = lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FFD479"}
 )
 
+var (
+	brandStyle            = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	badgeStyle            = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	textStyle             = lipgloss.NewStyle().Foreground(colText)
+	dimStyle              = lipgloss.NewStyle().Foreground(colMuted)
+	faintStyle            = lipgloss.NewStyle().Foreground(colFaint)
+	accentStyle           = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	promptStyle           = accentStyle
+	tagStyle              = lipgloss.NewStyle().Foreground(colAccent2)
+	tagPillStyle          = lipgloss.NewStyle().Bold(true).Foreground(colOnAccent).Background(colAccent)
+	selectedTitleStyle    = lipgloss.NewStyle().Bold(true).Foreground(colText)
+	selectedSubtitleStyle = lipgloss.NewStyle().Foreground(colAccent2)
+	selectedMarkerStyle   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	previewKeyStyle       = lipgloss.NewStyle().Foreground(colAccent2)
+	previewLabelStyle     = lipgloss.NewStyle().Bold(true).Foreground(colAccent2)
+	errStyle              = lipgloss.NewStyle().Bold(true).Foreground(colDanger)
+	infoStyle             = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
+	warnStyle             = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
+	borderStyle           = lipgloss.NewStyle().Foreground(colBorder)
+	inputBoxStyle         = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
+	cardStyle             = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
+	warnCardStyle         = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
+)
+
+func (m *Model) viewSize() (int, int) {
+	w, h := m.width, m.height
+	if w <= 0 {
+		w = 80
+	}
+	if h <= 0 {
+		h = 24
+	}
+	return w, h
+}
+
 func (m *Model) View() string {
-	if m.width <= 0 {
-		m.width = 80
-	}
-	if m.height <= 0 {
-		m.height = 24
-	}
+	w, h := m.viewSize()
+	m.width, m.height = w, h
+
 	if m.output != nil && m.output.Kind == "fullOutput" {
 		return m.viewFullOutput()
 	}
@@ -37,27 +76,93 @@ func (m *Model) View() string {
 		return m.viewPicker()
 	}
 
-	lines := []string{m.input.View()}
-	mainHeight := maxInt(3, m.height-2)
+	header := m.renderHeader()
+	input := m.renderInputBox(m.input.View())
+	var body []string
 	switch {
 	case m.confirm != nil:
-		lines = append(lines, m.renderConfirm(mainHeight)...)
+		body = m.renderConfirm(w)
 	case m.actionPanel:
-		lines = append(lines, m.renderActionPanel(mainHeight)...)
+		body = m.renderActionPanel(w)
 	default:
-		lines = append(lines, m.renderMain(mainHeight)...)
+		body = m.renderMain(m.mainBodyHeight(input))
 	}
-	lines = append(lines, m.statusBar())
+	return m.compose(header, input, body, m.statusBar())
+}
+
+func (m *Model) mainBodyHeight(input string) int {
+	_, h := m.viewSize()
+	used := 1 + lipgloss.Height(input) + 1
+	return maxInt(3, h-used)
+}
+
+// compose assembles a full-height screen: protected header, optional fixed
+// top block, a body padded to fill the remaining rows, and a pinned status bar.
+func (m *Model) compose(header, top string, body []string, status string) string {
+	_, h := m.viewSize()
+	lines := []string{truncateWidth(header, m.width)}
+	if top != "" {
+		lines = append(lines, strings.Split(top, "\n")...)
+	}
+	bodyH := maxInt(1, h-len(lines)-1)
+	lines = append(lines, fitHeight(body, bodyH)...)
+	lines = append(lines, status)
 	return strings.Join(lines, "\n")
 }
 
-func (m *Model) renderMain(mainHeight int) []string {
-	if m.width >= 100 {
-		leftW := maxInt(32, m.width*55/100)
-		rightW := maxInt(24, m.width-leftW-3)
-		list := m.renderListLines(leftW, mainHeight)
-		preview := m.renderPreview(rightW, mainHeight)
+func (m *Model) badgeLabel() string {
+	switch {
+	case m.confirm != nil:
+		return "confirm"
+	case m.actionPanel:
+		return "actions"
+	case m.output != nil:
+		if m.output.Kind == "fullOutput" {
+			return "output"
+		}
+		return "script result"
+	case m.prompt != nil:
+		return "argument"
+	case m.picker != nil:
+		return "open with"
+	default:
+		return m.modeLabel()
+	}
+}
+
+func (m *Model) renderHeader() string {
+	w, _ := m.viewSize()
+	left := brandStyle.Render("termcast") + faintStyle.Render("  ›  ") + badgeStyle.Render(strings.ToUpper(m.badgeLabel()))
+	right := ""
+	if len(m.results) > 0 && m.output == nil && m.prompt == nil && m.picker == nil && !m.actionPanel && m.confirm == nil {
+		right = dimStyle.Render(fmt.Sprintf("%d / %d", m.selected+1, len(m.results)))
+	}
+	lw, rw := lipgloss.Width(left), lipgloss.Width(right)
+	if w < lw+rw+2 {
+		right = ""
+		rw = 0
+	}
+	gap := maxInt(1, w-lw-rw)
+	return left + strings.Repeat(" ", gap) + right
+}
+
+func (m *Model) renderInputBox(view string) string {
+	w, _ := m.viewSize()
+	return inputBoxStyle.Width(maxInt(10, w-2)).Render(view)
+}
+
+func (m *Model) renderMain(height int) []string {
+	w, _ := m.viewSize()
+	if w >= 96 {
+		leftW := maxInt(34, w*57/100)
+		if leftW > w-24 {
+			leftW = maxInt(20, w-24)
+		}
+		rightW := maxInt(20, w-leftW-3)
+		list := m.renderListLines(leftW, height)
+		preview := m.renderPreview(rightW, height)
 		rows := maxInt(len(list), len(preview))
+		gutter := borderStyle.Render(" │ ")
 		out := make([]string, 0, rows)
 		for i := 0; i < rows; i++ {
 			l, r := "", ""
@@ -71,26 +176,25 @@ func (m *Model) renderMain(mainHeight int) []string {
 			if pad < 0 {
 				pad = 0
 			}
-			out = append(out, l+strings.Repeat(" ", pad)+" │ "+r)
+			out = append(out, l+strings.Repeat(" ", pad)+gutter+r)
 		}
 		return out
 	}
-	previewHeight := maxInt(3, mainHeight/2)
-	listHeight := maxInt(1, mainHeight-previewHeight-1)
-	out := m.renderListLines(m.width, listHeight)
-	out = append(out, dimStyle.Render(strings.Repeat("─", maxInt(1, m.width))))
-	preview := m.renderPreview(maxInt(10, m.width), previewHeight)
-	out = append(out, preview...)
-	return out
+
+	previewH := maxInt(2, height*42/100)
+	if previewH > height-2 {
+		previewH = maxInt(1, height-2)
+	}
+	listH := maxInt(1, height-previewH-1)
+	out := m.renderListLines(w, listH)
+	out = append(out, borderStyle.Render(strings.Repeat("─", maxInt(1, w))))
+	out = append(out, m.renderPreview(w, previewH)...)
+	return fitHeight(out, height)
 }
 
 func (m *Model) renderListLines(width, maxRows int) []string {
 	if len(m.results) == 0 {
-		msgs := wrapText(strings.Join(m.emptyMessages(), "\n"), maxInt(10, width))
-		for i, line := range msgs {
-			msgs[i] = dimStyle.Render(line)
-		}
-		return msgs
+		return m.renderEmptyState(width, maxRows)
 	}
 	window := maxInt(1, maxRows)
 	if window > len(m.results) {
@@ -109,27 +213,120 @@ func (m *Model) renderListLines(width, maxRows int) []string {
 	end := minInt(len(m.results), start+window)
 	lines := make([]string, 0, end-start)
 	for i := start; i < end; i++ {
-		c := m.results[i]
-		text := c.Title
-		if c.Subtitle != "" {
-			text += "  " + c.Subtitle
-		}
-		text = truncateRunes(text, maxInt(6, width-2))
-		if i == m.selected {
-			lines = append(lines, selectedStyle.Render("▸ "+text))
-		} else {
-			lines = append(lines, "  "+text)
-		}
+		lines = append(lines, renderCandidateRow(m.results[i], width, i == m.selected))
 	}
 	return lines
 }
 
-func (m *Model) previewText() string {
-	cand, ok := m.selectedCandidate()
-	if !ok {
-		return ""
+func candidateTag(key string) string {
+	switch {
+	case strings.HasPrefix(key, "app:"):
+		return "APP"
+	case strings.HasPrefix(key, "sys:"):
+		return "SYS"
+	case strings.HasPrefix(key, "calc:"):
+		return "CALC"
+	case strings.HasPrefix(key, "currency:"):
+		return "FX"
+	case strings.HasPrefix(key, "unit:"):
+		return "UNIT"
+	case strings.HasPrefix(key, "time:"):
+		return "TIME"
+	case strings.HasPrefix(key, "oo"):
+		return "OO"
+	case strings.HasPrefix(key, "lo:"):
+		return "LO"
+	case strings.HasPrefix(key, "clip:"):
+		return "CLIP"
+	case strings.HasPrefix(key, "file:"):
+		return "FILE"
+	case strings.HasPrefix(key, "emoji:"):
+		return "EMOJI"
+	case strings.HasPrefix(key, "snippet:"):
+		return "SNIP"
+	case strings.HasPrefix(key, "script:"):
+		return "RUN"
+	default:
+		return "ITEM"
 	}
-	return cand.Preview
+}
+
+func renderCandidateRow(c Candidate, width int, selected bool) string {
+	title := c.Title
+	if width < 30 {
+		if selected {
+			return selectedMarkerStyle.Render("▌ ") + selectedTitleStyle.Render(truncateWidth(title, maxInt(4, width-2)))
+		}
+		return "  " + textStyle.Render(truncateWidth(title, maxInt(4, width-2)))
+	}
+
+	tag := truncateWidth(candidateTag(c.Key), 5)
+	inner := fmt.Sprintf("%-5s", tag)
+	marker := "  "
+	var tagBlock string
+	if selected {
+		marker = selectedMarkerStyle.Render("▌ ")
+		tagBlock = tagPillStyle.Render(" " + inner + " ")
+	} else {
+		tagBlock = tagStyle.Render(" " + inner + " ")
+	}
+
+	prefixW := 2 + 7 + 1
+	avail := maxInt(10, width-prefixW)
+	sub := c.Subtitle
+	subW := 0
+	if sub != "" && avail >= 30 {
+		subW = minInt(maxInt(10, avail*38/100), maxInt(10, avail-16))
+		sub = truncateWidth(sub, subW)
+		subW = lipgloss.Width(sub)
+	}
+	titleMax := avail
+	if subW > 0 {
+		titleMax = maxInt(6, avail-subW-2)
+	}
+	title = truncateWidth(title, titleMax)
+	titleStyled := textStyle.Render(title)
+	if selected {
+		titleStyled = selectedTitleStyle.Render(title)
+	}
+
+	row := marker + tagBlock + " " + titleStyled
+	if subW > 0 {
+		gap := avail - lipgloss.Width(title) - subW
+		if gap < 2 {
+			gap = 2
+		}
+		subStyle := dimStyle
+		if selected {
+			subStyle = selectedSubtitleStyle
+		}
+		row += strings.Repeat(" ", gap) + subStyle.Render(sub)
+	}
+	return row
+}
+
+func (m *Model) renderEmptyState(width, maxRows int) []string {
+	msgs := m.emptyMessages()
+	if len(msgs) == 0 {
+		return nil
+	}
+	out := make([]string, 0, maxRows)
+	for i, msg := range msgs {
+		if msg == "" {
+			out = append(out, "")
+			continue
+		}
+		style := dimStyle
+		if i == 0 {
+			style = accentStyle
+		} else if strings.HasPrefix(strings.TrimSpace(msg), "termcast") {
+			style = tagStyle
+		}
+		for _, line := range wrapText(msg, maxInt(8, width-2)) {
+			out = append(out, "  "+style.Render(line))
+		}
+	}
+	return clipHeight(out, maxInt(1, maxRows))
 }
 
 func (m *Model) renderPreview(width, maxHeight int) []string {
@@ -137,16 +334,96 @@ func (m *Model) renderPreview(width, maxHeight int) []string {
 	maxHeight = maxInt(1, maxHeight)
 	cand, ok := m.selectedCandidate()
 	if !ok {
-		return nil
+		return m.renderGuide(width, maxHeight)
 	}
+
+	var lines []string
+	contentH := maxHeight
+	if maxHeight >= 3 {
+		head := previewLabelStyle.Render("PREVIEW") + faintStyle.Render("  ·  ") +
+			selectedTitleStyle.Render(truncateWidth(cand.Title, maxInt(8, width-11)))
+		lines = append(lines, head, borderStyle.Render(strings.Repeat("─", width)))
+		contentH = maxHeight - 2
+	}
+	if contentH <= 0 {
+		return clipHeight(lines, maxHeight)
+	}
+
+	content := make([]string, 0, contentH)
 	if cand.ImagePath != "" {
-		meta := wrapText(cand.Preview, width)
-		if seq, ok := imagePreviewSequence(cand.ImagePath, maxInt(10, width-2), maxInt(4, minInt(20, maxHeight-2)), os.Getenv); ok {
-			return clipHeight(append([]string{seq}, meta...), maxHeight)
+		if seq, ok := imagePreviewSequence(cand.ImagePath, maxInt(10, width-4), minInt(16, maxInt(4, contentH-2)), os.Getenv); ok {
+			content = append(content, seq)
 		}
-		return clipHeight(meta, maxHeight)
 	}
-	return clipHeight(wrapText(cand.Preview, width), maxHeight)
+	raw := wrapText(cand.Preview, width)
+	remaining := contentH - len(content)
+	if remaining > 0 {
+		if len(raw) > remaining {
+			raw = raw[:remaining]
+		}
+		for _, line := range raw {
+			content = append(content, stylePreviewLine(line))
+		}
+	} else if len(content) > contentH {
+		content = content[:contentH]
+	}
+	lines = append(lines, content...)
+	return clipHeight(lines, maxHeight)
+}
+
+func stylePreviewLine(line string) string {
+	if strings.HasPrefix(line, "⚠") {
+		return warnStyle.Render(line)
+	}
+	if idx := strings.Index(line, ": "); idx > 0 {
+		key := line[:idx]
+		if isPreviewKey(key) {
+			return previewKeyStyle.Render(key+":") + textStyle.Render(line[idx+1:])
+		}
+	}
+	return textStyle.Render(line)
+}
+
+func isPreviewKey(s string) bool {
+	if len(s) == 0 || len(s) > 18 {
+		return false
+	}
+	upper := false
+	for _, r := range s {
+		switch {
+		case r >= 'A' && r <= 'Z':
+			upper = true
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == ' ', r == '/', r == '&', r == '-':
+		default:
+			return false
+		}
+	}
+	return upper
+}
+
+func (m *Model) renderGuide(width, maxHeight int) []string {
+	lines := []string{
+		previewLabelStyle.Render("QUICK GUIDE"),
+		borderStyle.Render(strings.Repeat("─", width)),
+	}
+	for _, line := range wrapText("Type to search apps, commands, snippets, calculations and oo targets. Enter runs the selected item.", width) {
+		lines = append(lines, textStyle.Render(line))
+	}
+	lines = append(lines, "")
+	items := [][2]string{
+		{"clip", "clipboard history"},
+		{"file", "files"},
+		{"emoji", "emoji"},
+		{"lo", "local dev servers"},
+		{"app", "applications only"},
+		{"sys", "system commands only"},
+		{"snip", "snippets only"},
+		{"script", "script commands only"},
+	}
+	for _, item := range items {
+		lines = append(lines, tagStyle.Render(fmt.Sprintf("%-6s", item[0]))+faintStyle.Render("  ")+dimStyle.Render(item[1]))
+	}
+	return clipHeight(lines, maxHeight)
 }
 
 func (m *Model) emptyMessages() []string {
@@ -154,117 +431,157 @@ func (m *Model) emptyMessages() []string {
 	case ModeClipboard:
 		if !m.daemonRunning {
 			return []string{
-				"剪贴板历史不可用：termcast daemon 未运行",
+				"Clipboard history is unavailable",
+				"termcast daemon is not running.",
 				"",
-				"启用方法：",
-				"  termcast daemon install   # 安装并启动 LaunchAgent",
-				"  termcast daemon           # 或前台运行",
+				"Start it with:",
+				"  termcast daemon install   # install and start the LaunchAgent",
+				"  termcast daemon           # or run it in the foreground",
 			}
 		}
 		if len(m.clipItems) == 0 {
-			return []string{"剪贴板历史为空", "复制文本或图片后会出现在这里。"}
+			return []string{"Clipboard history is empty", "Copy text or images and they will appear here."}
 		}
-		return []string{"没有匹配的剪贴板记录"}
+		return []string{"No matching clipboard items"}
 	case ModeFiles:
 		if m.fileErr != nil {
-			return []string{"文件搜索失败: " + m.fileErr.Error()}
+			return []string{"File search failed: " + m.fileErr.Error()}
 		}
 		if len([]rune(strings.TrimSpace(m.input.Value()))) < 2 {
-			return []string{"输入至少 2 个字符搜索文件"}
+			return []string{"Type at least 2 characters to search files"}
 		}
 		if m.fileSearching {
-			return []string{"搜索中…"}
+			return []string{"Searching…"}
 		}
-		return []string{"没有匹配的文件"}
+		return []string{"No matching files"}
 	case ModeEmoji:
 		if m.emojiLib == nil {
-			return []string{"emoji 词表加载失败"}
+			return []string{"Failed to load the emoji index"}
 		}
-		return []string{"输入关键词搜索 emoji", "例如：感动、tear、smile"}
+		return []string{"Type a keyword to search emoji", "Try: tears, smile, wave"}
 	case ModeLO:
 		if strings.TrimSpace(m.cfg.Integrations.LO) == "" {
-			return []string{"未配置 lo 集成", `在 config.toml 的 [integrations] 设置 lo = "lo"`}
+			return []string{"lo integration is not configured", `Set lo = "lo" under [integrations] in config.toml`}
 		}
 		if m.loLoading {
-			return []string{"正在读取 lo --json…"}
+			return []string{"Reading lo --json…"}
 		}
 		if m.loErr != nil {
-			return []string{"lo 不可用: " + m.loErr.Error()}
+			return []string{"lo is unavailable: " + m.loErr.Error()}
 		}
 		if len(m.loServers) == 0 {
-			return []string{"没有监听中的开发端口"}
+			return []string{"No listening dev servers"}
 		}
-		return []string{"没有匹配的端口"}
+		return []string{"No matching ports"}
 	default:
 		if m.query == "" {
-			return []string{"没有候选项", "输入 clip / file / emoji / lo 加空格进入对应视图"}
+			return []string{"Nothing selected", "Start typing, or enter clip / file / emoji / lo followed by a space."}
 		}
-		return []string{"没有匹配结果"}
+		return []string{"No matching results"}
 	}
 }
 
-func (m *Model) renderActionPanel(maxLines int) []string {
-	lines := []string{promptStyle.Render("操作 · " + m.actionCand.Title), ""}
+func (m *Model) renderActionPanel(width int) []string {
+	maxW := minInt(width-4, 68)
+	if maxW < 30 {
+		maxW = maxInt(18, width-2)
+	}
+	innerW := maxInt(12, maxW-4)
+	lines := []string{
+		accentStyle.Render("ACTIONS") + faintStyle.Render("  ·  ") +
+			selectedTitleStyle.Render(truncateWidth(m.actionCand.Title, maxInt(8, innerW-10))),
+		"",
+	}
 	for i, a := range m.actionCand.Actions {
 		label := a.Label
 		if a.Destructive {
-			label += "（需确认）"
+			label += "  (confirm)"
 		}
+		label = truncateWidth(label, innerW-2)
 		if i == m.actionIndex {
-			lines = append(lines, selectedStyle.Render("▸ "+label))
+			lines = append(lines, selectedMarkerStyle.Render("▌ ")+selectedTitleStyle.Render(label))
 		} else {
-			lines = append(lines, "  "+label)
+			lines = append(lines, "  "+textStyle.Render(label))
 		}
 	}
-	return clipHeight(lines, maxLines)
+	card := cardStyle.Width(maxInt(10, maxW-2)).Render(strings.Join(lines, "\n"))
+	return centerCard(card, width)
 }
 
-func (m *Model) renderConfirm(maxLines int) []string {
+func (m *Model) renderConfirm(width int) []string {
+	maxW := minInt(width-4, 62)
+	if maxW < 30 {
+		maxW = maxInt(18, width-2)
+	}
+	innerW := maxInt(12, maxW-4)
 	c := m.confirm
 	lines := []string{
-		promptStyle.Render("⚠ 确认操作"),
+		warnStyle.Render("Confirm action"),
 		"",
-		"操作: " + c.Action.Label,
+		textStyle.Render("Run: ") + selectedTitleStyle.Render(truncateWidth(c.Action.Label, maxInt(8, innerW-5))),
 		"",
-		"按 Enter 确认执行，Esc 取消。",
+		dimStyle.Render("Press Enter to confirm, Esc to cancel."),
 	}
-	return clipHeight(lines, maxLines)
+	card := warnCardStyle.Width(maxInt(10, maxW-2)).Render(strings.Join(lines, "\n"))
+	return centerCard(card, width)
+}
+
+func centerCard(card string, width int) []string {
+	lines := strings.Split(card, "\n")
+	cardW := 0
+	for _, line := range lines {
+		if lw := lipgloss.Width(line); lw > cardW {
+			cardW = lw
+		}
+	}
+	left := maxInt(0, (width-cardW)/2)
+	prefix := strings.Repeat(" ", left)
+	for i := range lines {
+		lines[i] = prefix + lines[i]
+	}
+	return lines
 }
 
 func (m *Model) viewPrompt() string {
 	p := m.prompt
-	title := "参数"
+	w, _ := m.viewSize()
+	kind := "Script"
+	subtitle := p.Script.Title
 	if p.Kind == "snippet" {
-		title = "Snippet · " + p.Snippet.Title
-	} else {
-		title = "脚本 · " + p.Script.Title
+		kind = "Snippet"
+		subtitle = p.Snippet.Title
 	}
-	lines := []string{
-		promptStyle.Render(title),
-		dimStyle.Render(fmt.Sprintf("参数 %d/%d: %s", p.Index+1, len(p.Labels), p.Labels[p.Index])),
+	body := []string{
+		accentStyle.Render(kind) + faintStyle.Render("  ·  ") + selectedTitleStyle.Render(truncateWidth(subtitle, maxInt(8, w-16))),
 		"",
-	}
-	for i := 0; i < p.Index && i < len(p.Values); i++ {
-		lines = append(lines, dimStyle.Render(p.Labels[i]+": ")+p.Values[i])
+		dimStyle.Render(fmt.Sprintf("Argument %d of %d", p.Index+1, len(p.Labels))),
+		selectedTitleStyle.Render(truncateWidth(p.Labels[p.Index], maxInt(8, w-2))),
 	}
 	if p.Index > 0 {
-		lines = append(lines, "")
+		body = append(body, "")
+		for i := 0; i < p.Index && i < len(p.Values); i++ {
+			body = append(body, infoStyle.Render("✓ ")+dimStyle.Render(p.Labels[i]+": ")+textStyle.Render(p.Values[i]))
+		}
 	}
-	lines = append(lines, p.Input.View(), "", dimStyle.Render("Enter 提交 · Esc 取消"))
-	return strings.Join(lines, "\n")
+	body = append(body, "", m.renderInputBox(p.Input.View()))
+	return m.compose(m.renderHeader(), "", body, m.statusBar())
 }
 
 func (m *Model) viewPicker() string {
 	p := m.picker
-	lines := []string{
-		promptStyle.Render("用应用打开: " + p.File.Name),
-		p.Input.View(),
+	w, h := m.viewSize()
+	body := []string{
+		accentStyle.Render("Open with") + faintStyle.Render("  ·  ") +
+			selectedTitleStyle.Render(truncateWidth(p.File.Name, maxInt(8, w-16))),
+		"",
+		m.renderInputBox(p.Input.View()),
 		"",
 	}
+	availRows := maxInt(3, h-9)
 	if len(p.Apps) == 0 {
-		lines = append(lines, dimStyle.Render("没有匹配的应用"))
+		body = append(body, "  "+dimStyle.Render("No matching applications"))
 	} else {
-		window := 10
+		window := minInt(maxInt(1, availRows), len(p.Apps))
 		start := p.Selected - window/2
 		if start < 0 {
 			start = 0
@@ -277,83 +594,162 @@ func (m *Model) viewPicker() string {
 		}
 		end := minInt(len(p.Apps), start+window)
 		for i := start; i < end; i++ {
-			title := firstNonEmpty(p.Apps[i].DisplayName, p.Apps[i].Name)
+			app := p.Apps[i]
+			title := firstNonEmpty(app.DisplayName, app.Name)
+			row := truncateWidth(title, maxInt(6, w-8))
+			_, running := findRunning(app, m.running)
 			if i == p.Selected {
-				lines = append(lines, selectedStyle.Render("▸ "+title))
+				line := selectedMarkerStyle.Render("▌ ") + selectedTitleStyle.Render(row)
+				if running {
+					line += dimStyle.Render("  ·  running")
+				}
+				body = append(body, line)
 			} else {
-				lines = append(lines, "  "+title)
+				line := "  " + textStyle.Render(row)
+				if running {
+					line += dimStyle.Render("  ·  running")
+				}
+				body = append(body, line)
 			}
 		}
 	}
-	lines = append(lines, "", dimStyle.Render("↑↓ 选择 · Enter 打开 · Esc 取消"))
-	return strings.Join(lines, "\n")
+	return m.compose(m.renderHeader(), "", body, m.statusBar())
 }
 
 func (m *Model) viewInlineOutput() string {
 	out := m.output
-	lines := []string{promptStyle.Render("脚本结果 · " + out.Title), ""}
+	w, _ := m.viewSize()
+	body := []string{
+		accentStyle.Render("Script result") + faintStyle.Render("  ·  ") +
+			selectedTitleStyle.Render(truncateWidth(out.Title, maxInt(8, w-18))),
+		"",
+	}
 	summary := clipTextPreview(out.Text)
-	if summary == "(空文本)" {
-		summary = "(无输出)"
+	if summary == "(empty text)" {
+		summary = "(no output)"
 	}
-	lines = append(lines, selectedStyle.Render("▸ "+truncateRunes(summary, maxInt(10, m.width-4))))
-	lines = append(lines, "", out.Text)
+	body = append(body, selectedMarkerStyle.Render("▌ ")+selectedTitleStyle.Render(truncateWidth(summary, maxInt(6, w-6))))
+	body = append(body, "", borderStyle.Render(strings.Repeat("─", maxInt(1, w-2))))
+	for _, line := range wrapText(out.Text, maxInt(10, w-2)) {
+		body = append(body, textStyle.Render(line))
+	}
 	if out.Error != "" {
-		lines = append(lines, "", errStyle.Render(out.Error))
+		body = append(body, "", warnStyle.Render(out.Error))
 	}
-	lines = append(lines, "", dimStyle.Render("Enter 复制结果并退出 · Esc 返回"))
-	wrapped := wrapText(strings.Join(lines, "\n"), maxInt(20, m.width))
-	return strings.Join(clipHeight(wrapped, maxInt(5, m.height-1)), "\n")
+	return m.compose(m.renderHeader(), "", body, m.statusBar())
 }
 
 func (m *Model) viewFullOutput() string {
 	out := m.output
-	header := "输出 · " + out.Title
+	w, _ := m.viewSize()
+	header := m.renderHeader()
+	titleLine := accentStyle.Render("Output") + faintStyle.Render("  ·  ") +
+		selectedTitleStyle.Render(truncateWidth(out.Title, maxInt(8, w-12)))
 	if out.Error != "" {
-		header += "  " + out.Error
+		titleLine += "  " + warnStyle.Render(truncateWidth(out.Error, maxInt(6, w/3)))
 	}
-	header = truncateRunes(header, maxInt(10, m.width))
-	footer := truncateRunes("↑↓ / PgUp PgDn 滚动 · Enter 复制输出并退出 · Esc 返回", maxInt(10, m.width))
-	return strings.Join([]string{promptStyle.Render(header), out.Viewport.View(), dimStyle.Render(footer)}, "\n")
+	box := inputBoxStyle.Width(maxInt(10, w-2)).Render(out.Viewport.View())
+	return strings.Join([]string{header, titleLine, box, m.statusBar()}, "\n")
+}
+
+func (m *Model) statusLeft() string {
+	if m.statusErr != "" {
+		return "✗ " + m.statusErr
+	}
+	if m.statusInfo != "" {
+		return "✓ " + m.statusInfo
+	}
+	switch m.mode {
+	case ModeClipboard:
+		state := "daemon offline"
+		if m.daemonRunning {
+			state = "daemon online"
+		}
+		filter := "all"
+		if m.clipboardKind != "" {
+			filter = m.clipboardKind
+		}
+		return "filter: " + filter + "  ·  " + state
+	case ModeFiles:
+		source := "spotlight"
+		for _, s := range m.cfg.Files.Sources {
+			if s == "scan" {
+				source = "directory scan"
+				break
+			}
+		}
+		return "source: " + source
+	default:
+		return ""
+	}
+}
+
+func (m *Model) keyHints() string {
+	key := prettyKey(m.cfg.Keys.ActionPanel)
+	switch {
+	case m.confirm != nil:
+		return "Enter confirm  ·  Esc cancel"
+	case m.prompt != nil:
+		return "Enter submit  ·  Esc cancel"
+	case m.picker != nil:
+		return "↑↓ select  ·  Enter open  ·  Esc cancel"
+	case m.actionPanel:
+		return "↑↓ select  ·  Enter run  ·  Esc close"
+	case m.output != nil:
+		if m.output.Kind == "fullOutput" {
+			return "↑↓ scroll  ·  Enter copy & exit  ·  Esc back"
+		}
+		return "Enter copy & exit  ·  Esc back"
+	}
+	if m.width < 72 {
+		return fmt.Sprintf("↑↓  ·  ↵  ·  %s  ·  esc", key)
+	}
+	if m.mode == ModeRoot {
+		return fmt.Sprintf("↑↓ move  ·  Enter run  ·  %s actions  ·  Esc quit", key)
+	}
+	return fmt.Sprintf("↑↓ move  ·  Enter run  ·  %s actions  ·  Esc back", key)
+}
+
+func prettyKey(binding string) string {
+	parts := strings.Split(strings.ToLower(strings.TrimSpace(binding)), "+")
+	for i, p := range parts {
+		if len(p) > 1 {
+			parts[i] = strings.ToUpper(p[:1]) + p[1:]
+		} else {
+			parts[i] = strings.ToUpper(p)
+		}
+	}
+	return strings.Join(parts, "+")
 }
 
 func (m *Model) statusBar() string {
-	mode := m.modeLabel()
-	if m.mode == ModeClipboard {
-		filter := "全部"
-		switch m.clipboardKind {
-		case "text":
-			filter = "文本"
-		case "image":
-			filter = "图片"
-		}
-		mode += " · 筛选:" + filter
+	w, _ := m.viewSize()
+	hints := m.keyHints()
+	left := m.statusLeft()
+	if lipgloss.Width(hints)+2 >= w {
+		hints = ""
 	}
-	key := m.cfg.Keys.ActionPanel
-	hints := fmt.Sprintf("↑↓ 选择 · Enter 执行 · %s 操作 · Esc 返回/退出", key)
-	switch {
-	case m.confirm != nil:
-		hints = "Enter 确认 · Esc 取消"
-	case m.actionPanel:
-		hints = "↑↓ 选择操作 · Enter 执行 · Esc 关闭"
-	case m.prompt != nil:
-		hints = "Enter 提交 · Esc 取消"
-	case m.picker != nil:
-		hints = "↑↓ 选择应用 · Enter 打开 · Esc 取消"
-	case m.output != nil:
-		hints = "Enter 复制输出并退出 · Esc 返回"
+	maxLeft := w - lipgloss.Width(hints)
+	if hints != "" {
+		maxLeft -= 2
 	}
-	plain := mode + "  ·  " + hints
-	style := dimStyle
+	left = truncateWidth(left, maxInt(0, maxLeft))
+	lw, hw := lipgloss.Width(left), lipgloss.Width(hints)
+	gap := w - lw - hw
+	if gap < 0 {
+		gap = 0
+	}
+	line := left + strings.Repeat(" ", gap) + hints
+	style := lipgloss.NewStyle().Background(colSurface).Foreground(colMuted).Width(w)
 	if m.statusErr != "" {
-		plain = "✗ " + m.statusErr + "  " + hints
-		style = errStyle
+		style = style.Foreground(colDanger).Bold(true)
 	} else if m.statusInfo != "" {
-		plain = "✓ " + m.statusInfo + "  " + hints
-		style = infoStyle
+		style = style.Foreground(colSuccess)
 	}
-	return style.Render(truncateRunes(plain, maxInt(10, m.width)))
+	return style.Render(line)
 }
+
+// layout helpers
 
 func wrapText(text string, width int) []string {
 	if width < 1 {
@@ -365,12 +761,27 @@ func wrapText(text string, width int) []string {
 			out = append(out, "")
 			continue
 		}
-		runes := []rune(raw)
-		for len(runes) > width {
-			out = append(out, string(runes[:width]))
-			runes = runes[width:]
+		line := []rune(raw)
+		for len(line) > width {
+			out = append(out, string(line[:width]))
+			line = line[width:]
 		}
-		out = append(out, string(runes))
+		out = append(out, string(line))
+	}
+	return out
+}
+
+func fitHeight(lines []string, height int) []string {
+	if height < 1 {
+		height = 1
+	}
+	out := make([]string, 0, height)
+	if len(lines) > height {
+		return lines[:height]
+	}
+	out = append(out, lines...)
+	for len(out) < height {
+		out = append(out, "")
 	}
 	return out
 }
@@ -385,13 +796,26 @@ func clipHeight(lines []string, maxLines int) []string {
 	return lines
 }
 
-func truncateRunes(s string, width int) string {
+func truncateWidth(s string, width int) string {
 	if width <= 0 {
 		return ""
 	}
-	if utf8.RuneCountInString(s) <= width {
+	if lipgloss.Width(s) <= width {
 		return s
 	}
-	runes := []rune(s)
-	return string(runes[:width])
+	if width == 1 {
+		return "…"
+	}
+	var b strings.Builder
+	used := 0
+	for _, r := range s {
+		rw := lipgloss.Width(string(r))
+		if used+rw > width-1 {
+			break
+		}
+		b.WriteRune(r)
+		used += rw
+	}
+	b.WriteString("…")
+	return b.String()
 }

@@ -45,7 +45,7 @@ func (c Command) Execute(ctx context.Context, r executil.Runner) error {
 		return nil
 	}
 	if c.Hint != "" {
-		return fmt.Errorf("%s: %w（%s）", c.Title, err, c.Hint)
+		return fmt.Errorf("%s: %w (%s)", c.Title, err, c.Hint)
 	}
 	return fmt.Errorf("%s: %w", c.Title, err)
 }

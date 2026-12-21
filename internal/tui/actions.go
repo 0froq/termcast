@@ -32,7 +32,7 @@ func simulatePaste() {
 func (m *Model) copyToClipboard(text string, paste bool) tea.Cmd {
 	if m.pb != nil {
 		if err := m.pb.WriteText(text); err != nil {
-			m.setStatusErr(fmt.Errorf("复制失败: %w", err))
+			m.setStatusErr(fmt.Errorf("Copy failed: %w", err))
 			return nil
 		}
 	}
@@ -48,7 +48,7 @@ func (m *Model) copyTextCmd(text string) tea.Cmd {
 
 func (m *Model) copyImageToClipboard(path string, paste bool) tea.Cmd {
 	if err := clipboard.WriteImageFile(path); err != nil {
-		m.setStatusErr(fmt.Errorf("复制图片失败: %w", err))
+		m.setStatusErr(fmt.Errorf("Copy image failed: %w", err))
 		return nil
 	}
 	if paste || m.cfg.Clipboard.PasteOnEnter {
@@ -118,8 +118,8 @@ func (m *Model) startSnippet(s snippets.Snippet) tea.Cmd {
 		Labels:  labels,
 		Values:  make([]string, len(labels)),
 	}
-	p.Input = newInput("输入参数…")
-	p.Input.Width = maxInt(20, m.width-4)
+	p.Input = newInput("Enter argument value…")
+	p.Input.Width = inputTextWidth(m.width)
 	m.prompt = p
 	return p.Input.Focus()
 }
@@ -144,7 +144,7 @@ func (m *Model) copySnippetWithArgs(s snippets.Snippet, values []string) tea.Cmd
 		Args:      args,
 	})
 	if !ok {
-		m.setStatusErr(errors.New("片段参数不完整"))
+		m.setStatusErr(errors.New("Snippet arguments are incomplete"))
 		return nil
 	}
 	return m.copyTextCmd(rendered)
@@ -156,7 +156,7 @@ func (m *Model) startScript(s scripts.Script) tea.Cmd {
 	}
 	labels := make([]string, len(s.Arguments))
 	for i, a := range s.Arguments {
-		labels[i] = firstNonEmpty(a.Placeholder, fmt.Sprintf("参数 %d", i+1))
+		labels[i] = firstNonEmpty(a.Placeholder, fmt.Sprintf("Argument %d", i+1))
 	}
 	p := &promptState{
 		Kind:   "script",
@@ -164,8 +164,8 @@ func (m *Model) startScript(s scripts.Script) tea.Cmd {
 		Labels: labels,
 		Values: make([]string, len(labels)),
 	}
-	p.Input = newInput("输入参数…")
-	p.Input.Width = maxInt(20, m.width-4)
+	p.Input = newInput("Enter argument value…")
+	p.Input.Width = inputTextWidth(m.width)
 	m.prompt = p
 	return p.Input.Focus()
 }
@@ -232,7 +232,7 @@ func (m *Model) openURLCommand(url string) tea.Cmd {
 
 func (m *Model) loKillCommand(port int, force bool) tea.Cmd {
 	client := m.loClient
-	return asyncAction(false, true, fmt.Sprintf("已停止 :%d", port), func(ctx context.Context) error {
+	return asyncAction(false, true, fmt.Sprintf("Stopped :%d", port), func(ctx context.Context) error {
 		return client.Kill(ctx, port, force)
 	})
 }
@@ -252,8 +252,8 @@ func (m *Model) runFileReveal(f files.File) tea.Cmd {
 }
 
 func (m *Model) openAppPicker(f files.File) tea.Cmd {
-	ti := newInput("搜索应用…")
-	ti.Width = maxInt(20, m.width-4)
+	ti := newInput("Search apps…")
+	ti.Width = inputTextWidth(m.width)
 	p := &pickerState{File: f, Input: ti}
 	m.picker = p
 	m.updatePicker()

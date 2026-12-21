@@ -97,7 +97,7 @@ func (p *Poller) mark(snap Snapshot) {
 }
 
 // RecordNow reads the current clipboard even when the changeCount is
-// unchanged ("立即记录当前剪贴板" socket command).
+// unchanged ("record current clipboard now" socket command).
 func (p *Poller) RecordNow(ctx context.Context) error {
 	p.initialized = false
 	return p.PollOnce(ctx)

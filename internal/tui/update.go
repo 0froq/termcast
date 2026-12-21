@@ -15,15 +15,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.input.Width = maxInt(20, m.width-4)
+		m.input.Width = inputTextWidth(m.width)
 		if m.prompt != nil {
-			m.prompt.Input.Width = maxInt(20, m.width-4)
+			m.prompt.Input.Width = inputTextWidth(m.width)
 		}
 		if m.picker != nil {
-			m.picker.Input.Width = maxInt(20, m.width-4)
+			m.picker.Input.Width = inputTextWidth(m.width)
 		}
 		if m.output != nil && m.output.Kind == "fullOutput" {
-			m.output.Viewport.Width = maxInt(20, m.width-4)
+			m.output.Viewport.Width = maxInt(20, m.width-6)
 			m.output.Viewport.Height = maxInt(3, m.height-5)
 		}
 		return m, nil
@@ -214,11 +214,11 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 	switch msg.script.Mode {
 	case "silent":
 		if res.Err != nil {
-			m.setStatusErr(fmt.Errorf("脚本执行失败: %w", res.Err))
+			m.setStatusErr(fmt.Errorf("Script failed: %w", res.Err))
 			return m, nil
 		}
 		if res.ExitCode != 0 {
-			m.setStatusErr(fmt.Errorf("脚本退出码 %d: %s", res.ExitCode, strings.TrimSpace(firstNonEmpty(res.Stderr, res.Stdout))))
+			m.setStatusErr(fmt.Errorf("Script exited with code %d: %s", res.ExitCode, strings.TrimSpace(firstNonEmpty(res.Stderr, res.Stdout))))
 			return m, nil
 		}
 		return m, tea.Quit
@@ -229,7 +229,7 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 		if res.Err != nil {
 			errText = res.Err.Error()
 		} else if res.ExitCode != 0 {
-			errText = fmt.Sprintf("退出码 %d", res.ExitCode)
+			errText = fmt.Sprintf("Exit code %d", res.ExitCode)
 		}
 		if res.Stderr != "" {
 			if errText != "" {
@@ -265,7 +265,7 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 		if h <= 0 {
 			h = 24
 		}
-		vp := viewport.New(maxInt(20, w-4), maxInt(3, h-5))
+		vp := viewport.New(maxInt(20, w-6), maxInt(3, h-5))
 		vp.SetContent(content)
 		errText := ""
 		if res.Err != nil {
@@ -300,7 +300,7 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, m.runActionNow(c.CandidateKey, c.Action)
 		case "esc":
 			m.confirm = nil
-			m.setStatusInfo("已取消")
+			m.setStatusInfo("Cancelled")
 		}
 		return m, nil
 	}

@@ -278,10 +278,19 @@ func New(opts Options) *Model {
 func newInput(placeholder string) textinput.Model {
 	ti := textinput.New()
 	ti.Prompt = "› "
-	ti.Placeholder = placeholder
+	ti.PromptStyle = promptStyle
+	ti.TextStyle = textStyle
+	ti.PlaceholderStyle = faintStyle
 	ti.CharLimit = 512
-	ti.Width = 60
+	ti.Width = 72
 	return ti
+}
+
+func inputTextWidth(width int) int {
+	if width <= 0 {
+		width = 80
+	}
+	return maxInt(10, width-8)
 }
 
 func (m *Model) Init() tea.Cmd {
@@ -298,23 +307,23 @@ func (m *Model) now() time.Time { return m.nowFn() }
 func (m *Model) placeholderFor(mode Mode) string {
 	switch mode {
 	case ModeApps:
-		return "搜索应用…"
+		return "Search applications…"
 	case ModeSystem:
-		return "搜索系统命令…"
+		return "Search system commands…"
 	case ModeSnippets:
-		return "搜索 Snippet…"
+		return "Search snippets…"
 	case ModeScripts:
-		return "搜索脚本命令…"
+		return "Search script commands…"
 	case ModeClipboard:
-		return "搜索剪贴板历史…"
+		return "Search clipboard history…"
 	case ModeFiles:
-		return "搜索文件（至少 2 个字符）…"
+		return "Search files (2+ characters)…"
 	case ModeEmoji:
-		return "搜索 emoji（中英文关键词）…"
+		return "Search emoji by keyword…"
 	case ModeLO:
-		return "过滤端口、框架或仓库…"
+		return "Filter ports, frameworks or repositories…"
 	default:
-		return "搜索应用、命令、片段、计算，或输入 clip / file / emoji / lo"
+		return "Search apps, commands, snippets, calculations, or oo targets…"
 	}
 }
 
@@ -330,7 +339,7 @@ func (m *Model) modeLabel() string {
 		return "scripts"
 	case ModeClipboard:
 		if m.clipboardKind != "" {
-			return "clipboard:" + m.clipboardKind
+			return "clipboard · " + m.clipboardKind
 		}
 		return "clipboard"
 	case ModeFiles:
@@ -340,7 +349,7 @@ func (m *Model) modeLabel() string {
 	case ModeLO:
 		return "lo"
 	default:
-		return "root"
+		return "search"
 	}
 }
 
@@ -499,12 +508,12 @@ func (m *Model) dynamicCandidates() []Candidate {
 		out = append(out, Candidate{
 			Key:      "calc:" + q,
 			Title:    res,
-			Subtitle: "计算器 · 回车复制",
+			Subtitle: "Calculator  ·  Enter to copy",
 			Preview:  q + " = " + res,
-			Texts:    []string{q, res, "calc", "计算器"},
+			Texts:    []string{q, res, "calc", "calculator", "计算器"},
 			Weight:   1.25,
 			Actions: []Action{{
-				Label: "复制结果", Track: true,
+				Label: "Copy Result", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.copyTextCmd(res) },
 			}},
 		})
@@ -514,12 +523,12 @@ func (m *Model) dynamicCandidates() []Candidate {
 		out = append(out, Candidate{
 			Key:      "currency:" + q,
 			Title:    title,
-			Subtitle: "汇率换算 · 回车复制",
+			Subtitle: "Currency  ·  Enter to copy",
 			Preview:  preview,
-			Texts:    []string{q, title, "currency", "汇率"},
+			Texts:    []string{q, title, "currency", "fx", "汇率"},
 			Weight:   1.2,
 			Actions: []Action{{
-				Label: "复制结果", Track: true,
+				Label: "Copy Result", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.copyTextCmd(copyText) },
 			}},
 		})
@@ -529,12 +538,12 @@ func (m *Model) dynamicCandidates() []Candidate {
 		out = append(out, Candidate{
 			Key:      fmt.Sprintf("unit:%s:%d", q, i),
 			Title:    title,
-			Subtitle: "单位换算 · 回车复制",
+			Subtitle: "Unit conversion  ·  Enter to copy",
 			Preview:  preview,
-			Texts:    []string{q, title, "unit", "单位"},
+			Texts:    []string{q, title, "unit", "conversion", "单位"},
 			Weight:   1.2,
 			Actions: []Action{{
-				Label: "复制结果", Track: true,
+				Label: "Copy Result", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.copyTextCmd(copyText) },
 			}},
 		})
@@ -544,12 +553,12 @@ func (m *Model) dynamicCandidates() []Candidate {
 		out = append(out, Candidate{
 			Key:      "time:" + q,
 			Title:    title,
-			Subtitle: "时间与日期 · 回车复制",
+			Subtitle: "Time & date  ·  Enter to copy",
 			Preview:  preview,
 			Texts:    []string{q, title, "time", "date", "时间", "日期"},
 			Weight:   1.15,
 			Actions: []Action{{
-				Label: "复制结果", Track: true,
+				Label: "Copy Result", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.copyTextCmd(copyText) },
 			}},
 		})
@@ -559,12 +568,12 @@ func (m *Model) dynamicCandidates() []Candidate {
 		out = append(out, Candidate{
 			Key:      "oo",
 			Title:    target,
-			Subtitle: "oo · 回车打开",
-			Preview:  "oo 解析结果: " + target + "\n\n回车交给 oo 打开",
+			Subtitle: "oo  ·  Enter to open",
+			Preview:  "Resolved by oo: " + target + "\n\nPress Enter to open with oo",
 			Texts:    []string{input, target, "oo"},
 			Weight:   0.9,
 			Actions: []Action{{
-				Label: "打开", Track: true,
+				Label: "Open", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.runOOOpen(input) },
 			}},
 		})
@@ -581,26 +590,26 @@ func (m *Model) buildAppCandidates() {
 		if title == "" {
 			title = app.Name
 		}
-		subtitle := "应用"
-		preview := fmt.Sprintf("名称: %s\n文件名: %s\nBundle ID: %s\n路径: %s", title, app.Name, app.BundleID, app.Path)
+		subtitle := "Application"
+		preview := fmt.Sprintf("Name: %s\nFile: %s\nBundle ID: %s\nPath: %s", title, app.Name, app.BundleID, app.Path)
 		if isRunning {
-			subtitle = fmt.Sprintf("应用 · 运行中 (PID %d)", running.PID)
-			preview += fmt.Sprintf("\n状态: 运行中 (PID %d)", running.PID)
+			subtitle = fmt.Sprintf("Application  ·  Running (PID %d)", running.PID)
+			preview += fmt.Sprintf("\nStatus: Running (PID %d)", running.PID)
 		}
 		texts := append([]string{}, app.Names...)
-		texts = append(texts, title, "app", "应用")
+		texts = append(texts, title, "app", "application", "应用")
 		actions := []Action{{
-			Label: "打开", Track: true,
+			Label: "Open", Track: true,
 			Run: func(m *Model) tea.Cmd { return m.runAppOpen(app) },
 		}}
 		if isRunning {
 			pid := running.PID
 			actions = append(actions,
-				Action{Label: "退出", Track: true, Run: func(m *Model) tea.Cmd { return m.runAppQuit(pid, false) }},
-				Action{Label: "强制退出", Track: true, Run: func(m *Model) tea.Cmd { return m.runAppQuit(pid, true) }},
+				Action{Label: "Quit", Track: true, Run: func(m *Model) tea.Cmd { return m.runAppQuit(pid, false) }},
+				Action{Label: "Force Quit", Track: true, Run: func(m *Model) tea.Cmd { return m.runAppQuit(pid, true) }},
 			)
 		}
-		actions = append(actions, Action{Label: "在 Finder 中显示", Run: func(m *Model) tea.Cmd { return m.runAppReveal(app) }})
+		actions = append(actions, Action{Label: "Reveal in Finder", Run: func(m *Model) tea.Cmd { return m.runAppReveal(app) }})
 		out = append(out, Candidate{
 			Key:      "app:" + app.Path,
 			Title:    title,
@@ -621,12 +630,12 @@ func buildSysCandidates() []Candidate {
 		cmd := cmd
 		preview := cmd.Description
 		if cmd.Destructive {
-			preview += "\n\n⚠ 此操作需要二次确认"
+			preview += "\n\n⚠ This action asks for confirmation"
 		}
 		if cmd.Hint != "" {
-			preview += "\n\n提示: " + cmd.Hint
+			preview += "\n\nHint: " + cmd.Hint
 		}
-		texts := append([]string{cmd.Title, cmd.Description, cmd.ID, "system", "系统命令"}, cmd.Keywords...)
+		texts := append([]string{cmd.Title, cmd.Description, cmd.ID, "system", "command", "系统命令"}, cmd.Keywords...)
 		out = append(out, Candidate{
 			Key:      "sys:" + cmd.ID,
 			Title:    cmd.Title,
@@ -635,7 +644,7 @@ func buildSysCandidates() []Candidate {
 			Texts:    texts,
 			Weight:   0.8,
 			Actions: []Action{{
-				Label: "运行", Track: true, Destructive: cmd.Destructive,
+				Label: "Run", Track: true, Destructive: cmd.Destructive,
 				Run: func(m *Model) tea.Cmd { return m.runSysCommand(cmd) },
 			}},
 		})
@@ -660,7 +669,7 @@ func (m *Model) buildSnippetCandidates() {
 			Texts:    texts,
 			Weight:   0.9,
 			Actions: []Action{{
-				Label: "复制展开结果", Track: true,
+				Label: "Copy Expanded", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.startSnippet(s) },
 			}},
 		})
@@ -678,17 +687,17 @@ func (m *Model) buildScriptCandidates() {
 		}
 		subtitle := s.Description
 		if subtitle == "" {
-			subtitle = "脚本 · " + s.Mode
+			subtitle = "Script  ·  " + s.Mode
 		}
 		var p strings.Builder
 		if s.Description != "" {
 			p.WriteString(s.Description + "\n\n")
 		}
-		fmt.Fprintf(&p, "模式: %s\n路径: %s", s.Mode, s.Path)
+		fmt.Fprintf(&p, "Mode: %s\nPath: %s", s.Mode, s.Path)
 		if len(s.Arguments) > 0 {
-			p.WriteString("\n参数:")
+			p.WriteString("\nArguments:")
 			for i, a := range s.Arguments {
-				fmt.Fprintf(&p, "\n  %d. %s", i+1, firstNonEmpty(a.Placeholder, fmt.Sprintf("参数 %d", i+1)))
+				fmt.Fprintf(&p, "\n  %d. %s", i+1, firstNonEmpty(a.Placeholder, fmt.Sprintf("Argument %d", i+1)))
 			}
 		}
 		texts := []string{s.Title, s.Description, s.Path, "script", "脚本"}
@@ -703,7 +712,7 @@ func (m *Model) buildScriptCandidates() {
 			Texts:    texts,
 			Weight:   0.9,
 			Actions: []Action{{
-				Label: "运行", Track: true,
+				Label: "Run", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.startScript(s) },
 			}},
 		})
@@ -718,24 +727,27 @@ func (m *Model) buildClipboardCandidates() {
 		if m.clipboardKind != "" && item.Kind != m.clipboardKind {
 			continue
 		}
-		source := firstNonEmpty(item.SourceApp, "未知来源")
-		when := item.LastCopiedAt.Local().Format("01-02 15:04")
+		source := firstNonEmpty(item.SourceApp, "Unknown source")
+		when := item.LastCopiedAt.Local().Format("Jan 2 15:04")
 		var title, subtitle, preview string
 		imagePath := ""
 		var texts []string
 		if item.Kind == "image" {
 			imagePath = item.ImagePath
-			title = fmt.Sprintf("图片 %d×%d · %s · %s", item.Width, item.Height, strings.ToUpper(firstNonEmpty(item.ImageFormat, "PNG")), files.FormatSize(item.ByteSize))
-			preview = fmt.Sprintf("%s\n来源: %s\n时间: %s\n路径: %s", title, source, item.LastCopiedAt.Local().Format("2006-01-02 15:04"), item.ImagePath)
+			format := strings.ToUpper(firstNonEmpty(item.ImageFormat, "PNG"))
+			size := files.FormatSize(item.ByteSize)
+			title = fmt.Sprintf("Image  %d×%d  ·  %s  ·  %s", item.Width, item.Height, format, size)
+			preview = fmt.Sprintf("Dimensions: %d×%d\nFormat: %s\nSize: %s\nSource: %s\nCopied: %s\nPath: %s",
+				item.Width, item.Height, format, size, source, item.LastCopiedAt.Local().Format("2006-01-02 15:04"), item.ImagePath)
 			texts = []string{title, strings.ToLower(item.ImageFormat), source, "image", "图片"}
 		} else {
 			title = clipTextPreview(item.Text)
 			preview = item.Text
-			texts = []string{item.Text, source, "clipboard", "文本"}
+			texts = []string{item.Text, source, "clipboard", "text", "文本"}
 		}
 		pin := ""
 		if item.Pinned {
-			pin = "置顶 · "
+			pin = "Pinned · "
 		}
 		subtitle = fmt.Sprintf("%s%s · %s · %s", pin, kindLabel(item.Kind), source, when)
 		texts = append(texts, subtitle)
@@ -755,13 +767,13 @@ func (m *Model) buildClipboardCandidates() {
 			}
 			return m.copyToClipboard(item.Text, true)
 		}
-		pinLabel := "置顶"
+		pinLabel := "Pin"
 		if item.Pinned {
-			pinLabel = "取消置顶"
+			pinLabel = "Unpin"
 		}
 		actions := []Action{
-			{Label: "复制", Track: true, Run: copyAction},
-			{Label: "粘贴", Track: true, Run: pasteAction},
+			{Label: "Copy", Track: true, Run: copyAction},
+			{Label: "Paste", Track: true, Run: pasteAction},
 			{Label: pinLabel, Run: func(m *Model) tea.Cmd {
 				if m.store == nil {
 					return nil
@@ -773,7 +785,7 @@ func (m *Model) buildClipboardCandidates() {
 				m.refreshClipboardView()
 				return nil
 			}},
-			{Label: "删除", Run: func(m *Model) tea.Cmd {
+			{Label: "Delete", Run: func(m *Model) tea.Cmd {
 				if m.store == nil {
 					return nil
 				}
@@ -793,10 +805,10 @@ func (m *Model) buildClipboardCandidates() {
 			actions = append(actions, Action{Label: "Quick Look", Run: func(m *Model) tea.Cmd { return quickLookCmd(item.ImagePath) }})
 		}
 		actions = append(actions,
-			Action{Label: "筛选：全部", Run: func(m *Model) tea.Cmd { m.clipboardKind = ""; m.refreshClipboardView(); return nil }},
-			Action{Label: "筛选：文本", Run: func(m *Model) tea.Cmd { m.clipboardKind = "text"; m.refreshClipboardView(); return nil }},
-			Action{Label: "筛选：图片", Run: func(m *Model) tea.Cmd { m.clipboardKind = "image"; m.refreshClipboardView(); return nil }},
-			Action{Label: "清空全部", Destructive: true, Run: func(m *Model) tea.Cmd {
+			Action{Label: "Filter: All", Run: func(m *Model) tea.Cmd { m.clipboardKind = ""; m.refreshClipboardView(); return nil }},
+			Action{Label: "Filter: Text", Run: func(m *Model) tea.Cmd { m.clipboardKind = "text"; m.refreshClipboardView(); return nil }},
+			Action{Label: "Filter: Images", Run: func(m *Model) tea.Cmd { m.clipboardKind = "image"; m.refreshClipboardView(); return nil }},
+			Action{Label: "Clear All", Destructive: true, Run: func(m *Model) tea.Cmd {
 				if m.store == nil {
 					return nil
 				}
@@ -813,7 +825,7 @@ func (m *Model) buildClipboardCandidates() {
 				m.clipItems = nil
 				m.buildClipboardCandidates()
 				m.refreshClipboardView()
-				m.statusInfo = "已清空剪贴板历史"
+				m.statusInfo = "Clipboard history cleared"
 				return nil
 			}},
 		)
@@ -835,7 +847,7 @@ func (m *Model) buildFileCandidates() {
 	out := make([]Candidate, 0, len(m.fileResults))
 	for _, f := range m.fileResults {
 		f := f
-		preview := fmt.Sprintf("路径: %s\n大小: %s\n修改时间: %s", f.Path, files.FormatSize(f.Size), f.ModTime.Local().Format("2006-01-02 15:04:05"))
+		preview := fmt.Sprintf("Path: %s\nSize: %s\nModified: %s", f.Path, files.FormatSize(f.Size), f.ModTime.Local().Format("2006-01-02 15:04:05"))
 		out = append(out, Candidate{
 			Key:      "file:" + f.Path,
 			Title:    f.Name,
@@ -844,10 +856,10 @@ func (m *Model) buildFileCandidates() {
 			Texts:    []string{f.Name, f.Path, "file", "文件"},
 			Weight:   1.0,
 			Actions: []Action{
-				{Label: "打开", Track: true, Run: func(m *Model) tea.Cmd { return m.runFileOpen(f) }},
-				{Label: "在 Finder 中显示", Run: func(m *Model) tea.Cmd { return m.runFileReveal(f) }},
-				{Label: "复制路径", Track: true, Run: func(m *Model) tea.Cmd { return m.copyTextCmd(f.Path) }},
-				{Label: "用指定应用打开…", Run: func(m *Model) tea.Cmd { return m.openAppPicker(f) }},
+				{Label: "Open", Track: true, Run: func(m *Model) tea.Cmd { return m.runFileOpen(f) }},
+				{Label: "Reveal in Finder", Run: func(m *Model) tea.Cmd { return m.runFileReveal(f) }},
+				{Label: "Copy Path", Track: true, Run: func(m *Model) tea.Cmd { return m.copyTextCmd(f.Path) }},
+				{Label: "Open With…", Run: func(m *Model) tea.Cmd { return m.openAppPicker(f) }},
 			},
 		})
 	}
@@ -871,7 +883,11 @@ func (m *Model) buildEmojiCandidates() {
 		e := e
 		title := e.Title()
 		tags := strings.Join(e.Tags, " ")
-		preview := fmt.Sprintf("%s\n%s\n\n%s", e.Emoji, title, strings.Join(e.Tags, ", "))
+		preview := title
+		if e.LabelZH != "" {
+			preview += "\nChinese: " + e.LabelZH
+		}
+		preview += "\n\n" + strings.Join(e.Tags, ", ")
 		key := emojiCandidateKey(e)
 		cand := Candidate{
 			Key:      key,
@@ -881,7 +897,7 @@ func (m *Model) buildEmojiCandidates() {
 			Texts:    []string{e.Emoji, e.LabelZH, e.LabelEN, title, tags, "emoji"},
 			Weight:   1.0,
 			Actions: []Action{{
-				Label: "复制", Track: true,
+				Label: "Copy", Track: true,
 				Run: func(m *Model) tea.Cmd { return m.copyTextCmd(e.Emoji) },
 			}},
 		}
@@ -902,12 +918,12 @@ func (m *Model) buildLOCandidates() {
 			subtitle += " · " + up
 		}
 		if s.IsCurrent {
-			subtitle += " · 当前仓库"
+			subtitle += " · Current repo"
 		}
 		preview := loPreview(s)
 		texts := []string{
 			fmt.Sprintf(":%d", s.Port), fmt.Sprintf("%d", s.Port), s.AppName(), s.Process,
-			s.RepoLabel(), s.OpenURL(), "lo", "端口", "端口映射", "dev server",
+			s.RepoLabel(), s.OpenURL(), "lo", "port", "ports", "dev server", "端口",
 		}
 		if s.Framework != nil {
 			texts = append(texts, *s.Framework)
@@ -928,10 +944,10 @@ func (m *Model) buildLOCandidates() {
 			Texts:    texts,
 			Weight:   1.0,
 			Actions: []Action{
-				{Label: "打开", Track: true, Run: func(m *Model) tea.Cmd { return m.openURLCommand(url) }},
+				{Label: "Open", Track: true, Run: func(m *Model) tea.Cmd { return m.openURLCommand(url) }},
 				{Label: "Kill", Track: true, Run: func(m *Model) tea.Cmd { return m.loKillCommand(port, false) }},
 				{Label: "Force Kill", Track: true, Run: func(m *Model) tea.Cmd { return m.loKillCommand(port, true) }},
-				{Label: "复制 URL", Track: true, Run: func(m *Model) tea.Cmd { return m.copyTextCmd(url) }},
+				{Label: "Copy URL", Track: true, Run: func(m *Model) tea.Cmd { return m.copyTextCmd(url) }},
 			},
 		})
 	}
@@ -944,9 +960,9 @@ func loPreview(s integrations.LoServer) string {
 	if s.Framework != nil && *s.Framework != "" && *s.Framework != s.Process {
 		fmt.Fprintf(&b, " (framework: %s)", *s.Framework)
 	}
-	fmt.Fprintf(&b, "\n仓库: %s", s.RepoLabel())
+	fmt.Fprintf(&b, "\nRepository: %s", s.RepoLabel())
 	if s.Branch != nil && *s.Branch != "" && (s.Worktree == nil || !s.Worktree.IsWorktree) {
-		fmt.Fprintf(&b, "\n分支: %s", *s.Branch)
+		fmt.Fprintf(&b, "\nBranch: %s", *s.Branch)
 	}
 	if s.Worktree != nil && s.Worktree.IsWorktree {
 		name := ""
@@ -960,15 +976,15 @@ func loPreview(s integrations.LoServer) string {
 		fmt.Fprintf(&b, "\nWorktree: %s (%s)", name, path)
 	}
 	if s.Cwd != nil && *s.Cwd != "" {
-		fmt.Fprintf(&b, "\n目录: %s", *s.Cwd)
+		fmt.Fprintf(&b, "\nDirectory: %s", *s.Cwd)
 	}
 	if up := s.Uptime(); up != "" {
-		fmt.Fprintf(&b, "\n运行时长: %s", up)
+		fmt.Fprintf(&b, "\nUptime: %s", up)
 	}
 	if s.IsCurrent {
-		b.WriteString("\n当前仓库: 是")
+		b.WriteString("\nCurrent repo: yes")
 	}
-	b.WriteString("\n\n回车打开 · 操作面板可 Kill / Force Kill / 复制 URL")
+	b.WriteString("\n\nEnter to open  ·  Actions: Kill / Force Kill / Copy URL")
 	return b.String()
 }
 
@@ -1072,7 +1088,7 @@ func (m *Model) setStatusInfo(info string) {
 func clipTextPreview(text string) string {
 	oneLine := strings.Join(strings.Fields(text), " ")
 	if oneLine == "" {
-		return "(空文本)"
+		return "(empty text)"
 	}
 	runes := []rune(oneLine)
 	if len(runes) > 80 {
@@ -1083,9 +1099,9 @@ func clipTextPreview(text string) string {
 
 func kindLabel(kind string) string {
 	if kind == "image" {
-		return "图片"
+		return "Image"
 	}
-	return "文本"
+	return "Text"
 }
 
 func firstNonEmpty(values ...string) string {
