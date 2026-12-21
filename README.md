@@ -14,6 +14,10 @@ designed to run offline.
   `/System/Applications` by English name, filename, bundle id or localized
   Chinese name. The preview shows the app icon. Open, Quit, Force Quit, or
   reveal in Finder.
+- **Usage-aware ranking** — fzf match score plus source weight, usage count
+  (capped at 20) and a 7-day recency bonus. The Open With app picker shares app
+  usage, and a tracked action re-ranks the current list in place while keeping
+  the selection on the same item.
 - **Calculator & converters** — live math expressions, currency conversion
   (`100usd`, `300jpy`, `3usd to jpy`), unit conversion (`3cm`, `1 m to ft`,
   `100 c to f`) and time/date helpers (`3pm pst`, `3pm pst to cst`,
@@ -102,6 +106,8 @@ termcast -h | --help
 - `termcast daemon uninstall` boots it out and removes the plist.
 - `termcast daemon status` prints the plist path and whether it is installed
   and loaded.
+- `termcast setup` wires quick-terminal integration for Ghostty and Rex plus a
+  `tc` shell alias. `--dry-run` prints the changes without writing files.
 
 ### Keys
 
@@ -338,6 +344,29 @@ global hotkey → open a temporary terminal surface running `termcast --cwd <pat
 → on action or `Esc`, termcast exits and the surface closes, returning to your
 shell.
 
+### Automatic setup
+
+`termcast setup` (or `termcast setup --dry-run` to preview) configures Ghostty
+and Rex on macOS:
+
+- **Ghostty**: adds a managed `# >>> termcast >>>` block to the active config
+  (`~/.config/ghostty/config` or the legacy Application Support path) with
+  `keybind = global:cmd+grave_accent=toggle_quick_terminal`, unless an active
+  `toggle_quick_terminal` binding already exists.
+- **Rex**: adds a `client.quick_terminal.toggle` binding with `cmd+\`` to
+  `~/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json`
+  unless one is already configured.
+- **Shell** (`zsh`, `bash` or `fish`): adds a managed block to the shell rc with
+  `alias tc='<termcast> --cwd "$PWD"'` and quick-terminal hooks. Ghostty sets
+  `GHOSTTY_QUICK_TERMINAL=1` inside quick terminals. Rex quick terminals are
+  detected through the `quick-terminal` session label using the `rex` CLI from
+  `REX_BIN_DIR`. When the hook fires, the shell runs termcast in the current
+  directory and exits after termcast returns, so the next hotkey press starts it
+  again.
+
+Re-running setup updates the managed blocks in place. Restart Ghostty and Rex
+after running it so the new keybindings load.
+
 These recipes are a starting point for the initial version. On this machine I
 only checked the installed CLI/config surface (`tmux 3.6a` has `display-popup`,
 Ghostty 1.4.0 exposes `quick-terminal-*` and `command` config keys); interactive
@@ -363,8 +392,8 @@ tmux display-popup -E -w 80% -h 70% "termcast --cwd \"$PWD\""
 
 **Ghostty**
 
-Ghostty supports a quick terminal global keybind and a `command` config key.
-Set a quick terminal key in `~/.config/ghostty/config`:
+`termcast setup` handles this automatically. For a manual setup, Ghostty needs a
+quick terminal global keybind in `~/.config/ghostty/config`:
 
 ```conf
 # Example global keybind; use your preferred key
@@ -373,15 +402,12 @@ quick-terminal-position = top
 ```
 
 To run termcast immediately in a new surface, point the profile/surface
-`command` at the binary (`command = /full/path/to/termcast`). If you want to keep
-your normal shell as the Ghostty command, add a shell function instead:
-
-```sh
-tc() { termcast --cwd "$PWD"; exit; }
-```
-
-and run `tc` in the quick terminal. Check `ghostty +show-config --default` for
-your installed version's exact quick-terminal command options.
+`command` at the binary (`command = /full/path/to/termcast`). That replaces the
+shell for every new Ghostty surface. To keep normal Ghostty windows on your
+shell, run `termcast setup` instead (it hooks `GHOSTTY_QUICK_TERMINAL=1` in the
+shell rc), or type `tc` in the quick terminal. Check
+`ghostty +show-config --default` for your installed version's exact
+quick-terminal options.
 
 **Kitty**
 
@@ -450,8 +476,11 @@ For terminals that cannot open a temporary tab, the fallback is to run
 - Scripts are scanned one directory level deep and run in the effective cwd.
 - The chatty fallback rate refresh happens only when the cache is empty and the
   daemon was not detected at startup.
-- Quick-terminal recipes above were checked against CLI/config surfaces where
-  possible but not interactively verified in every terminal.
+- `termcast setup` covers Ghostty and Rex with managed config blocks and a
+  shell rc hook; unit tests exercise the generated script and file edits, and
+  `--dry-run` was checked against this machine. The other terminal recipes above
+  were checked against CLI/config surfaces where possible but not interactively
+  verified in every terminal.
 
 ## Development
 

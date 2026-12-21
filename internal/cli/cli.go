@@ -17,6 +17,7 @@ import (
 	"github.com/0froq/termcast/internal/daemon"
 	"github.com/0froq/termcast/internal/launchd"
 	"github.com/0froq/termcast/internal/paths"
+	"github.com/0froq/termcast/internal/setup"
 	"github.com/0froq/termcast/internal/store"
 	"github.com/0froq/termcast/internal/tui"
 )
@@ -33,12 +34,14 @@ const (
 	cmdDaemonInstall
 	cmdDaemonUninstall
 	cmdDaemonStatus
+	cmdSetup
 )
 
 type parsed struct {
 	kind       commandKind
 	cwd        string
 	configPath string
+	dryRun     bool
 }
 
 // Options carries streams and test hooks for Run.
@@ -47,6 +50,7 @@ type Options struct {
 	Stderr  io.Writer
 	Now     func() time.Time
 	Launchd *launchd.Manager
+	Setup   setup.Options
 }
 
 func helpText() string {
@@ -55,6 +59,7 @@ func helpText() string {
 Usage:
   termcast [--cwd <path>] [--config <file>]
   termcast daemon [install|uninstall|status]
+  termcast setup [--dry-run]
   termcast --version
   termcast -h | --help
 
@@ -64,10 +69,12 @@ Commands:
   termcast daemon install       Write the LaunchAgent plist and bootstrap it
   termcast daemon uninstall     Boot the LaunchAgent out and remove its plist
   termcast daemon status        Show whether the LaunchAgent is installed and loaded
+  termcast setup                Wire quick-terminal integration for Ghostty and Rex, plus a tc alias
 
 Flags:
   --cwd <path>        Working directory passed from the quick-terminal recipe
   --config <file>     Use another config.toml
+  --dry-run           Show what termcast setup would change without writing
   --version           Print the version
   -h, --help          Show this help
 `
@@ -85,6 +92,8 @@ func parseArgs(args []string) (parsed, error) {
 		case a == "--version":
 			p.kind = cmdVersion
 			return p, nil
+		case a == "--dry-run":
+			p.dryRun = true
 		case a == "--cwd":
 			i++
 			if i >= len(args) {
@@ -120,6 +129,8 @@ func parseArgs(args []string) (parsed, error) {
 			case !daemonMode && p.kind == cmdTUI && a == "daemon":
 				daemonMode = true
 				p.kind = cmdDaemon
+			case !daemonMode && p.kind == cmdTUI && a == "setup":
+				p.kind = cmdSetup
 			case daemonMode && p.kind == cmdDaemon && a == "install":
 				p.kind = cmdDaemonInstall
 			case daemonMode && p.kind == cmdDaemon && a == "uninstall":
@@ -132,6 +143,9 @@ func parseArgs(args []string) (parsed, error) {
 				return p, fmt.Errorf("unexpected argument %q", a)
 			}
 		}
+	}
+	if p.dryRun && p.kind != cmdSetup {
+		return p, errors.New("--dry-run requires setup")
 	}
 	return p, nil
 }
@@ -164,7 +178,29 @@ func Run(args []string, opts Options) int {
 		return runDaemon(p, stdout, stderr, opts)
 	case cmdDaemonInstall, cmdDaemonUninstall, cmdDaemonStatus:
 		return runDaemonManage(p, stdout, stderr, opts)
+	case cmdSetup:
+		return runSetup(p, stdout, stderr, opts)
 	}
+	return 0
+}
+
+func runSetup(p parsed, stdout, stderr io.Writer, opts Options) int {
+	so := opts.Setup
+	if so.Executable == "" {
+		exe, err := os.Executable()
+		if err != nil {
+			fmt.Fprintf(stderr, "termcast: setup: %v\n", err)
+			return 1
+		}
+		so.Executable = exe
+	}
+	so.DryRun = p.dryRun
+	res, err := setup.Run(so)
+	if err != nil {
+		fmt.Fprintf(stderr, "termcast: setup: %v\n", err)
+		return 1
+	}
+	fmt.Fprint(stdout, res.Text())
 	return 0
 }
 
