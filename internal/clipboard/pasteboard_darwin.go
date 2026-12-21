@@ -21,9 +21,6 @@ import (
 	"unsafe"
 )
 
-// ErrNoImage means the pasteboard holds no image data.
-var ErrNoImage = errors.New("clipboard: no image on pasteboard")
-
 type darwinPasteboard struct{}
 
 // Default returns the macOS NSPasteboard implementation.

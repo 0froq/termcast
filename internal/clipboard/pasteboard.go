@@ -1,8 +1,12 @@
 package clipboard
 
 import (
+	"errors"
 	"strings"
 )
+
+// ErrNoImage means the pasteboard holds no image data.
+var ErrNoImage = errors.New("clipboard: no image on pasteboard")
 
 // Snapshot describes the current pasteboard state without copying its
 // contents (except the small metadata fields).
