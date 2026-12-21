@@ -50,6 +50,12 @@ func New(opts Options) *Manager {
 	return &Manager{opts: opts}
 }
 
+// PlistPath returns the plist path this manager manages.
+func (m *Manager) PlistPath() string { return m.opts.PlistPath }
+
+// LogPath returns the daemon log path this manager writes into the plist.
+func (m *Manager) LogPath() string { return m.opts.LogPath }
+
 func (m *Manager) serviceTarget() string {
 	return fmt.Sprintf("gui/%d/%s", m.opts.UID, Label)
 }
