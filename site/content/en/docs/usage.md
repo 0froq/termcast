@@ -25,6 +25,7 @@ make check
 termcast
 termcast --cwd /path/to/project
 termcast --config /path/to/config.toml
+termcast --inline
 ```
 
 `--cwd` passes the current directory to `oo` so repository-local rules can apply.
@@ -38,6 +39,18 @@ termcast --config /path/to/config.toml
 | `Ctrl+K`                                  | Open the action panel          |
 | `Esc`                                     | Return to root; exit from root |
 | `Ctrl+C`                                  | Exit                           |
+
+## Shell integration (zsh)
+
+Install the zsh integration after installing the binary:
+
+```sh
+termcast shell install
+termcast shell status
+termcast shell uninstall
+```
+
+`termcast shell install` writes `~/.config/termcast/shell.zsh` and adds a managed block to `~/.zshrc`. In a new shell, typing `termcast ` with a trailing space immediately opens `termcast --inline`. The panel renders below the prompt and clears when termcast exits. `termcast --inline` can also be run directly to use the 16-row inline view without switching to the alternate screen. To run a termcast CLI subcommand while the widget is active, prefix it with `command`, for example `command termcast shell uninstall`. Only zsh is supported for the space-key trigger.
 
 ## Prefix views
 

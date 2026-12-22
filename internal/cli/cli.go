@@ -19,6 +19,7 @@ import (
 	"github.com/0froq/termcast/internal/doctor"
 	"github.com/0froq/termcast/internal/launchd"
 	"github.com/0froq/termcast/internal/paths"
+	"github.com/0froq/termcast/internal/shell"
 	"github.com/0froq/termcast/internal/store"
 	"github.com/0froq/termcast/internal/tui"
 	"github.com/0froq/termcast/internal/webterm"
@@ -38,6 +39,10 @@ const (
 	cmdDaemonStatus
 	cmdWeb
 	cmdDoctor
+	cmdShell
+	cmdShellInstall
+	cmdShellUninstall
+	cmdShellStatus
 )
 
 type parsed struct {
@@ -45,6 +50,7 @@ type parsed struct {
 	cwd        string
 	configPath string
 	noOpen     bool
+	inline     bool
 }
 
 // Options carries streams and test hooks for Run.
@@ -55,14 +61,16 @@ type Options struct {
 	Launchd *launchd.Manager
 	Web     webterm.Options
 	Doctor  doctor.Options
+	Shell   *shell.Manager
 }
 
 func helpText() string {
 	return `termcast ` + Version + `
 
 Usage:
-  termcast [--cwd <path>] [--config <file>]
+  termcast [--cwd <path>] [--config <file>] [--inline]
   termcast daemon [install|uninstall|status]
+  termcast shell [install|uninstall|status]
   termcast web [--no-open]
   termcast doctor
   termcast --version
@@ -74,12 +82,16 @@ Commands:
   termcast daemon install       Write the LaunchAgent plist and bootstrap it
   termcast daemon uninstall     Boot the LaunchAgent out and remove its plist
   termcast daemon status        Show whether the LaunchAgent is installed and loaded
+  termcast shell install        Add the zsh integration for space-triggered inline termcast
+  termcast shell uninstall      Remove the zsh integration from ~/.zshrc
+  termcast shell status         Show whether the zsh integration is installed
   termcast web                  Run the TUI in a local browser terminal
   termcast doctor               Check config, store, daemon, launchd and terminal setup
 
 Flags:
   --cwd <path>        Working directory passed from the quick-terminal recipe
   --config <file>     Use another config.toml
+  --inline            Draw the TUI inline below the cursor instead of full screen
   --no-open           Do not open the browser for termcast web
   --version           Print the version
   -h, --help          Show this help
@@ -89,6 +101,7 @@ Flags:
 func parseArgs(args []string) (parsed, error) {
 	p := parsed{kind: cmdTUI}
 	daemonMode := false
+	shellMode := false
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
@@ -100,6 +113,8 @@ func parseArgs(args []string) (parsed, error) {
 			return p, nil
 		case a == "--no-open":
 			p.noOpen = true
+		case a == "--inline":
+			p.inline = true
 		case a == "--cwd":
 			i++
 			if i >= len(args) {
@@ -139,6 +154,17 @@ func parseArgs(args []string) (parsed, error) {
 				p.kind = cmdWeb
 			case !daemonMode && p.kind == cmdTUI && a == "doctor":
 				p.kind = cmdDoctor
+			case !daemonMode && !shellMode && p.kind == cmdTUI && a == "shell":
+				shellMode = true
+				p.kind = cmdShell
+			case shellMode && p.kind == cmdShell && a == "install":
+				p.kind = cmdShellInstall
+			case shellMode && p.kind == cmdShell && a == "uninstall":
+				p.kind = cmdShellUninstall
+			case shellMode && p.kind == cmdShell && a == "status":
+				p.kind = cmdShellStatus
+			case shellMode && p.kind == cmdShell:
+				return p, fmt.Errorf("unknown shell command %q", a)
 			case daemonMode && p.kind == cmdDaemon && a == "install":
 				p.kind = cmdDaemonInstall
 			case daemonMode && p.kind == cmdDaemon && a == "uninstall":
@@ -154,6 +180,12 @@ func parseArgs(args []string) (parsed, error) {
 	}
 	if p.noOpen && p.kind != cmdWeb {
 		return p, errors.New("--no-open requires web")
+	}
+	if p.inline && p.kind != cmdTUI {
+		return p, errors.New("--inline requires the TUI")
+	}
+	if p.kind == cmdShell {
+		return p, errors.New("shell requires install, uninstall or status")
 	}
 	return p, nil
 }
@@ -190,6 +222,8 @@ func Run(args []string, opts Options) int {
 		return runWeb(p, stdout, stderr, opts)
 	case cmdDoctor:
 		return runDoctor(p, stdout, stderr, opts)
+	case cmdShellInstall, cmdShellUninstall, cmdShellStatus:
+		return runShellManage(p, stdout, stderr, opts)
 	}
 	return 0
 }
@@ -268,10 +302,16 @@ func runTUI(p parsed, _ io.Writer, stderr io.Writer, opts Options) int {
 			fmt.Fprintf(stderr, "termcast: store unavailable: %v\n", err)
 		}
 	}
-	model := tui.New(tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now})
+	model := tui.New(tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now, Inline: p.inline})
 	program := tea.NewProgram(model)
-	if _, err := program.Run(); err != nil {
-		fmt.Fprintf(stderr, "termcast: %v\n", err)
+	_, runErr := program.Run()
+	if p.inline {
+		if height := model.RenderedHeight(); height > 1 {
+			fmt.Fprintf(os.Stdout, "\x1b[%dA\x1b[J", height-1)
+		}
+	}
+	if runErr != nil {
+		fmt.Fprintf(stderr, "termcast: %v\n", runErr)
 		return 1
 	}
 	return 0
@@ -293,6 +333,41 @@ func runDaemon(p parsed, _ io.Writer, stderr io.Writer, opts Options) int {
 	if err := d.Run(ctx); err != nil {
 		fmt.Fprintf(stderr, "termcast: daemon: %v\n", err)
 		return 1
+	}
+	return 0
+}
+
+func runShellManage(p parsed, stdout, stderr io.Writer, opts Options) int {
+	mgr := opts.Shell
+	if mgr == nil {
+		var err error
+		mgr, err = shell.New(shell.Options{})
+		if err != nil {
+			fmt.Fprintf(stderr, "termcast: shell: %v\n", err)
+			return 1
+		}
+	}
+	switch p.kind {
+	case cmdShellInstall:
+		if err := mgr.Install(); err != nil {
+			fmt.Fprintf(stderr, "termcast: shell install: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "installed zsh shell integration in %s\n", mgr.RCPath())
+		fmt.Fprintf(stdout, "Open a new shell or run: source %s\n", mgr.RCPath())
+	case cmdShellUninstall:
+		if err := mgr.Uninstall(); err != nil {
+			fmt.Fprintf(stderr, "termcast: shell uninstall: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "removed zsh shell integration from %s\n", mgr.RCPath())
+	case cmdShellStatus:
+		st, err := mgr.Status()
+		if err != nil {
+			fmt.Fprintf(stderr, "termcast: shell status: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Shell: %s\nrc: %s\nsnippet: %s\ninstalled: %s\n", st.Shell, st.RCPath, st.SnippetPath, yesNo(st.Installed))
 	}
 	return 0
 }
