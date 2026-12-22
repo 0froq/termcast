@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -43,6 +44,8 @@ const (
 	cmdShellInstall
 	cmdShellUninstall
 	cmdShellStatus
+	cmdShellPanel
+	cmdShellRun
 )
 
 type parsed struct {
@@ -51,6 +54,11 @@ type parsed struct {
 	configPath string
 	noOpen     bool
 	inline     bool
+	query      string
+	querySet   bool
+	width      int
+	height     int
+	selection  int
 }
 
 // Options carries streams and test hooks for Run.
@@ -115,6 +123,33 @@ func parseArgs(args []string) (parsed, error) {
 			p.noOpen = true
 		case a == "--inline":
 			p.inline = true
+		case a == "--query":
+			i++
+			if i >= len(args) {
+				return p, errors.New("--query requires a value")
+			}
+			p.query = args[i]
+			p.querySet = true
+		case strings.HasPrefix(a, "--query="):
+			p.query = strings.TrimPrefix(a, "--query=")
+			p.querySet = true
+		case a == "--width" || a == "--height" || a == "--selection":
+			i++
+			if i >= len(args) {
+				return p, fmt.Errorf("%s requires a number", a)
+			}
+			n, err := strconv.Atoi(args[i])
+			if err != nil {
+				return p, fmt.Errorf("%s requires a number", a)
+			}
+			setShellInt(&p, a, n)
+		case strings.HasPrefix(a, "--width=") || strings.HasPrefix(a, "--height=") || strings.HasPrefix(a, "--selection="):
+			name, value, _ := strings.Cut(a, "=")
+			n, err := strconv.Atoi(value)
+			if err != nil {
+				return p, fmt.Errorf("%s requires a number", name)
+			}
+			setShellInt(&p, name, n)
 		case a == "--cwd":
 			i++
 			if i >= len(args) {
@@ -163,6 +198,10 @@ func parseArgs(args []string) (parsed, error) {
 				p.kind = cmdShellUninstall
 			case shellMode && p.kind == cmdShell && a == "status":
 				p.kind = cmdShellStatus
+			case shellMode && p.kind == cmdShell && a == "panel":
+				p.kind = cmdShellPanel
+			case shellMode && p.kind == cmdShell && a == "run":
+				p.kind = cmdShellRun
 			case shellMode && p.kind == cmdShell:
 				return p, fmt.Errorf("unknown shell command %q", a)
 			case daemonMode && p.kind == cmdDaemon && a == "install":
@@ -184,10 +223,30 @@ func parseArgs(args []string) (parsed, error) {
 	if p.inline && p.kind != cmdTUI {
 		return p, errors.New("--inline requires the TUI")
 	}
+	if p.querySet && p.kind != cmdTUI && p.kind != cmdShellPanel && p.kind != cmdShellRun {
+		return p, errors.New("--query requires the TUI")
+	}
+	if (p.width != 0 || p.height != 0) && p.kind != cmdShellPanel {
+		return p, errors.New("--width and --height require shell panel")
+	}
+	if p.selection != 0 && p.kind != cmdTUI && p.kind != cmdShellPanel && p.kind != cmdShellRun {
+		return p, errors.New("--selection requires the TUI")
+	}
 	if p.kind == cmdShell {
 		return p, errors.New("shell requires install, uninstall or status")
 	}
 	return p, nil
+}
+
+func setShellInt(p *parsed, flag string, n int) {
+	switch flag {
+	case "--width":
+		p.width = n
+	case "--height":
+		p.height = n
+	case "--selection":
+		p.selection = n
+	}
 }
 
 // Run executes the CLI and returns the process exit code.
@@ -224,6 +283,10 @@ func Run(args []string, opts Options) int {
 		return runDoctor(p, stdout, stderr, opts)
 	case cmdShellInstall, cmdShellUninstall, cmdShellStatus:
 		return runShellManage(p, stdout, stderr, opts)
+	case cmdShellPanel:
+		return runShellPanel(p, stdout, stderr, opts)
+	case cmdShellRun:
+		return runShellRun(p, stdout, stderr, opts)
 	}
 	return 0
 }
@@ -302,7 +365,7 @@ func runTUI(p parsed, _ io.Writer, stderr io.Writer, opts Options) int {
 			fmt.Fprintf(stderr, "termcast: store unavailable: %v\n", err)
 		}
 	}
-	model := tui.New(tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now, Inline: p.inline})
+	model := tui.New(tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now, Inline: p.inline, Query: p.query, Selection: p.selection})
 	program := tea.NewProgram(model)
 	_, runErr := program.Run()
 	if p.inline {
@@ -370,6 +433,62 @@ func runShellManage(p parsed, stdout, stderr io.Writer, opts Options) int {
 		fmt.Fprintf(stdout, "Shell: %s\nrc: %s\nsnippet: %s\ninstalled: %s\n", st.Shell, st.RCPath, st.SnippetPath, yesNo(st.Installed))
 	}
 	return 0
+}
+
+func shellSnapshotOptions(p parsed, opts Options) (tui.Options, func(), error) {
+	cfg, err := config.Load(p.configPath)
+	if err != nil {
+		return tui.Options{}, nil, err
+	}
+	var st *store.Store
+	cleanup := func() {}
+	if dbPath, err := paths.DBFile(); err == nil {
+		if s, err := store.Open(dbPath); err == nil {
+			st = s
+			cleanup = func() { _ = s.Close() }
+		}
+	}
+	return tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now, Query: p.query, Selection: p.selection}, cleanup, nil
+}
+
+func runShellPanel(p parsed, stdout, stderr io.Writer, opts Options) int {
+	to, cleanup, err := shellSnapshotOptions(p, opts)
+	if err != nil {
+		fmt.Fprintf(stderr, "termcast: %v\n", err)
+		return 1
+	}
+	defer cleanup()
+	w, h := p.width, p.height
+	if w <= 0 {
+		w = 80
+	}
+	if h <= 0 {
+		h = 16
+	}
+	view := tui.RenderShellSnapshot(to, tui.ShellRequest{Query: p.query, Width: w, Height: h, Selection: p.selection})
+	fmt.Fprintf(stdout, "%d\n%s\n", view.Selection, view.Content)
+	return 0
+}
+
+func runShellRun(p parsed, stdout, stderr io.Writer, opts Options) int {
+	to, cleanup, err := shellSnapshotOptions(p, opts)
+	if err != nil {
+		fmt.Fprintf(stderr, "termcast: %v\n", err)
+		return 1
+	}
+	defer cleanup()
+	res := tui.RunShellPrimary(to, tui.ShellRequest{Query: p.query, Width: 80, Height: 16, Selection: p.selection})
+	switch {
+	case res.Empty:
+		return 4
+	case res.Interactive:
+		return 3
+	case res.Err != nil:
+		fmt.Fprintf(stderr, "termcast: %v\n", res.Err)
+		return 1
+	default:
+		return 0
+	}
 }
 
 func runDaemonManage(p parsed, stdout, stderr io.Writer, opts Options) int {

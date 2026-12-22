@@ -136,7 +136,14 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	}
 
 	header := m.renderHeader()
-	input := m.renderInputBox(renderTextInput(m.input))
+	input := ""
+	bodyHeight := 0
+	if !m.hideInput {
+		input = m.renderInputBox(renderTextInput(m.input))
+		bodyHeight = m.mainBodyHeight(input)
+	} else {
+		bodyHeight = maxInt(3, h-2)
+	}
 	var body []string
 	var bodyImages []viewImage
 	switch {
@@ -145,10 +152,13 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	case m.actionPanel:
 		body = m.renderActionPanel(w)
 	default:
-		body, bodyImages = m.renderMain(m.mainBodyHeight(input))
+		body, bodyImages = m.renderMain(bodyHeight)
 	}
 	content := m.compose(header, input, body, m.statusBar())
 	bodyTop := 1 + lipgloss.Height(input)
+	if m.hideInput {
+		bodyTop = 1
+	}
 	var images []tea.Image
 	if m.imageSupportKnown {
 		images = make([]tea.Image, 0, len(bodyImages))

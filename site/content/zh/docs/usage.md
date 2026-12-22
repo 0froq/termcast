@@ -50,7 +50,7 @@ termcast shell status
 termcast shell uninstall
 ```
 
-`termcast shell install` 会写入 `~/.config/termcast/shell.zsh`，并在 `~/.zshrc` 中加入带标记的配置块。新开 shell 后，输入 `termcast `（带尾随空格）会立刻打开 `termcast --inline`。面板渲染在提示符下方，退出时清空该区域。也可以直接运行 `termcast --inline` 使用 16 行高的内联界面，不切换到备用屏幕。集成启用后要运行 termcast 的子命令，请在前面加 `command`，例如 `command termcast shell uninstall`。空格触发目前只支持 zsh。
+`termcast shell install` 会写入 `~/.config/termcast/shell.zsh`，并在 `~/.zshrc` 中加入带标记的配置块。新开 shell 后，输入 `termcast ` 会继续停留在 zsh 命令行，同时在下方实时显示 termcast 面板。继续输入会刷新面板；Backspace 编辑命令行的同时，在 `termcast ` 前缀被删掉后隐藏面板。`Up` / `Down` 移动面板选择，`Enter` 执行当前结果的主操作。需要确认、参数输入或脚本输出的动作会回退到可交互的 `termcast --inline` 界面，也可以直接运行 `termcast --inline`。实时面板目前只支持 zsh。
 
 ## 前缀视图
 

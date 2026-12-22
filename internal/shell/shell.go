@@ -16,20 +16,120 @@ const (
 )
 
 const zshSnippet = `# Managed by termcast shell install. Do not edit by hand.
-# Typing "termcast " opens the inline launcher.
-_termcast_space() {
-  if [[ "$BUFFER" == "termcast" && "$CURSOR" -eq ${#BUFFER} ]]; then
-    BUFFER=""
-    zle -I
-    command termcast --inline
-    zle reset-prompt
-  else
-    zle self-insert
+# Typing "termcast <query>" keeps the zle line active and renders the panel below.
+
+for _termcast_km in emacs viins; do
+  if [[ "$(bindkey -M $_termcast_km ' ' 2>/dev/null)" == *termcast-space* ]]; then
+    bindkey -M $_termcast_km ' ' self-insert
   fi
+done
+unfunction _termcast_space 2>/dev/null
+
+typeset -g _termcast_panel_active=0
+typeset -g _termcast_panel_query=""
+typeset -g _termcast_panel_sel=0
+
+_termcast_panel_clear() {
+  (( _termcast_panel_active )) && zle -M ''
+  _termcast_panel_active=0
+  _termcast_panel_query=""
+  _termcast_panel_sel=0
 }
-zle -N termcast-space _termcast_space
-bindkey -M emacs ' ' termcast-space
-bindkey -M viins ' ' termcast-space
+
+_termcast_panel_render() {
+  if [[ "$BUFFER" != termcast\ * ]]; then
+    _termcast_panel_clear
+    return
+  fi
+  local query=${BUFFER#termcast }
+  if [[ "$query" != "$_termcast_panel_query" ]]; then
+    _termcast_panel_query=$query
+    _termcast_panel_sel=0
+  fi
+  local width=${COLUMNS:-80}
+  local height=$(( LINES - 2 ))
+  (( height > 16 )) && height=16
+  (( height < 6 )) && height=6
+  local out
+  out=$(command termcast shell panel --query "$query" --width "$width" --height "$height" --selection "$_termcast_panel_sel" 2>/dev/null) || {
+    _termcast_panel_clear
+    return
+  }
+  local meta=${out%%$'\n'*}
+  out=${out#*$'\n'}
+  [[ "$meta" == <-> ]] && _termcast_panel_sel=$meta
+  zle -M "$out"
+  _termcast_panel_active=1
+}
+
+_termcast_pre_redraw() {
+  _termcast_panel_render
+}
+
+autoload -Uz add-zle-hook-widget
+add-zle-hook-widget line-pre-redraw _termcast_pre_redraw
+
+_termcast_select() {
+  if [[ "$BUFFER" == termcast\ * ]] && (( _termcast_panel_active )); then
+    _termcast_panel_sel=$(( _termcast_panel_sel + $1 ))
+    (( _termcast_panel_sel < 0 )) && _termcast_panel_sel=0
+    _termcast_panel_render
+    zle -R
+    return 0
+  fi
+  return 1
+}
+
+_termcast_up() {
+  _termcast_select -1 || zle up-line-or-history
+}
+zle -N termcast-up _termcast_up
+
+_termcast_down() {
+  _termcast_select 1 || zle down-line-or-history
+}
+zle -N termcast-down _termcast_down
+
+for _termcast_km in emacs viins; do
+  bindkey -M $_termcast_km '^[[A' termcast-up
+  bindkey -M $_termcast_km '^[[B' termcast-down
+  bindkey -M $_termcast_km '^[OA' termcast-up
+  bindkey -M $_termcast_km '^[OB' termcast-down
+done
+
+_termcast_accept_line() {
+  if [[ "$BUFFER" == termcast\ * ]] && (( _termcast_panel_active )); then
+    local query=${BUFFER#termcast }
+    local out rc
+    out=$(command termcast shell run --query "$query" --selection "$_termcast_panel_sel" 2>&1)
+    rc=$?
+    if (( rc == 0 )); then
+      _termcast_panel_clear
+      BUFFER=""
+      zle reset-prompt
+      return 0
+    elif (( rc == 3 )); then
+      local sel=$_termcast_panel_sel
+      _termcast_panel_clear
+      zle -I
+      command termcast --inline --query "$query" --selection "$sel"
+      BUFFER=""
+      zle reset-prompt
+      return 0
+    elif (( rc == 4 )); then
+      return 0
+    fi
+    zle -M "termcast: ${out:-could not run the selected item}"
+    return 0
+  fi
+  zle accept-line
+}
+zle -N termcast-accept-line _termcast_accept_line
+for _termcast_km in emacs viins; do
+  bindkey -M $_termcast_km '^M' termcast-accept-line
+done
+
+unset _termcast_km
 `
 
 // Options configure a Manager. Empty fields use the current shell and home

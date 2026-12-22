@@ -112,6 +112,8 @@ type Options struct {
 	Runner     executil.Runner
 	Now        func() time.Time
 	Inline     bool
+	Query      string
+	Selection  int
 }
 
 type Model struct {
@@ -122,7 +124,9 @@ type Model struct {
 	runner         executil.Runner
 	nowFn          func() time.Time
 	inline         bool
+	hideInput      bool
 	renderedHeight int
+	startupCmds    []tea.Cmd
 
 	width, height         int
 	cellWidth, cellHeight int
@@ -304,6 +308,21 @@ func New(opts Options) *Model {
 	m.buildSnippetCandidates()
 	m.buildScriptCandidates()
 	m.buildClipboardCandidates()
+	if opts.Query != "" {
+		m.input.SetValue(opts.Query)
+		if cmd := m.onInputChanged(); cmd != nil {
+			m.startupCmds = append(m.startupCmds, cmd)
+		}
+	}
+	if opts.Selection > 0 {
+		m.selected = opts.Selection
+		if m.selected >= len(m.results) {
+			m.selected = len(m.results) - 1
+		}
+	}
+	if m.selected < 0 {
+		m.selected = 0
+	}
 	return m
 }
 
@@ -329,6 +348,7 @@ func (m *Model) Init() tea.Cmd {
 	if m.needAppScan {
 		cmds = append(cmds, m.scanAppsCmd())
 	}
+	cmds = append(cmds, m.startupCmds...)
 	return tea.Batch(cmds...)
 }
 

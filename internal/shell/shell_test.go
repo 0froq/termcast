@@ -48,8 +48,9 @@ func TestInstallWritesSnippetAndBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(snippet), "command termcast --inline") ||
-		!strings.Contains(string(snippet), `_termcast_space`) {
+	if !strings.Contains(string(snippet), "shell panel") ||
+		!strings.Contains(string(snippet), "shell run") ||
+		!strings.Contains(string(snippet), `_termcast_pre_redraw`) {
 		t.Fatalf("snippet content = %q", snippet)
 	}
 
