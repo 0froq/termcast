@@ -83,6 +83,12 @@ var (
 	selSubStyle         = lipgloss.NewStyle().Background(colSelectBg).Foreground(colMuted)
 )
 
+const inlineMaxHeight = 16
+
+// RenderedHeight returns the number of terminal rows drawn by the last view,
+// so inline callers can clear the region after the program exits.
+func (m *Model) RenderedHeight() int { return m.renderedHeight }
+
 func (m *Model) viewSize() (int, int) {
 	w, h := m.width, m.height
 	if w <= 0 {
@@ -91,14 +97,23 @@ func (m *Model) viewSize() (int, int) {
 	if h <= 0 {
 		h = 24
 	}
+	if m.inline && h > inlineMaxHeight {
+		h = inlineMaxHeight
+	}
 	return w, h
 }
 
 func (m *Model) View() tea.View {
 	content, images := m.viewContent()
+	m.renderedHeight = 0
+	if content != "" {
+		m.renderedHeight = strings.Count(content, "\n") + 1
+	}
 	v := tea.NewView(content)
-	v.AltScreen = true
-	v.WindowTitle = "termcast"
+	v.AltScreen = !m.inline
+	if !m.inline {
+		v.WindowTitle = "termcast"
+	}
 	v.Images = images
 	return v
 }

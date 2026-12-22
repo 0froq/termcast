@@ -25,6 +25,7 @@ make check
 termcast
 termcast --cwd /path/to/project
 termcast --config /path/to/config.toml
+termcast --inline
 ```
 
 `--cwd` 会把当前目录传给 `oo`，用于读取仓库内的规则。
@@ -38,6 +39,18 @@ termcast --config /path/to/config.toml
 | `Ctrl+K`                                  | 打开动作面板             |
 | `Esc`                                     | 返回根视图；在根视图退出 |
 | `Ctrl+C`                                  | 退出                     |
+
+## Shell 集成（zsh）
+
+安装二进制后运行：
+
+```sh
+termcast shell install
+termcast shell status
+termcast shell uninstall
+```
+
+`termcast shell install` 会写入 `~/.config/termcast/shell.zsh`，并在 `~/.zshrc` 中加入带标记的配置块。新开 shell 后，输入 `termcast `（带尾随空格）会立刻打开 `termcast --inline`。面板渲染在提示符下方，退出时清空该区域。也可以直接运行 `termcast --inline` 使用 16 行高的内联界面，不切换到备用屏幕。集成启用后要运行 termcast 的子命令，请在前面加 `command`，例如 `command termcast shell uninstall`。空格触发目前只支持 zsh。
 
 ## 前缀视图
 
