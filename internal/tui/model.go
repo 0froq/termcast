@@ -615,7 +615,7 @@ func (m *Model) buildAppCandidates() {
 		if title == "" {
 			title = app.Name
 		}
-		subtitle := "Application"
+		subtitle := ""
 		var previewLines []string
 		if app.BundleID != "" {
 			previewLines = append(previewLines, "Bundle ID: "+app.BundleID)
@@ -625,7 +625,7 @@ func (m *Model) buildAppCandidates() {
 		}
 		preview := strings.Join(previewLines, "\n")
 		if isRunning {
-			subtitle = fmt.Sprintf("Running  ·  PID %d", running.PID)
+			subtitle = "Running"
 		}
 		texts := append([]string{}, app.Names...)
 		texts = append(texts, title, "app", "application", "应用")
