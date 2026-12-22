@@ -107,6 +107,43 @@ func TestPrefixMatchingIsCaseInsensitive(t *testing.T) {
 	}
 }
 
+func TestShortQueryIgnoresBundleID(t *testing.T) {
+	m := &Model{
+		nowFn: time.Now,
+		usage: map[string]store.Usage{},
+		apps: []apps.App{
+			{
+				Path: "/Applications/Delta.app", Name: "Delta", DisplayName: "Delta",
+				BundleID: "com.zed-industries.delta", Names: []string{"Delta", "com.zed-industries.delta"},
+			},
+			{
+				Path: "/Applications/ego lite.app", Name: "ego lite", DisplayName: "ego lite",
+				BundleID: "com.citrolabs.ego.lite", Names: []string{"ego lite", "com.citrolabs.ego.lite"},
+			},
+		},
+	}
+	m.buildAppCandidates()
+	m.mode = ModeApps
+	m.query = "ci"
+	m.refreshResults()
+	if len(m.results) != 0 {
+		t.Fatalf("query ci matched %d apps: %v, want none via bundle id", len(m.results), resultTitles(m.results))
+	}
+	m.query = "zed"
+	m.refreshResults()
+	if len(m.results) != 1 || m.results[0].Title != "Delta" {
+		t.Fatalf("query zed matched %v, want Delta via bundle id", resultTitles(m.results))
+	}
+}
+
+func resultTitles(list []Candidate) []string {
+	out := make([]string, 0, len(list))
+	for _, c := range list {
+		out = append(out, c.Title)
+	}
+	return out
+}
+
 func TestFilterActions(t *testing.T) {
 	actions := []Action{{Label: "Open"}, {Label: "Reveal in Finder"}, {Label: "Pin to top"}}
 	got := filterActions(actions, "finder")

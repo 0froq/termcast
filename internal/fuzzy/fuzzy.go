@@ -11,8 +11,11 @@ import (
 )
 
 type Candidate struct {
-	Key      string
-	Texts    []string
+	Key   string
+	Texts []string
+	// Keywords match as case-insensitive substrings for queries of at least
+	// three runes, so generic category labels do not fuzzy-match short queries.
+	Keywords []string
 	Weight   float64
 	Pinned   bool
 	Usage    int
@@ -47,6 +50,8 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 	slab := slabPool.Get().(*util.Slab)
 	defer slabPool.Put(slab)
 	pattern := []rune(strings.ToLower(query))
+	keywordQuery := strings.ToLower(strings.TrimSpace(query))
+	checkKeywords := len([]rune(keywordQuery)) >= 3
 
 	for _, c := range cands {
 		best := 0
@@ -63,6 +68,15 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 			if !matched || res.Score > best {
 				best = res.Score
 				matched = true
+			}
+		}
+		if checkKeywords && !matched {
+			for _, keyword := range c.Keywords {
+				if strings.Contains(strings.ToLower(keyword), keywordQuery) {
+					best = 1
+					matched = true
+					break
+				}
 			}
 		}
 		if !matched {

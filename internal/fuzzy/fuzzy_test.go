@@ -91,6 +91,29 @@ func TestRankWeightUsageRecencyAndTieBreak(t *testing.T) {
 	}
 }
 
+func TestRankKeywordsAreSubstringOnlyAndIgnoreShortQueries(t *testing.T) {
+	cands := []Candidate{
+		{Key: "delta", Texts: []string{"Delta"}, Keywords: []string{"application"}, Weight: 1, Order: 0},
+	}
+	if got := Rank("ci", cands, testNow); len(got) != 0 {
+		t.Fatalf("Rank(ci) = %v, want no match on a keyword subsequence", keys(got))
+	}
+	if got := Rank("cation", cands, testNow); len(got) != 1 || got[0].Candidate.Key != "delta" {
+		t.Fatalf("Rank(cation) = %v, want delta via keyword substring", keys(got))
+	}
+	if got := Rank("cation", []Candidate{
+		{Key: "x", Texts: []string{"unrelated"}, Keywords: []string{"not-a-match"}, Order: 0},
+	}, testNow); len(got) != 0 {
+		t.Fatalf("Rank(cation) = %v, want no unrelated keyword match", keys(got))
+	}
+	if got := Rank("pp", cands, testNow); len(got) != 0 {
+		t.Fatalf("Rank(pp) = %v, want short queries to ignore keywords", keys(got))
+	}
+	if got := Rank("app", cands, testNow); len(got) != 1 {
+		t.Fatalf("Rank(app) = %v, want keyword substring match", keys(got))
+	}
+}
+
 func TestRankEmptyQueryReturnsAll(t *testing.T) {
 	cands := []Candidate{
 		{Key: "b", Texts: []string{"Beta"}, Weight: 1, Order: 1},

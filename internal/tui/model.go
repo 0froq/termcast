@@ -51,9 +51,11 @@ type Candidate struct {
 	Preview   string
 	ImagePath string
 	Texts     []string
+	Keywords  []string
 	Weight    float64
 	Order     int
 	Running   bool
+	BundleID  string
 	Actions   []Action
 }
 
@@ -460,7 +462,8 @@ func (m *Model) recomputeRanked() {
 		u := m.usage[c.Key]
 		fc[i] = fuzzy.Candidate{
 			Key:      c.Key,
-			Texts:    c.Texts,
+			Texts:    searchableTexts(c.Texts, c.BundleID, m.query),
+			Keywords: c.Keywords,
 			Weight:   c.Weight,
 			Pinned:   m.favorites[c.Key],
 			Usage:    u.Count,
@@ -624,8 +627,7 @@ func (m *Model) buildAppCandidates() {
 			previewLines = append(previewLines, "Path: "+app.Path)
 		}
 		preview := strings.Join(previewLines, "\n")
-		texts := append([]string{}, app.Names...)
-		texts = append(texts, title, "app", "application", "应用")
+		texts := appBaseTexts(app, title)
 		actions := []Action{{
 			Label: "Open", Track: true,
 			Run: func(m *Model) tea.Cmd { return m.runAppOpen(app) },
@@ -639,13 +641,15 @@ func (m *Model) buildAppCandidates() {
 		}
 		actions = append(actions, Action{Label: "Reveal in Finder", Run: func(m *Model) tea.Cmd { return m.runAppReveal(app) }})
 		out = append(out, Candidate{
-			Key:     "app:" + app.Path,
-			Title:   title,
-			Preview: preview,
-			Texts:   texts,
-			Weight:  1.0,
-			Running: isRunning,
-			Actions: actions,
+			Key:      "app:" + app.Path,
+			Title:    title,
+			Preview:  preview,
+			Texts:    texts,
+			Keywords: []string{"app", "application", "应用"},
+			Weight:   1.0,
+			Running:  isRunning,
+			BundleID: app.BundleID,
+			Actions:  actions,
 		})
 	}
 	m.appCandidates = out
@@ -663,13 +667,14 @@ func buildSysCandidates() []Candidate {
 		if cmd.Hint != "" {
 			preview += "\n\nHint: " + cmd.Hint
 		}
-		texts := append([]string{cmd.Title, cmd.Description, cmd.ID, "system", "command", "系统命令"}, cmd.Keywords...)
+		texts := append([]string{cmd.Title, cmd.Description, cmd.ID}, cmd.Keywords...)
 		out = append(out, Candidate{
 			Key:      "sys:" + cmd.ID,
 			Title:    cmd.Title,
 			Subtitle: cmd.Description,
 			Preview:  preview,
 			Texts:    texts,
+			Keywords: []string{"system", "command", "系统命令"},
 			Weight:   0.8,
 			Actions: []Action{{
 				Label: "Run", Confirm: cmd.Title, Track: true, Destructive: cmd.Destructive,
@@ -684,7 +689,7 @@ func (m *Model) buildSnippetCandidates() {
 	out := make([]Candidate, 0, len(m.snippets))
 	for _, s := range m.snippets {
 		s := s
-		texts := append([]string{s.Title, s.Description, "snippet", "片段"}, s.Keywords...)
+		texts := append([]string{s.Title, s.Description}, s.Keywords...)
 		preview := s.Content
 		if s.Description != "" {
 			preview = s.Description + "\n\n" + s.Content
@@ -695,6 +700,7 @@ func (m *Model) buildSnippetCandidates() {
 			Subtitle: firstNonEmpty(s.Description, "Snippet"),
 			Preview:  preview,
 			Texts:    texts,
+			Keywords: []string{"snippet", "片段"},
 			Weight:   0.9,
 			Actions: []Action{{
 				Label: "Copy Expanded", Track: true,
@@ -728,7 +734,7 @@ func (m *Model) buildScriptCandidates() {
 				fmt.Fprintf(&p, "\n  %d. %s", i+1, firstNonEmpty(a.Placeholder, fmt.Sprintf("Argument %d", i+1)))
 			}
 		}
-		texts := []string{s.Title, s.Description, s.Path, "script", "脚本"}
+		texts := []string{s.Title, s.Description, s.Path}
 		for _, a := range s.Arguments {
 			texts = append(texts, a.Placeholder)
 		}
@@ -738,6 +744,7 @@ func (m *Model) buildScriptCandidates() {
 			Subtitle: subtitle,
 			Preview:  p.String(),
 			Texts:    texts,
+			Keywords: []string{"script", "脚本"},
 			Weight:   0.9,
 			Actions: []Action{{
 				Label: "Run", Track: true,
@@ -759,7 +766,7 @@ func (m *Model) buildClipboardCandidates() {
 		when := item.LastCopiedAt.Local().Format("Jan 2 15:04")
 		var title, subtitle, preview string
 		imagePath := ""
-		var texts []string
+		var texts, keywords []string
 		if item.Kind == "image" {
 			imagePath = item.ImagePath
 			format := strings.ToUpper(firstNonEmpty(item.ImageFormat, "PNG"))
@@ -767,11 +774,13 @@ func (m *Model) buildClipboardCandidates() {
 			title = fmt.Sprintf("Image  %d×%d  ·  %s  ·  %s", item.Width, item.Height, format, size)
 			preview = fmt.Sprintf("Dimensions: %d×%d\nFormat: %s\nSize: %s\nSource: %s\nCopied: %s\nPath: %s",
 				item.Width, item.Height, format, size, source, item.LastCopiedAt.Local().Format("2006-01-02 15:04"), item.ImagePath)
-			texts = []string{title, strings.ToLower(item.ImageFormat), source, "image", "图片"}
+			texts = []string{title, strings.ToLower(item.ImageFormat), source}
+			keywords = []string{"image", "图片"}
 		} else {
 			title = clipTextPreview(item.Text)
 			preview = item.Text
-			texts = []string{item.Text, source, "clipboard", "text", "文本"}
+			texts = []string{item.Text, source}
+			keywords = []string{"clipboard", "text", "文本"}
 		}
 		pin := ""
 		if item.Pinned {
@@ -864,6 +873,7 @@ func (m *Model) buildClipboardCandidates() {
 			Preview:   preview,
 			ImagePath: imagePath,
 			Texts:     texts,
+			Keywords:  keywords,
 			Weight:    1.0,
 			Actions:   actions,
 		})
@@ -881,7 +891,8 @@ func (m *Model) buildFileCandidates() {
 			Title:    f.Name,
 			Subtitle: f.Path,
 			Preview:  preview,
-			Texts:    []string{f.Name, f.Path, "file", "文件"},
+			Texts:    []string{f.Name, f.Path},
+			Keywords: []string{"file", "文件"},
 			Weight:   1.0,
 			Actions: []Action{
 				{Label: "Open", Track: true, Run: func(m *Model) tea.Cmd { return m.runFileOpen(f) }},
@@ -922,7 +933,8 @@ func (m *Model) buildEmojiCandidates() {
 			Title:    title,
 			Subtitle: strings.Join(firstN(e.Tags, 6), " "),
 			Preview:  preview,
-			Texts:    []string{e.Emoji, e.LabelZH, e.LabelEN, title, tags, "emoji"},
+			Texts:    []string{e.Emoji, e.LabelZH, e.LabelEN, title, tags},
+			Keywords: []string{"emoji"},
 			Weight:   1.0,
 			Actions: []Action{{
 				Label: "Copy", Track: true,
@@ -951,7 +963,7 @@ func (m *Model) buildLOCandidates() {
 		preview := loPreview(s)
 		texts := []string{
 			fmt.Sprintf(":%d", s.Port), fmt.Sprintf("%d", s.Port), s.AppName(), s.Process,
-			s.RepoLabel(), s.OpenURL(), "lo", "port", "ports", "dev server", "端口",
+			s.RepoLabel(), s.OpenURL(),
 		}
 		if s.Framework != nil {
 			texts = append(texts, *s.Framework)
@@ -970,6 +982,7 @@ func (m *Model) buildLOCandidates() {
 			Subtitle: subtitle,
 			Preview:  preview,
 			Texts:    texts,
+			Keywords: []string{"lo", "port", "ports", "dev server", "端口"},
 			Weight:   1.0,
 			Actions: []Action{
 				{Label: "Open", Track: true, Run: func(m *Model) tea.Cmd { return m.openURLCommand(url) }},
@@ -1014,6 +1027,28 @@ func loPreview(s integrations.LoServer) string {
 	}
 	b.WriteString("\n\nEnter to open  ·  Actions: Kill / Force Kill / Copy URL")
 	return b.String()
+}
+
+func appBaseTexts(app apps.App, title string) []string {
+	texts := make([]string, 0, len(app.Names)+1)
+	for _, name := range app.Names {
+		if app.BundleID != "" && strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(app.BundleID)) {
+			continue
+		}
+		texts = append(texts, name)
+	}
+	return append(texts, title)
+}
+
+// searchableTexts keeps bundle ids out of very short queries, where a fuzzy
+// subsequence over an identifier matches unrelated apps.
+func searchableTexts(base []string, bundleID, query string) []string {
+	if bundleID == "" || len([]rune(strings.TrimSpace(query))) < 3 {
+		return base
+	}
+	out := make([]string, 0, len(base)+1)
+	out = append(out, base...)
+	return append(out, bundleID)
 }
 
 func findRunning(app apps.App, running []apps.RunningApp) (apps.RunningApp, bool) {
@@ -1067,7 +1102,7 @@ func (m *Model) updatePicker() {
 	fc := make([]fuzzy.Candidate, len(m.apps))
 	for i, app := range m.apps {
 		title := firstNonEmpty(app.DisplayName, app.Name)
-		texts := append([]string{title}, app.Names...)
+		texts := searchableTexts(appBaseTexts(app, title), app.BundleID, q)
 		u := m.usage["app:"+app.Path]
 		fc[i] = fuzzy.Candidate{
 			Key: app.Path, Texts: texts, Weight: 1, Order: i, Target: i,
