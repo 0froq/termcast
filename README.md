@@ -95,15 +95,15 @@ pnpm deploy
   subtle gutter; narrower terminals stack them with a divider.
 - Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …) and
   right-aligned subtitles. The selected row is highlighted across its full
-  width with a slate background and a blue side marker; tags are plain text,
-  not colored pills.
+  width with a neutral gray background and a black or white side marker; tags
+  are plain text, not colored pills.
 - Previews have a small header, a rule, and styled `Label: value` metadata.
   App candidates show their app icon and clipboard image items render the
   image through the terminal's image protocol. Overlays (actions, confirmations,
   argument prompts, app picker, script output) use rounded cards.
-- One adaptive light/dark palette: a single blue accent, neutral ink and slate
-  surfaces, semantic green/amber/red for status only, and no tinted status
-  bar background.
+- One adaptive light/dark monochrome palette: a black or white accent, neutral
+  ink and gray surfaces, semantic green/amber/red for status only, and no
+  tinted status bar background.
 
 ## Usage
 
@@ -112,6 +112,7 @@ termcast [--cwd <path>] [--config <file>]
 termcast daemon
 termcast daemon install|uninstall|status
 termcast web [--no-open]
+termcast doctor
 termcast --version
 termcast -h | --help
 ```
@@ -188,9 +189,10 @@ Typing a prefix keyword followed by a space switches to that source's view:
 | `snip ` | Snippets only | `snip` |
 | `script ` | Script Commands only | `script` |
 
-Prefixes are configurable under `[prefixes]`. A trailing space is required so
-ordinary queries such as `clippy` are not swallowed by a keyword. `Esc` or
-Backspace on an empty input returns to the root view.
+Prefixes are configurable under `[prefixes]` and matched case-insensitively. A
+trailing space is required so ordinary queries such as `clippy` are not
+swallowed by a keyword. `Esc` or Backspace on an empty input returns to the root
+view.
 
 ### Clipboard history
 

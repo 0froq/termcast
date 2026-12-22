@@ -54,7 +54,7 @@ termcast --config /path/to/config.toml
 | `script ` | 脚本命令     |
 | `lo `     | 本地开发服务 |
 
-前缀可以在 `[prefixes]` 中配置。必须带空格，所以 `clippy` 不会误触发视图。
+前缀可以在 `[prefixes]` 中配置，匹配不区分大小写。必须带空格，所以 `clippy` 不会误触发视图。
 
 ## 排序
 
