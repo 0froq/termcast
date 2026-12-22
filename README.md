@@ -136,7 +136,7 @@ termcast -h | --help
 
 `termcast web` listens on `127.0.0.1` with a random port and a random access
 token, then opens the tokenized URL in your default browser. The page, styles,
-xterm.js and fit addon are embedded in the binary. Only loopback clients can
+xterm.js, fit addon and image addon are embedded in the binary. Only loopback clients can
 connect, the page cannot be reached from other machines, and only one terminal
 session is served per command.
 
@@ -147,10 +147,11 @@ and `--config` are forwarded to the child process. When termcast exits or the
 browser connection closes, the session ends and the command returns. Press
 `Ctrl+C` in the host terminal to stop it early.
 
-The browser terminal uses xterm.js, which does not implement the Kitty image
-protocol, so inline previews use the half-block fallback instead of high
-resolution images. The rest of the macOS features stay available because
-termcast still runs as a local macOS process.
+The browser terminal uses xterm.js with the image addon. termcast is told the
+browser speaks the iTerm2 inline image protocol, so app icons and clipboard
+images render as PNGs instead of half-block cells. xterm.js uses a compact
+1.0 line height so box-drawing borders connect. The rest of the macOS features
+stay available because termcast still runs as a local macOS process.
 
 ### Keys
 

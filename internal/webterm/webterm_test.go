@@ -24,7 +24,7 @@ func TestShellInvocation(t *testing.T) {
 		t.Fatalf("args = %#v", args)
 	}
 	for _, want := range []string{
-		`exec '/Applications/My App/termcast'`,
+		`exec env TERM_PROGRAM=iTerm.app '/Applications/My App/termcast'`,
 		`--cwd '/tmp/work dir'`,
 		`--config '/tmp/my config.toml'`,
 	} {
@@ -37,7 +37,7 @@ func TestShellInvocation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(fish) != 4 || !strings.Contains(fish[3], "exec '/bin/termcast' --cwd '/tmp/work'") {
+	if len(fish) != 4 || !strings.Contains(fish[3], "exec env TERM_PROGRAM=iTerm.app '/bin/termcast' --cwd '/tmp/work'") {
 		t.Errorf("fish args = %#v", fish)
 	}
 }
@@ -114,19 +114,27 @@ func TestServerAuthAssetsAndSession(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `id="terminal"`) {
 		t.Fatalf("index = %d %q", resp.StatusCode, body)
 	}
+	if !strings.Contains(resp.Header.Get("Content-Security-Policy"), "'wasm-unsafe-eval'") {
+		t.Errorf("CSP missing wasm-unsafe-eval: %q", resp.Header.Get("Content-Security-Policy"))
+	}
 	if resp, err := http.Get(origin + "/?token=wrong"); err != nil || resp.StatusCode != http.StatusForbidden {
 		t.Errorf("wrong token status = %v, err = %v", resp.StatusCode, err)
 		if resp != nil {
 			resp.Body.Close()
 		}
 	}
-	resp, err = http.Get(origin + "/assets/xterm.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Errorf("xterm asset status = %d", resp.StatusCode)
+	for _, asset := range []string{"/assets/xterm.js", "/assets/addon-image.js"} {
+		resp, err = http.Get(origin + asset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("%s status = %d", asset, resp.StatusCode)
+		}
+		if asset == "/assets/addon-image.js" && !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/javascript") {
+			t.Errorf("addon-image content type = %q", resp.Header.Get("Content-Type"))
+		}
 	}
 
 	wsURL := "ws://" + parsed.Host + "/ws?token=" + url.QueryEscape(token)

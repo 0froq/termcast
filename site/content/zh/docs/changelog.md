@@ -8,7 +8,7 @@ order: 3
 
 - 新增 `termcast doctor` 和带校验和的 `make dist` 发布包。
 - 动作面板新增收藏/置顶、置顶排序和实时动作过滤。
-- 新增 `termcast web`，使用内嵌 xterm.js 和登录 shell 配置的本地浏览器终端。
+- 新增 `termcast web`，使用内嵌 xterm.js 和登录 shell 配置的本地浏览器终端。通过 iTerm2 inline image 协议渲染应用图标和剪贴板图片，并使用 1.0 行高。
 - 通过 Bubble Tea v2 图片管线加入应用图标预览并恢复剪贴板图片预览。
 - 应用预览精简为 Bundle ID 和路径。
 - 应用搜索隐藏隐藏安装目录和嵌套的 helper app bundle。

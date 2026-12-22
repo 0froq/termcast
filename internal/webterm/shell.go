@@ -16,7 +16,7 @@ func shellInvocation(shell, exe, cwd, configPath string) ([]string, error) {
 	default:
 		return nil, fmt.Errorf("termcast web: unsupported shell %q (supported: zsh, bash, sh, fish)", shell)
 	}
-	command := "exec " + quote(exe)
+	command := "exec env TERM_PROGRAM=iTerm.app " + quote(exe)
 	if cwd != "" {
 		command += " --cwd " + quote(cwd)
 	}

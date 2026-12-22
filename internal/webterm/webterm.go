@@ -176,6 +176,10 @@ func (s *Server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/ws", s.handleWS)
+	mux.HandleFunc("/assets/addon-image.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		http.ServeContent(w, r, "addon-image.js", time.Time{}, bytes.NewReader(mustAsset("assets/addon-image.embed")))
+	})
 	sub, err := fs.Sub(embeddedAssets, "assets")
 	if err == nil {
 		mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.FS(sub))))
@@ -184,7 +188,7 @@ func (s *Server) handler() http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; script-src 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'")
 		mux.ServeHTTP(w, r)
 	})
 }

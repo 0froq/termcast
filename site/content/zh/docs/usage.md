@@ -83,7 +83,7 @@ termcast web
 termcast web --no-open
 ```
 
-`termcast web` 在 `127.0.0.1` 上监听随机端口并生成随机 token，在浏览器打开页面，并通过登录 shell 配置启动 termcast（`$SHELL -l -i -c`）。页面和 xterm.js 都内置在二进制中。在宿主终端按 `Ctrl+C` 可提前结束。由于 xterm.js 不支持 Kitty 图片协议，图片预览会使用半块字符回退。
+`termcast web` 在 `127.0.0.1` 上监听随机端口并生成随机 token，在浏览器打开页面，并通过登录 shell 配置启动 termcast（`$SHELL -l -i -c`）。页面、xterm.js、fit addon 和 image addon 都内置在二进制中。在宿主终端按 `Ctrl+C` 可提前结束。应用图标和剪贴板图片通过 iTerm2 inline image 协议渲染，xterm.js 使用 1.0 行高让边框字符连接。
 
 ## 配置
 

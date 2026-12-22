@@ -21,7 +21,7 @@
     cursorBlink: true,
     fontFamily: '"LXGW Bright Code TC", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
     fontSize: 14,
-    lineHeight: 1.2,
+    lineHeight: 1.0,
     macOptionIsMeta: true,
     scrollback: 5000,
     theme: {
@@ -48,6 +48,13 @@
       brightWhite: '#FFFFFF',
     },
   })
+  if (window.ImageAddon && window.ImageAddon.ImageAddon) {
+    term.loadAddon(new window.ImageAddon.ImageAddon({
+      sixelSupport: false,
+      iipSupport: true,
+    }))
+  }
+
   const fit = new FitAddon.FitAddon()
   term.loadAddon(fit)
   term.open(container)
