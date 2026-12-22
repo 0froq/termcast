@@ -132,7 +132,7 @@ termcast -h | --help
 - `termcast web` starts a local browser terminal for the TUI. `--no-open` prints
   the URL without opening a browser.
 - `termcast shell install` writes the zsh integration snippet and a managed
-  block in `~/.zshrc` for the live panel below the zsh command line.
+  block in `~/.zshrc` so typing `termcast ` opens the inline launcher.
 - `termcast shell uninstall` removes the managed block and snippet.
 - `termcast shell status` prints the rc path, snippet path and installation
   state.
@@ -148,19 +148,17 @@ Install the zsh integration after installing the binary:
 termcast shell install
 ```
 
-Open a new shell or run `source ~/.zshrc`. Typing `termcast ` at the zsh prompt
-keeps you in zsh and shows a live termcast panel below the command line.
-Continue typing in the zsh line and the panel refreshes for that query;
-Backspace edits the line and removes the panel when the `termcast ` prefix is
-gone. `Up` / `Down` move the panel selection and `Enter` runs the selected
-primary action. Actions that need confirmation, prompts or script output fall
-back to the interactive `termcast --inline` view.
+Open a new shell or run `source ~/.zshrc`. Typing `termcast ` (with a trailing
+space) at the zsh prompt then opens `termcast --inline` immediately. The panel
+is drawn below the prompt and its region is cleared when termcast exits. Other
+input keeps normal space behavior. To run a termcast CLI subcommand while the
+widget is active (for example `termcast shell uninstall`), prefix it with
+`command` or `\`, as in `command termcast shell uninstall`.
 
 The installer writes `~/.config/termcast/shell.zsh` and adds a managed
 `# >>> termcast shell integration >>>` block to `~/.zshrc`. `termcast shell
-uninstall` removes both. The integration hooks zsh's line editor and currently
-supports zsh only. Normally `termcast` subcommands work as usual; from an old
-installed snippet, run `command termcast shell install` to refresh it.
+uninstall` removes both. The integration binds the space key in zsh's `emacs`
+and `viins` keymaps and currently supports zsh only.
 
 ### Browser terminal
 

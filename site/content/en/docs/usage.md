@@ -50,7 +50,7 @@ termcast shell status
 termcast shell uninstall
 ```
 
-`termcast shell install` writes `~/.config/termcast/shell.zsh` and adds a managed block to `~/.zshrc`. In a new shell, typing `termcast ` keeps the zsh command line active and renders a live termcast panel below it. Typing updates the panel; Backspace edits the line and hides the panel when the prefix is gone. `Up` / `Down` move the selection and `Enter` runs the selected primary action. Actions that need confirmation, prompts or script output fall back to the interactive `termcast --inline` view, which can also be run directly. Only zsh is supported for the live shell panel.
+`termcast shell install` writes `~/.config/termcast/shell.zsh` and adds a managed block to `~/.zshrc`. In a new shell, typing `termcast ` with a trailing space immediately opens `termcast --inline`. The panel renders below the prompt and clears when termcast exits. `termcast --inline` can also be run directly to use the 16-row inline view without switching to the alternate screen. To run a termcast CLI subcommand while the widget is active, prefix it with `command`, for example `command termcast shell uninstall`. Only zsh is supported for the space-key trigger.
 
 ## Prefix views
 

@@ -75,41 +75,6 @@ func TestParseArgs(t *testing.T) {
 	}
 }
 
-func TestParseShellPanelCommands(t *testing.T) {
-	got, err := parseArgs([]string{"shell", "panel", "--query", "clip foo", "--width", "100", "--height", "12", "--selection", "3"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.kind != cmdShellPanel || got.query != "clip foo" || !got.querySet || got.width != 100 || got.height != 12 || got.selection != 3 {
-		t.Fatalf("panel args = %+v", got)
-	}
-	got, err = parseArgs([]string{"shell", "run", "--query=1+1", "--selection=2"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.kind != cmdShellRun || got.query != "1+1" || got.selection != 2 {
-		t.Fatalf("run args = %+v", got)
-	}
-	got, err = parseArgs([]string{"--inline", "--query", "xing", "--selection", "1"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.kind != cmdTUI || !got.inline || got.query != "xing" || got.selection != 1 {
-		t.Fatalf("inline args = %+v", got)
-	}
-	for _, args := range [][]string{
-		{"shell", "panel", "--query"},
-		{"shell", "panel", "--width", "wide"},
-		{"doctor", "--width", "80"},
-		{"doctor", "--query", "x"},
-		{"doctor", "--selection", "1"},
-	} {
-		if _, err := parseArgs(args); err == nil {
-			t.Errorf("parseArgs(%v) succeeded, want error", args)
-		}
-	}
-}
-
 func TestRunHelpVersionAndErrors(t *testing.T) {
 	var out, errBuf bytes.Buffer
 	if code := Run([]string{"-h"}, Options{Stdout: &out, Stderr: &errBuf}); code != 0 {
