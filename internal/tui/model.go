@@ -312,7 +312,7 @@ func New(opts Options) *Model {
 
 func newInput(placeholder string) textinput.Model {
 	ti := textinput.New()
-	ti.Prompt = "› "
+	ti.Prompt = ""
 	ti.Placeholder = placeholder
 	ti.CharLimit = 512
 	ti.SetWidth(72)

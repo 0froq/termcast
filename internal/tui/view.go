@@ -61,7 +61,6 @@ var (
 	dimStyle            = lipgloss.NewStyle().Foreground(colMuted)
 	faintStyle          = lipgloss.NewStyle().Foreground(colFaint)
 	accentStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	promptStyle         = accentStyle
 	tagStyle            = lipgloss.NewStyle().Foreground(colAccent)
 	runDotStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	selectedTitleStyle  = lipgloss.NewStyle().Bold(true).Foreground(colText)
@@ -229,14 +228,11 @@ func (m *Model) renderInput(width int, plain bool) (string, int, int) {
 	badge := ""
 	offset := 0
 	if prefix != "" {
-		badge = prefixBadgeStyle.Render(" " + prefix + " ")
-		offset = lipgloss.Width(badge) + 1
+		badge = prefixBadgeStyle.Render(" "+prefix+" ") + dimStyle.Render("|") + " "
+		offset = lipgloss.Width(badge)
 	}
 	view, cursorCol := renderTextInput(m.input)
-	content := view
-	if badge != "" {
-		content = badge + " " + view
-	}
+	content := badge + view
 	if plain {
 		return content, offset + cursorCol, 0
 	}
@@ -256,12 +252,10 @@ func renderTextInput(ti textinput.Model) (string, int) {
 	if width < 4 {
 		width = 40
 	}
-	prompt := promptStyle.Render(ti.Prompt)
-	promptWidth := lipgloss.Width(prompt)
 	value := ti.Value()
 	if value == "" {
-		placeholder := truncateWidth(ti.Placeholder, maxInt(0, width-1))
-		return prompt + faintStyle.Render(placeholder), promptWidth
+		placeholder := truncateWidth(ti.Placeholder, maxInt(1, width))
+		return faintStyle.Render(placeholder), 0
 	}
 	runes := []rune(value)
 	pos := ti.Position()
@@ -273,7 +267,7 @@ func renderTextInput(ti textinput.Model) (string, int) {
 	}
 	before := string(runes[:pos])
 	after := string(runes[pos:])
-	limit := maxInt(1, width-1)
+	limit := maxInt(1, width)
 	for before != "" && lipgloss.Width(before)+lipgloss.Width(after) > limit {
 		r := []rune(before)
 		before = string(r[1:])
@@ -285,7 +279,7 @@ func renderTextInput(ti textinput.Model) (string, int) {
 			after = cutWidth(after, rem)
 		}
 	}
-	return prompt + textStyle.Render(before) + textStyle.Render(after), promptWidth + lipgloss.Width(before)
+	return textStyle.Render(before) + textStyle.Render(after), lipgloss.Width(before)
 }
 
 func cutWidth(s string, width int) string {
