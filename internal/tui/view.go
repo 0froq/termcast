@@ -39,15 +39,16 @@ func adaptive(light, dark string) adaptiveColor {
 	return adaptiveColor{light: lipgloss.Color(light), dark: lipgloss.Color(dark)}
 }
 
-// Palette: neutral ink and slate surfaces, one blue accent, and semantic
-// green/amber/red for status only. Everything adapts to terminal light/dark.
+// Palette: neutral ink and grayscale surfaces, one black/white accent, and
+// semantic green/amber/red for status only. Everything adapts to terminal
+// light/dark.
 var (
-	colAccent   = adaptive("#3451B2", "#7AA2F7")
-	colText     = adaptive("#1E2330", "#E4E7EF")
-	colMuted    = adaptive("#626B7E", "#8E96A8")
-	colFaint    = adaptive("#9AA3B2", "#5F6779")
-	colBorder   = adaptive("#C9D0DE", "#353B4B")
-	colSelectBg = adaptive("#E7EBF5", "#242936")
+	colAccent   = adaptive("#000000", "#FFFFFF")
+	colText     = adaptive("#1C1C1C", "#E8E8E8")
+	colMuted    = adaptive("#686868", "#9E9E9E")
+	colFaint    = adaptive("#9E9E9E", "#686868")
+	colBorder   = adaptive("#C8C8C8", "#3A3A3A")
+	colSelectBg = adaptive("#E6E6E6", "#2B2B2B")
 	colDanger   = adaptive("#B91C1C", "#FF9B9B")
 	colSuccess  = adaptive("#047857", "#8CE99A")
 	colWarning  = adaptive("#B45309", "#FFD479")
