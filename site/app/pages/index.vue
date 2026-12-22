@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { Badge, Card, CodeBlock, CopyButton } from '@froq/ui'
 import { useHead } from '#imports'
 import { useI18n } from 'vue-i18n'
-import CopyButton from '../components/CopyButton.vue'
 import { useSiteLink } from '../composables/useSiteLink'
 
 const { t } = useI18n()
 const link = useSiteLink()
 const installCommand = 'go install github.com/0froq/termcast/cmd/termcast@latest'
+const webCommand = 'termcast web'
 
 useHead(() => ({ title: t('site.title') }))
 </script>
@@ -15,9 +16,9 @@ useHead(() => ({ title: t('site.title') }))
   <div class="landing">
     <section class="hero section">
       <div class="hero-copy">
-        <p class="eyebrow">
-          {{ t('home.kicker') }}
-        </p>
+        <div class="hero-kicker">
+          <Badge tone="accent">{{ t('home.kicker') }}</Badge>
+        </div>
         <h1 class="hero-title">
           {{ t('home.title') }}
         </h1>
@@ -26,42 +27,45 @@ useHead(() => ({ title: t('site.title') }))
         </p>
 
         <div class="install-block">
-          <span class="install-label">{{ t('home.installLabel') }}</span>
-          <div class="install-row">
-            <code class="install-command">{{ installCommand }}</code>
-            <CopyButton :text="installCommand" />
-          </div>
+          <CodeBlock
+            :label="t('home.installLabel')"
+            :code="installCommand"
+          >
+            <template #action>
+              <CopyButton
+                :text="installCommand"
+                :label="t('home.copy')"
+                :copied-label="t('home.copied')"
+                :error-label="t('home.copyFailed')"
+              />
+            </template>
+          </CodeBlock>
         </div>
 
         <div class="hero-actions">
           <NuxtLink
-            class="button button-primary"
+            class="ui-button hero-cta"
             :to="link('/docs/usage')"
-            >{{ t('home.docs') }} →</NuxtLink
+            >{{ t('home.docs') }} <span aria-hidden="true">→</span></NuxtLink
           >
           <NuxtLink
-            class="button button-ghost"
+            class="ui-button hero-cta is-quiet"
             :to="link('/docs/recipes')"
             >{{ t('home.recipes') }}</NuxtLink
           >
         </div>
       </div>
 
-      <div class="hero-visual">
+      <figure class="hero-visual">
         <div class="terminal-frame">
-          <div class="terminal-bar">
-            <span class="terminal-dots"> <i /><i /><i /> </span>
-            <span class="terminal-title">{{ t('home.terminalTitle') }}</span>
-            <span class="terminal-meta">118 × 34</span>
-          </div>
           <img
-            :src="'/screens/01-overview.png'"
+            :src="'/screens/08-clipboard.png'"
             :alt="t('home.screenshotAlt')"
             width="1184"
-            height="858"
+            height="620"
           />
         </div>
-      </div>
+      </figure>
     </section>
 
     <section class="section">
@@ -76,36 +80,36 @@ useHead(() => ({ title: t('site.title') }))
       </div>
 
       <div class="feature-grid">
-        <article class="feature-card">
-          <span class="feature-tag">APP</span>
+        <Card class="feature-card">
+          <Badge>APP</Badge>
           <h3>{{ t('home.features.apps.title') }}</h3>
           <p>{{ t('home.features.apps.body') }}</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-tag">CLIP</span>
+        </Card>
+        <Card class="feature-card">
+          <Badge>CLIP</Badge>
           <h3>{{ t('home.features.clipboard.title') }}</h3>
           <p>{{ t('home.features.clipboard.body') }}</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-tag">CALC</span>
+        </Card>
+        <Card class="feature-card">
+          <Badge>CALC</Badge>
           <h3>{{ t('home.features.convert.title') }}</h3>
           <p>{{ t('home.features.convert.body') }}</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-tag">FIND</span>
+        </Card>
+        <Card class="feature-card">
+          <Badge>FIND</Badge>
           <h3>{{ t('home.features.find.title') }}</h3>
           <p>{{ t('home.features.find.body') }}</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-tag">RUN</span>
+        </Card>
+        <Card class="feature-card">
+          <Badge>RUN</Badge>
           <h3>{{ t('home.features.automate.title') }}</h3>
           <p>{{ t('home.features.automate.body') }}</p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-tag">WEB</span>
+        </Card>
+        <Card class="feature-card">
+          <Badge>WEB</Badge>
           <h3>{{ t('home.features.web.title') }}</h3>
           <p>{{ t('home.features.web.body') }}</p>
-        </article>
+        </Card>
       </div>
     </section>
 
@@ -124,15 +128,24 @@ useHead(() => ({ title: t('site.title') }))
           {{ t('home.web.note') }}
         </p>
       </div>
-      <div class="code-card">
-        <div class="code-card-bar">
-          <span>shell</span>
-          <span>127.0.0.1</span>
-        </div>
-        <pre><code><span class="prompt">$</span> termcast web
+      <CodeBlock
+        label="shell · 127.0.0.1"
+        class="web-code"
+      >
+        <template #action>
+          <CopyButton
+            :text="webCommand"
+            :label="t('home.copy')"
+            :copied-label="t('home.copied')"
+            :error-label="t('home.copyFailed')"
+          />
+        </template>
+        <pre
+          class="ui-code-block-pre web-code-pre"
+        ><code><span class="prompt">$</span> {{ webCommand }}
 <span class="prompt">›</span> termcast web: http://127.0.0.1:63249/?token=…
 <span class="comment">Press Ctrl+C to stop.</span></code></pre>
-      </div>
+      </CodeBlock>
     </section>
 
     <section class="section">
@@ -145,27 +158,27 @@ useHead(() => ({ title: t('site.title') }))
         </h2>
       </div>
       <div class="gallery">
-        <figure class="gallery-item gallery-wide">
+        <figure class="gallery-item">
           <div class="terminal-frame terminal-frame-small">
             <img
-              :src="'/screens/08-clipboard.png'"
-              :alt="t('home.gallery.clipboardAlt')"
+              :src="'/screens/01-overview.png'"
+              :alt="t('home.gallery.overviewAlt')"
               width="1184"
-              height="858"
+              height="620"
             />
           </div>
-          <figcaption>{{ t('home.gallery.clipboardCaption') }}</figcaption>
+          <figcaption>{{ t('home.gallery.overviewCaption') }}</figcaption>
         </figure>
         <figure class="gallery-item">
           <div class="terminal-frame terminal-frame-small">
             <img
-              :src="'/screens/03-system.png'"
-              :alt="t('home.gallery.systemAlt')"
+              :src="'/screens/09-actions.png'"
+              :alt="t('home.gallery.actionsAlt')"
               width="1184"
-              height="858"
+              height="620"
             />
           </div>
-          <figcaption>{{ t('home.gallery.systemCaption') }}</figcaption>
+          <figcaption>{{ t('home.gallery.actionsCaption') }}</figcaption>
         </figure>
       </div>
     </section>
@@ -184,25 +197,31 @@ useHead(() => ({ title: t('site.title') }))
           class="docs-card"
           :to="link('/docs/usage')"
         >
-          <h3>{{ t('home.docsUsage.title') }}</h3>
-          <p>{{ t('home.docsUsage.body') }}</p>
-          <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+          <Card class="docs-card-inner">
+            <h3>{{ t('home.docsUsage.title') }}</h3>
+            <p>{{ t('home.docsUsage.body') }}</p>
+            <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+          </Card>
         </NuxtLink>
         <NuxtLink
           class="docs-card"
           :to="link('/docs/recipes')"
         >
-          <h3>{{ t('home.docsRecipes.title') }}</h3>
-          <p>{{ t('home.docsRecipes.body') }}</p>
-          <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+          <Card class="docs-card-inner">
+            <h3>{{ t('home.docsRecipes.title') }}</h3>
+            <p>{{ t('home.docsRecipes.body') }}</p>
+            <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+          </Card>
         </NuxtLink>
         <NuxtLink
           class="docs-card"
           :to="link('/docs/changelog')"
         >
-          <h3>{{ t('home.docsChangelog.title') }}</h3>
-          <p>{{ t('home.docsChangelog.body') }}</p>
-          <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+          <Card class="docs-card-inner">
+            <h3>{{ t('home.docsChangelog.title') }}</h3>
+            <p>{{ t('home.docsChangelog.body') }}</p>
+            <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+          </Card>
         </NuxtLink>
       </div>
     </section>

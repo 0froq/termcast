@@ -18,10 +18,10 @@
     "installLabel": "安装",
     "copy": "复制",
     "copied": "已复制",
+    "copyFailed": "复制失败",
     "docs": "阅读文档",
     "recipes": "Quick Terminal 配方",
-    "terminalTitle": "termcast — 搜索",
-    "screenshotAlt": "termcast TUI 展示应用列表和右侧预览",
+    "screenshotAlt": "termcast 剪贴板历史与内联图片预览",
     "featuresTitle": "一个输入框，所有来源。",
     "featuresLede": "排序结合 fzf 匹配、来源权重、使用次数和最近使用时间。它会逐渐学会你真正常用的应用和命令。",
     "features": {
@@ -59,10 +59,10 @@
     "gallery": {
       "kicker": "终端内部",
       "title": "macOS 原生细节，终端级速度。",
-      "clipboardAlt": "termcast 剪贴板历史与图片预览",
-      "systemAlt": "termcast 系统命令预览",
-      "clipboardCaption": "剪贴板图片预览",
-      "systemCaption": "系统命令与确认"
+      "overviewAlt": "termcast 应用搜索与应用图标预览",
+      "overviewCaption": "应用搜索与图标预览",
+      "actionsAlt": "termcast 剪贴板动作面板与实时过滤",
+      "actionsCaption": "剪贴板动作与过滤"
     },
     "docsKicker": "文档",
     "docsTitle": "从你需要的命令开始。",

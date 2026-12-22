@@ -1,4 +1,11 @@
+import { realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+const requireUI = createRequire(
+  realpathSync(fileURLToPath(new URL('./node_modules/@froq/ui/package.json', import.meta.url))),
+)
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-21',
@@ -9,13 +16,15 @@ export default defineNuxtConfig({
   build: { transpile: ['@froq/ui'] },
 
   alias: {
+    'reka-ui': dirname(dirname(requireUI.resolve('reka-ui'))),
+    '@internationalized/date': dirname(dirname(requireUI.resolve('@internationalized/date'))),
     '@froq/ui/style.css': fileURLToPath(new URL('./vendor/ui/src/style.css', import.meta.url)),
     '@froq/ui/tokens.css': fileURLToPath(new URL('./vendor/ui/src/tokens.css', import.meta.url)),
     '@froq/ui': fileURLToPath(new URL('./vendor/ui/src/index.ts', import.meta.url)),
   },
 
   css: [
-    '@froq/ui/tokens.css',
+    '@froq/ui/style.css',
     '@fontsource-variable/geist/index.css',
     '@fontsource-variable/geist-mono/index.css',
     '@fontsource/instrument-serif/400.css',
@@ -43,7 +52,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'en' },
       meta: [
         { name: 'color-scheme', content: 'light dark' },
-        { name: 'theme-color', content: '#10131a' },
+        { name: 'theme-color', content: 'light-dark(#f4f2ec, #111113)' },
       ],
     },
   },

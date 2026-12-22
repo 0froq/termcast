@@ -18,10 +18,10 @@
     "installLabel": "Install",
     "copy": "Copy",
     "copied": "Copied",
+    "copyFailed": "Copy failed",
     "docs": "Read the docs",
     "recipes": "Quick terminal recipes",
-    "terminalTitle": "termcast — Search",
-    "screenshotAlt": "termcast TUI showing apps with the preview pane open",
+    "screenshotAlt": "termcast clipboard history with an inline image preview",
     "featuresTitle": "One query, every source.",
     "featuresLede": "Ranking blends fzf matching with source weight, usage count and recency. The result is a launcher that learns which apps and commands you actually use.",
     "features": {
@@ -59,10 +59,10 @@
     "gallery": {
       "kicker": "Inside the terminal",
       "title": "Native macOS details, terminal speed.",
-      "clipboardAlt": "termcast clipboard history with an image preview",
-      "systemAlt": "termcast system command preview",
-      "clipboardCaption": "Clipboard image preview",
-      "systemCaption": "System commands with confirmation"
+      "overviewAlt": "termcast app search with app icon preview",
+      "overviewCaption": "App search and icon preview",
+      "actionsAlt": "termcast clipboard action panel with live filtering",
+      "actionsCaption": "Clipboard actions and filtering"
     },
     "docsKicker": "Documentation",
     "docsTitle": "Start with the commands you need.",

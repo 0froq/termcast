@@ -7,7 +7,7 @@ Product site, docs, changelog and recipes for [termcast](https://github.com/0fro
 - Nuxt 4, Vue 3 and TypeScript strict.
 - `@nuxt/content` for docs, changelog and recipes.
 - `@nuxtjs/i18n` with English and Chinese locales, managed with x18n.
-- `@froq/ui` vendored from the UI repository under `vendor/ui`.
+- `@froq/ui` vendored from the UI repository under `vendor/ui`, used by the landing page through `.ui` tokens and its `Badge`, `Card`, `CodeBlock` and `CopyButton` components.
 - Static generation, deployed with `void`.
 
 ## Commands

@@ -8,7 +8,7 @@ Product site, docs, changelog and recipes for termcast. This directory lives ins
 - 不对 UI 写测试，不用浏览器或 computer use 测 UI；用构建、类型和 HTML 输出检查，并在回复里列出手动验收项。
 - 文案和界面文案同时维护 `en` / `zh`。运行 `pnpm i18n:check` 检查缺失和未使用的 key。x18n 的配置在 `x18n.config.ts`。
 - 文档、recipe 和 changelog 写在 `content/en/docs` 和 `content/zh/docs`，由 `@nuxt/content` 读取。
-- landing page 使用自己的语义 token（`app/assets/css/site.css`），不在组件里写裸色值。保留 light/dark parity。
+- landing page 建立在 `@froq/ui` 的 `.ui` token 和组件上（`Badge`、`Card`、`CodeBlock`、`CopyButton`），页面专属样式映射到 `--ui-*` tokens 并放在 `app/assets/css/site.css`，不在组件里写裸色值。保留 light/dark parity。
 - 代码遵循 `froq-code-style`：显式 import，不用路径别名，文件保持小和单一职责。
 
 ## Deployment
