@@ -90,10 +90,10 @@ pnpm deploy
 
 - A single-column, full-height canvas without a top header row: the input
   row (a square-cornered box in full screen, a plain command-line row inline)
-  has a thin bar cursor, and a pinned status bar carries the result position
-  and key hints.
+  uses the terminal bar cursor, and a pinned status bar carries the result
+  position and key hints.
 - Prefix views show the active prefix (for example `clip`) as a reversed
-  badge before the input row.
+  badge inside the input box or input row.
 - On wide terminals (96+ columns) the list and preview sit side by side with a
   subtle gutter; narrower terminals stack them with a divider.
 - Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …) and

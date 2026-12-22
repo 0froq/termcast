@@ -104,6 +104,7 @@ func (m *Model) viewSize() (int, int) {
 }
 
 func (m *Model) View() tea.View {
+	m.cursorOK = false
 	content, images := m.viewContent()
 	m.renderedHeight = 0
 	if content != "" {
@@ -115,6 +116,13 @@ func (m *Model) View() tea.View {
 		v.WindowTitle = "termcast"
 	}
 	v.Images = images
+	if m.cursorOK {
+		v.Cursor = &tea.Cursor{
+			Position: tea.Position{X: m.cursorX, Y: m.cursorY},
+			Shape:    tea.CursorBar,
+			Blink:    true,
+		}
+	}
 	return v
 }
 
@@ -135,19 +143,28 @@ func (m *Model) viewContent() (string, []tea.Image) {
 		return m.viewPicker(), nil
 	}
 
-	input := m.renderInput(w, m.inline)
+	input, inputCursorX, inputCursorY := m.renderInput(w, m.inline)
 	var body []string
 	var bodyImages []viewImage
+	bodyCursorX, bodyCursorY := 0, 0
 	switch {
 	case m.confirm != nil:
 		body = m.renderConfirm(w)
 	case m.actionPanel:
-		body = m.renderActionPanel(w)
+		body, bodyCursorX, bodyCursorY = m.renderActionPanel(w)
 	default:
 		body, bodyImages = m.renderMain(m.mainBodyHeight(input))
 	}
 	content := m.compose(input, body, m.statusBar())
 	bodyTop := lipgloss.Height(input)
+	if m.confirm == nil {
+		m.cursorOK = true
+		if m.actionPanel {
+			m.cursorX, m.cursorY = bodyCursorX, bodyTop+bodyCursorY
+		} else {
+			m.cursorX, m.cursorY = inputCursorX, inputCursorY
+		}
+	}
 	var images []tea.Image
 	if m.imageSupportKnown {
 		images = make([]tea.Image, 0, len(bodyImages))
@@ -207,31 +224,24 @@ func (m *Model) activePrefix() string {
 	}
 }
 
-func (m *Model) renderInput(width int, plain bool) string {
+func (m *Model) renderInput(width int, plain bool) (string, int, int) {
 	prefix := m.activePrefix()
 	badge := ""
+	offset := 0
 	if prefix != "" {
 		badge = prefixBadgeStyle.Render(" " + prefix + " ")
+		offset = lipgloss.Width(badge) + 1
 	}
-	view := renderTextInput(m.input)
+	view, cursorCol := renderTextInput(m.input)
+	content := view
+	if badge != "" {
+		content = badge + " " + view
+	}
 	if plain {
-		if badge != "" {
-			return badge + " " + view
-		}
-		return view
+		return content, offset + cursorCol, 0
 	}
-	boxWidth := maxInt(10, width-2)
-	if badge == "" {
-		return inputBoxStyle.Width(boxWidth).Render(view)
-	}
-	boxWidth = maxInt(10, width-2-lipgloss.Width(badge)-1)
-	lines := strings.Split(inputBoxStyle.Width(boxWidth).Render(view), "\n")
-	pad := strings.Repeat(" ", lipgloss.Width(badge)+1)
-	lines[0] = badge + " " + lines[0]
-	for i := 1; i < len(lines); i++ {
-		lines[i] = pad + lines[i]
-	}
-	return strings.Join(lines, "\n")
+	box := inputBoxStyle.Width(maxInt(10, width-2)).Render(content)
+	return box, 2 + offset + cursorCol, 1
 }
 
 func (m *Model) renderInputBox(view string) string {
@@ -239,19 +249,19 @@ func (m *Model) renderInputBox(view string) string {
 	return inputBoxStyle.Width(maxInt(10, w-2)).Render(view)
 }
 
-// renderTextInput draws the input value with a thin bar cursor, keeping the
-// textinput model for editing, cursor position and horizontal scrolling.
-func renderTextInput(ti textinput.Model) string {
+// renderTextInput draws the input value and returns the column where the
+// terminal cursor should be placed, relative to the rendered input start.
+func renderTextInput(ti textinput.Model) (string, int) {
 	width := ti.Width()
 	if width < 4 {
 		width = 40
 	}
 	prompt := promptStyle.Render(ti.Prompt)
-	cursor := accentStyle.Render("│")
+	promptWidth := lipgloss.Width(prompt)
 	value := ti.Value()
 	if value == "" {
 		placeholder := truncateWidth(ti.Placeholder, maxInt(0, width-1))
-		return prompt + cursor + faintStyle.Render(placeholder)
+		return prompt + faintStyle.Render(placeholder), promptWidth
 	}
 	runes := []rune(value)
 	pos := ti.Position()
@@ -264,18 +274,18 @@ func renderTextInput(ti textinput.Model) string {
 	before := string(runes[:pos])
 	after := string(runes[pos:])
 	limit := maxInt(1, width-1)
-	for before != "" && lipgloss.Width(before)+1+lipgloss.Width(after) > limit {
+	for before != "" && lipgloss.Width(before)+lipgloss.Width(after) > limit {
 		r := []rune(before)
 		before = string(r[1:])
 	}
-	if rem := limit - lipgloss.Width(before) - 1; lipgloss.Width(after) > rem {
+	if rem := limit - lipgloss.Width(before); lipgloss.Width(after) > rem {
 		if rem <= 0 {
 			after = ""
 		} else {
 			after = cutWidth(after, rem)
 		}
 	}
-	return prompt + textStyle.Render(before) + cursor + textStyle.Render(after)
+	return prompt + textStyle.Render(before) + textStyle.Render(after), promptWidth + lipgloss.Width(before)
 }
 
 func cutWidth(s string, width int) string {
@@ -710,18 +720,19 @@ func (m *Model) emptyMessages() []string {
 	}
 }
 
-func (m *Model) renderActionPanel(width int) []string {
+func (m *Model) renderActionPanel(width int) ([]string, int, int) {
 	maxW := minInt(width-4, 68)
 	if maxW < 30 {
 		maxW = maxInt(18, width-2)
 	}
 	innerW := maxInt(12, maxW-6)
 	m.actionInput.SetWidth(maxInt(8, innerW-2))
+	inputView, cursorCol := renderTextInput(m.actionInput)
 	lines := []string{
 		accentStyle.Render("ACTIONS") + faintStyle.Render("  ·  ") +
 			selectedTitleStyle.Render(truncateWidth(m.actionCand.Title, maxInt(8, innerW-12))),
 		"",
-		renderTextInput(m.actionInput),
+		inputView,
 		"",
 	}
 	actions := m.filteredActions()
@@ -745,7 +756,19 @@ func (m *Model) renderActionPanel(width int) []string {
 		}
 	}
 	card := cardStyle.Width(maxInt(10, maxW-2)).Render(strings.Join(lines, "\n"))
-	return centerCard(card, width)
+	cardLines := strings.Split(card, "\n")
+	cardW := 0
+	for _, line := range cardLines {
+		if lw := lipgloss.Width(line); lw > cardW {
+			cardW = lw
+		}
+	}
+	left := maxInt(0, (width-cardW)/2)
+	pad := strings.Repeat(" ", left)
+	for i := range cardLines {
+		cardLines[i] = pad + cardLines[i]
+	}
+	return cardLines, left + 3 + cursorCol, 4
 }
 
 func (m *Model) renderConfirm(width int) []string {
@@ -804,7 +827,11 @@ func (m *Model) viewPrompt() string {
 		}
 	}
 	body = append(body, "")
-	body = append(body, strings.Split(m.renderInputBox(renderTextInput(p.Input)), "\n")...)
+	inputView, cursorCol := renderTextInput(p.Input)
+	inputRow := len(body)
+	body = append(body, strings.Split(m.renderInputBox(inputView), "\n")...)
+	m.cursorOK = true
+	m.cursorX, m.cursorY = 2+cursorCol, inputRow+1
 	return m.compose("", body, m.statusBar())
 }
 
@@ -816,7 +843,11 @@ func (m *Model) viewPicker() string {
 			selectedTitleStyle.Render(truncateWidth(p.File.Name, maxInt(8, w-16))),
 		"",
 	}
-	body = append(body, strings.Split(m.renderInputBox(renderTextInput(p.Input)), "\n")...)
+	inputView, cursorCol := renderTextInput(p.Input)
+	inputRow := len(body)
+	body = append(body, strings.Split(m.renderInputBox(inputView), "\n")...)
+	m.cursorOK = true
+	m.cursorX, m.cursorY = 2+cursorCol, inputRow+1
 	body = append(body, "")
 	availRows := maxInt(3, h-9)
 	if len(p.Apps) == 0 {

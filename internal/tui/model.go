@@ -123,6 +123,9 @@ type Model struct {
 	nowFn          func() time.Time
 	inline         bool
 	renderedHeight int
+	cursorX        int
+	cursorY        int
+	cursorOK       bool
 
 	width, height         int
 	cellWidth, cellHeight int
