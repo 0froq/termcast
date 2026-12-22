@@ -10,6 +10,7 @@ import (
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/emoji"
 	"github.com/0froq/termcast/internal/files"
+	"github.com/0froq/termcast/internal/integrations"
 	"github.com/0froq/termcast/internal/store"
 )
 
@@ -142,6 +143,36 @@ func resultTitles(list []Candidate) []string {
 		out = append(out, c.Title)
 	}
 	return out
+}
+
+func TestLOCandidatesPrioritizeCurrentRepoAndShowDuplicateHosts(t *testing.T) {
+	nuxt := "nuxt"
+	owner := "0froq"
+	m := &Model{loServers: []integrations.LoServer{
+		{
+			Port: 3000, Host: "127.0.0.1", Hosts: []string{"127.0.0.1"}, URL: "http://localhost:3000", PID: 101,
+			Process: "node", Framework: &nuxt,
+			Repo: &integrations.LoRepo{Name: "1000-observations", Owner: &owner},
+		},
+		{
+			Port: 3000, Host: "::1", Hosts: []string{"::1"}, URL: "http://localhost:3000", PID: 202,
+			Process: "node", Framework: &nuxt, IsCurrent: true,
+			Repo: &integrations.LoRepo{Name: "xingzhu", Owner: &owner},
+		},
+	}}
+	m.buildLOCandidates()
+	if len(m.loCands) != 2 {
+		t.Fatalf("lo candidates = %v, want two", resultTitles(m.loCands))
+	}
+	if !strings.Contains(m.loCands[0].Preview, "Repository: 0froq/xingzhu") {
+		t.Fatalf("first candidate = %+v, want current xingzhu repo first", m.loCands[0])
+	}
+	if !strings.Contains(m.loCands[0].Title, "::1") || !strings.Contains(m.loCands[1].Title, "127.0.0.1") {
+		t.Fatalf("duplicate port titles = %q, %q; want host labels", m.loCands[0].Title, m.loCands[1].Title)
+	}
+	if !strings.Contains(m.loCands[0].Preview, "Host: ::1") {
+		t.Fatalf("preview missing host: %q", m.loCands[0].Preview)
+	}
 }
 
 func TestFilterActions(t *testing.T) {

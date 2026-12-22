@@ -272,8 +272,10 @@ uses the explicit target. Defaults are `[currency] primary = "USD"`,
   run, the source is hidden silently.
 - `[integrations] lo = "lo"` enters the `lo ` view, runs `lo --json`, and shows
   ports, framework, repository/branch/worktree and uptime. Enter opens the URL
-  with `open`; the Action Panel offers Kill (`lo kill <port>`), Force Kill
-  (`lo kill <port> -9`) and Copy URL, and the list refreshes after a kill. The
+  with `open`; the Action Panel offers Kill (`lo kill --pid <pid>`), Force Kill
+  (`lo kill --pid <pid> -9`) and Copy URL, and the list refreshes after a kill.
+  When two servers share a port on different hosts, the row title shows the
+  listening host and the list puts the current repository first. The
   command can be a mock script that prints the schema-version-1 JSON fixture,
   for example:
 

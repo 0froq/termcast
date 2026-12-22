@@ -178,9 +178,13 @@ func TestLOParseErrorsAndActions(t *testing.T) {
 	if err := lo.Kill(context.Background(), 3000, true); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.calls) != 2 ||
+	if err := lo.KillPID(context.Background(), 48213, true); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.calls) != 3 ||
 		strings.Join(f.calls[0].args, " ") != "kill 3000" ||
-		strings.Join(f.calls[1].args, " ") != "kill 3000 -9" {
+		strings.Join(f.calls[1].args, " ") != "kill 3000 -9" ||
+		strings.Join(f.calls[2].args, " ") != "kill --pid 48213 -9" {
 		t.Errorf("kill calls = %+v", f.calls)
 	}
 

@@ -25,6 +25,7 @@ type LoWorktree struct {
 type LoServer struct {
 	Port          int         `json:"port"`
 	Host          string      `json:"host"`
+	Hosts         []string    `json:"hosts"`
 	URL           string      `json:"url"`
 	PID           int         `json:"pid"`
 	Process       string      `json:"process"`
@@ -60,7 +61,7 @@ func ParseLOJSON(data []byte) ([]LoServer, error) {
 }
 
 // LO wraps the local lo CLI: lists servers via `lo --json` and kills via
-// `lo kill <port> [-9]`.
+// `lo kill <port>` or `lo kill --pid <pid>`.
 type LO struct {
 	Command string
 	Dir     string
@@ -89,12 +90,26 @@ func (l *LO) List(ctx context.Context) ([]LoServer, error) {
 }
 
 func (l *LO) Kill(ctx context.Context, port int, force bool) error {
-	if l == nil || l.Command == "" {
-		return fmt.Errorf("lo is not configured")
-	}
 	args := []string{"kill", strconv.Itoa(port)}
 	if force {
 		args = append(args, "-9")
+	}
+	return l.kill(ctx, args)
+}
+
+// KillPID stops only the selected process, which matters when two servers
+// listen on the same port on different hosts.
+func (l *LO) KillPID(ctx context.Context, pid int, force bool) error {
+	args := []string{"kill", "--pid", strconv.Itoa(pid)}
+	if force {
+		args = append(args, "-9")
+	}
+	return l.kill(ctx, args)
+}
+
+func (l *LO) kill(ctx context.Context, args []string) error {
+	if l == nil || l.Command == "" {
+		return fmt.Errorf("lo is not configured")
 	}
 	res, err := l.Runner(ctx, l.Dir, l.Command, args...)
 	if err != nil {
@@ -104,6 +119,14 @@ func (l *LO) Kill(ctx context.Context, port int, force bool) error {
 		return exitError("lo", res)
 	}
 	return nil
+}
+
+// HostLabel returns the listening host list, falling back to host.
+func (s LoServer) HostLabel() string {
+	if len(s.Hosts) > 0 {
+		return strings.Join(s.Hosts, ", ")
+	}
+	return strings.TrimSpace(s.Host)
 }
 
 // AppName returns the framework when known, otherwise the process name.

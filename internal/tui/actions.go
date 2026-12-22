@@ -257,10 +257,10 @@ func (m *Model) openURLCommand(url string) tea.Cmd {
 	})
 }
 
-func (m *Model) loKillCommand(port int, force bool) tea.Cmd {
+func (m *Model) loKillCommand(pid, port int, force bool) tea.Cmd {
 	client := m.loClient
 	return asyncAction(false, true, fmt.Sprintf("Stopped :%d", port), func(ctx context.Context) error {
-		return client.Kill(ctx, port, force)
+		return client.KillPID(ctx, pid, force)
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -953,10 +954,23 @@ func (m *Model) buildEmojiCandidates() {
 }
 
 func (m *Model) buildLOCandidates() {
-	out := make([]Candidate, 0, len(m.loServers))
-	for _, s := range m.loServers {
+	servers := append([]integrations.LoServer(nil), m.loServers...)
+	sort.SliceStable(servers, func(i, j int) bool {
+		return servers[i].IsCurrent && !servers[j].IsCurrent
+	})
+	portCount := make(map[int]int, len(servers))
+	for _, s := range servers {
+		portCount[s.Port]++
+	}
+	out := make([]Candidate, 0, len(servers))
+	for _, s := range servers {
 		s := s
 		title := fmt.Sprintf(":%d  %s", s.Port, s.AppName())
+		if portCount[s.Port] > 1 {
+			if host := s.HostLabel(); host != "" {
+				title += "  ·  " + host
+			}
+		}
 		subtitle := s.RepoLabel()
 		if up := s.Uptime(); up != "" {
 			subtitle += " · " + up
@@ -967,7 +981,7 @@ func (m *Model) buildLOCandidates() {
 		preview := loPreview(s)
 		texts := []string{
 			fmt.Sprintf(":%d", s.Port), fmt.Sprintf("%d", s.Port), s.AppName(), s.Process,
-			s.RepoLabel(), s.OpenURL(),
+			s.RepoLabel(), s.OpenURL(), s.HostLabel(),
 		}
 		if s.Framework != nil {
 			texts = append(texts, *s.Framework)
@@ -978,7 +992,7 @@ func (m *Model) buildLOCandidates() {
 		if s.Cwd != nil {
 			texts = append(texts, *s.Cwd)
 		}
-		port := s.Port
+		port, pid := s.Port, s.PID
 		url := s.OpenURL()
 		out = append(out, Candidate{
 			Key:      fmt.Sprintf("lo:%d:%d", s.PID, s.Port),
@@ -990,8 +1004,8 @@ func (m *Model) buildLOCandidates() {
 			Weight:   1.0,
 			Actions: []Action{
 				{Label: "Open", Track: true, Run: func(m *Model) tea.Cmd { return m.openURLCommand(url) }},
-				{Label: "Kill", Track: true, Run: func(m *Model) tea.Cmd { return m.loKillCommand(port, false) }},
-				{Label: "Force Kill", Track: true, Run: func(m *Model) tea.Cmd { return m.loKillCommand(port, true) }},
+				{Label: "Kill", Track: true, Run: func(m *Model) tea.Cmd { return m.loKillCommand(pid, port, false) }},
+				{Label: "Force Kill", Track: true, Run: func(m *Model) tea.Cmd { return m.loKillCommand(pid, port, true) }},
 				{Label: "Copy URL", Track: true, Run: func(m *Model) tea.Cmd { return m.copyTextCmd(url) }},
 			},
 		})
@@ -1001,7 +1015,11 @@ func (m *Model) buildLOCandidates() {
 
 func loPreview(s integrations.LoServer) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "URL: %s\nPID: %d  ·  %s", s.OpenURL(), s.PID, s.Process)
+	fmt.Fprintf(&b, "URL: %s", s.OpenURL())
+	if host := s.HostLabel(); host != "" {
+		fmt.Fprintf(&b, "\nHost: %s", host)
+	}
+	fmt.Fprintf(&b, "\nPID: %d  ·  %s", s.PID, s.Process)
 	if s.Framework != nil && *s.Framework != "" && *s.Framework != s.Process {
 		fmt.Fprintf(&b, " (framework: %s)", *s.Framework)
 	}
