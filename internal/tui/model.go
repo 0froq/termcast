@@ -395,13 +395,15 @@ func (m *Model) prefixEntries() []struct {
 }
 
 func (m *Model) matchPrefix(value string) (Mode, string, bool) {
+	space := strings.IndexByte(value, ' ')
+	if space < 0 {
+		return ModeRoot, "", false
+	}
+	token := strings.ToLower(value[:space])
 	for _, entry := range m.prefixEntries() {
 		p := strings.ToLower(strings.TrimSpace(entry.prefix))
-		if p == "" {
-			continue
-		}
-		if strings.HasPrefix(value, p+" ") {
-			return entry.mode, strings.TrimSpace(value[len(p):]), true
+		if p != "" && token == p {
+			return entry.mode, strings.TrimSpace(value[space+1:]), true
 		}
 	}
 	return ModeRoot, "", false

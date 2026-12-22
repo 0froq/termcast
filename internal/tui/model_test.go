@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/0froq/termcast/internal/apps"
+	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/emoji"
 	"github.com/0froq/termcast/internal/files"
 	"github.com/0froq/termcast/internal/store"
@@ -92,6 +93,17 @@ func TestOpenFileWithBumpsAppUsage(t *testing.T) {
 	_ = m.runOpenFileWith(files.File{Path: "/tmp/a.txt"}, apps.App{Path: "/Applications/Beta.app"})
 	if got := m.usage["app:/Applications/Beta.app"].Count; got != 1 {
 		t.Fatalf("usage count = %d, want 1", got)
+	}
+}
+
+func TestPrefixMatchingIsCaseInsensitive(t *testing.T) {
+	m := &Model{cfg: config.Default()}
+	mode, rest, ok := m.matchPrefix("CLIP hello")
+	if !ok || mode != ModeClipboard || rest != "hello" {
+		t.Fatalf("matchPrefix(CLIP hello) = %v, %q, %v; want clipboard, hello, true", mode, rest, ok)
+	}
+	if _, _, ok := m.matchPrefix("clipboard"); ok {
+		t.Fatal("prefix without trailing space must not match")
 	}
 }
 
