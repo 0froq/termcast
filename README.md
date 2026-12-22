@@ -88,9 +88,12 @@ pnpm deploy
 
 ## Interface design
 
-- A single-column, full-height canvas: slim header with the active mode and
-  result position, a square-cornered input box with a thin bar cursor, and a
-  pinned status bar with key hints.
+- A single-column, full-height canvas without a top header row: the input
+  row (a square-cornered box in full screen, a plain command-line row inline)
+  has a thin bar cursor, and a pinned status bar carries the result position
+  and key hints.
+- Prefix views show the active prefix (for example `clip`) as a reversed
+  badge before the input row.
 - On wide terminals (96+ columns) the list and preview sit side by side with a
   subtle gutter; narrower terminals stack them with a divider.
 - Rows carry compact source tags (`APP`, `CALC`, `FX`, `CLIP`, `LO`, …) and

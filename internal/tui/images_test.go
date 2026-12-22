@@ -153,8 +153,8 @@ func TestViewIncludesClipboardImage(t *testing.T) {
 		t.Fatalf("view images = %d, want 1", len(v.Images))
 	}
 	im := v.Images[0]
-	if im.X != 70 || im.Y != 6 || im.Width != 48 || im.Height != 14 {
-		t.Fatalf("view image = (%d,%d) %dx%d, want (70,6) 48x14", im.X, im.Y, im.Width, im.Height)
+	if im.X != 70 || im.Y != 5 || im.Width != 48 || im.Height != 14 {
+		t.Fatalf("view image = (%d,%d) %dx%d, want (70,5) 48x14", im.X, im.Y, im.Width, im.Height)
 	}
 }
 

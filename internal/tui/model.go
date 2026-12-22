@@ -357,32 +357,6 @@ func (m *Model) placeholderFor(mode Mode) string {
 	}
 }
 
-func (m *Model) modeLabel() string {
-	switch m.mode {
-	case ModeApps:
-		return "apps"
-	case ModeSystem:
-		return "system"
-	case ModeSnippets:
-		return "snippets"
-	case ModeScripts:
-		return "scripts"
-	case ModeClipboard:
-		if m.clipboardKind != "" {
-			return "clipboard · " + m.clipboardKind
-		}
-		return "clipboard"
-	case ModeFiles:
-		return "files"
-	case ModeEmoji:
-		return "emoji"
-	case ModeLO:
-		return "lo"
-	default:
-		return "search"
-	}
-}
-
 func (m *Model) prefixEntries() []struct {
 	prefix string
 	mode   Mode

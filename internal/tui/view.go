@@ -52,11 +52,11 @@ var (
 	colDanger   = adaptive("#B91C1C", "#FF9B9B")
 	colSuccess  = adaptive("#047857", "#8CE99A")
 	colWarning  = adaptive("#B45309", "#FFD479")
+	colBadgeInk = adaptive("#FFFFFF", "#111111")
 )
 
 var (
-	brandStyle          = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	badgeStyle          = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	prefixBadgeStyle    = lipgloss.NewStyle().Bold(true).Background(colAccent).Foreground(colBadgeInk)
 	textStyle           = lipgloss.NewStyle().Foreground(colText)
 	dimStyle            = lipgloss.NewStyle().Foreground(colMuted)
 	faintStyle          = lipgloss.NewStyle().Foreground(colFaint)
@@ -135,11 +135,7 @@ func (m *Model) viewContent() (string, []tea.Image) {
 		return m.viewPicker(), nil
 	}
 
-	header := m.renderHeader()
-	input := renderTextInput(m.input)
-	if !m.inline {
-		input = m.renderInputBox(input)
-	}
+	input := m.renderInput(w, m.inline)
 	var body []string
 	var bodyImages []viewImage
 	switch {
@@ -150,8 +146,8 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	default:
 		body, bodyImages = m.renderMain(m.mainBodyHeight(input))
 	}
-	content := m.compose(header, input, body, m.statusBar())
-	bodyTop := 1 + lipgloss.Height(input)
+	content := m.compose(input, body, m.statusBar())
+	bodyTop := lipgloss.Height(input)
 	var images []tea.Image
 	if m.imageSupportKnown {
 		images = make([]tea.Image, 0, len(bodyImages))
@@ -170,15 +166,15 @@ func (m *Model) viewContent() (string, []tea.Image) {
 
 func (m *Model) mainBodyHeight(input string) int {
 	_, h := m.viewSize()
-	used := 1 + lipgloss.Height(input) + 1
+	used := lipgloss.Height(input) + 1
 	return maxInt(3, h-used)
 }
 
-// compose assembles a full-height screen: protected header, optional fixed
-// top block, a body padded to fill the remaining rows, and a pinned status bar.
-func (m *Model) compose(header, top string, body []string, status string) string {
+// compose assembles a full-height screen: optional fixed top block, a body
+// padded to fill the remaining rows, and a pinned status bar.
+func (m *Model) compose(top string, body []string, status string) string {
 	_, h := m.viewSize()
-	lines := []string{truncateWidth(header, m.width)}
+	var lines []string
 	if top != "" {
 		lines = append(lines, strings.Split(top, "\n")...)
 	}
@@ -188,40 +184,54 @@ func (m *Model) compose(header, top string, body []string, status string) string
 	return strings.Join(lines, "\n")
 }
 
-func (m *Model) badgeLabel() string {
-	switch {
-	case m.confirm != nil:
-		return "confirm"
-	case m.actionPanel:
-		return "actions"
-	case m.output != nil:
-		if m.output.Kind == "fullOutput" {
-			return "output"
-		}
-		return "script result"
-	case m.prompt != nil:
-		return "argument"
-	case m.picker != nil:
-		return "open with"
+func (m *Model) activePrefix() string {
+	switch m.mode {
+	case ModeApps:
+		return strings.TrimSpace(m.cfg.Prefixes.Apps)
+	case ModeSystem:
+		return strings.TrimSpace(m.cfg.Prefixes.System)
+	case ModeSnippets:
+		return strings.TrimSpace(m.cfg.Prefixes.Snippets)
+	case ModeScripts:
+		return strings.TrimSpace(m.cfg.Prefixes.Scripts)
+	case ModeClipboard:
+		return strings.TrimSpace(m.cfg.Prefixes.Clipboard)
+	case ModeFiles:
+		return strings.TrimSpace(m.cfg.Prefixes.Files)
+	case ModeEmoji:
+		return strings.TrimSpace(m.cfg.Prefixes.Emoji)
+	case ModeLO:
+		return strings.TrimSpace(m.cfg.Prefixes.LO)
 	default:
-		return m.modeLabel()
+		return ""
 	}
 }
 
-func (m *Model) renderHeader() string {
-	w, _ := m.viewSize()
-	left := brandStyle.Render("termcast") + faintStyle.Render("  ›  ") + badgeStyle.Render(strings.ToUpper(m.badgeLabel()))
-	right := ""
-	if len(m.results) > 0 && m.output == nil && m.prompt == nil && m.picker == nil && !m.actionPanel && m.confirm == nil {
-		right = dimStyle.Render(fmt.Sprintf("%d / %d", m.selected+1, len(m.results)))
+func (m *Model) renderInput(width int, plain bool) string {
+	prefix := m.activePrefix()
+	badge := ""
+	if prefix != "" {
+		badge = prefixBadgeStyle.Render(" " + prefix + " ")
 	}
-	lw, rw := lipgloss.Width(left), lipgloss.Width(right)
-	if w < lw+rw+2 {
-		right = ""
-		rw = 0
+	view := renderTextInput(m.input)
+	if plain {
+		if badge != "" {
+			return badge + " " + view
+		}
+		return view
 	}
-	gap := maxInt(1, w-lw-rw)
-	return left + strings.Repeat(" ", gap) + right
+	boxWidth := maxInt(10, width-2)
+	if badge == "" {
+		return inputBoxStyle.Width(boxWidth).Render(view)
+	}
+	boxWidth = maxInt(10, width-2-lipgloss.Width(badge)-1)
+	lines := strings.Split(inputBoxStyle.Width(boxWidth).Render(view), "\n")
+	pad := strings.Repeat(" ", lipgloss.Width(badge)+1)
+	lines[0] = badge + " " + lines[0]
+	for i := 1; i < len(lines); i++ {
+		lines[i] = pad + lines[i]
+	}
+	return strings.Join(lines, "\n")
 }
 
 func (m *Model) renderInputBox(view string) string {
@@ -795,7 +805,7 @@ func (m *Model) viewPrompt() string {
 	}
 	body = append(body, "")
 	body = append(body, strings.Split(m.renderInputBox(renderTextInput(p.Input)), "\n")...)
-	return m.compose(m.renderHeader(), "", body, m.statusBar())
+	return m.compose("", body, m.statusBar())
 }
 
 func (m *Model) viewPicker() string {
@@ -848,7 +858,7 @@ func (m *Model) viewPicker() string {
 			}
 		}
 	}
-	return m.compose(m.renderHeader(), "", body, m.statusBar())
+	return m.compose("", body, m.statusBar())
 }
 
 func (m *Model) viewInlineOutput() string {
@@ -871,20 +881,26 @@ func (m *Model) viewInlineOutput() string {
 	if out.Error != "" {
 		body = append(body, "", warnStyle.Render(out.Error))
 	}
-	return m.compose(m.renderHeader(), "", body, m.statusBar())
+	return m.compose("", body, m.statusBar())
 }
 
 func (m *Model) viewFullOutput() string {
 	out := m.output
 	w, _ := m.viewSize()
-	header := m.renderHeader()
 	titleLine := accentStyle.Render("Output") + faintStyle.Render("  ·  ") +
 		selectedTitleStyle.Render(truncateWidth(out.Title, maxInt(8, w-12)))
 	if out.Error != "" {
 		titleLine += "  " + warnStyle.Render(truncateWidth(out.Error, maxInt(6, w/3)))
 	}
 	box := outputBoxStyle.Width(maxInt(10, w-2)).Render(out.Viewport.View())
-	return strings.Join([]string{header, titleLine, box, m.statusBar()}, "\n")
+	return strings.Join([]string{titleLine, box, m.statusBar()}, "\n")
+}
+
+func (m *Model) resultPosition() string {
+	if len(m.results) == 0 || m.output != nil || m.prompt != nil || m.picker != nil || m.actionPanel || m.confirm != nil {
+		return ""
+	}
+	return fmt.Sprintf("%d / %d", m.selected+1, len(m.results))
 }
 
 func (m *Model) statusLeft() string {
@@ -894,6 +910,7 @@ func (m *Model) statusLeft() string {
 	if m.statusInfo != "" {
 		return "✓ " + m.statusInfo
 	}
+	base := ""
 	switch m.mode {
 	case ModeClipboard:
 		state := "daemon offline"
@@ -904,7 +921,7 @@ func (m *Model) statusLeft() string {
 		if m.clipboardKind != "" {
 			filter = m.clipboardKind
 		}
-		return "filter: " + filter + "  ·  " + state
+		base = "filter: " + filter + "  ·  " + state
 	case ModeFiles:
 		source := "spotlight"
 		for _, s := range m.cfg.Files.Sources {
@@ -913,10 +930,15 @@ func (m *Model) statusLeft() string {
 				break
 			}
 		}
-		return "source: " + source
-	default:
-		return ""
+		base = "source: " + source
 	}
+	if pos := m.resultPosition(); pos != "" {
+		if base == "" {
+			return pos
+		}
+		return base + "  ·  " + pos
+	}
+	return base
 }
 
 func (m *Model) keyHints() string {
