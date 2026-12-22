@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/0froq/termcast/internal/store"
@@ -26,7 +27,9 @@ type PollerOptions struct {
 
 // Poller polls the pasteboard changeCount and persists new items.
 type Poller struct {
-	opts            PollerOptions
+	opts PollerOptions
+	mu   sync.Mutex
+
 	initialized     bool
 	lastChangeCount int64
 }
@@ -45,6 +48,12 @@ func NewPoller(opts PollerOptions) *Poller {
 // the previous poll. The first call always initializes and inspects the
 // current clipboard.
 func (p *Poller) PollOnce(ctx context.Context) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.pollOnce(ctx)
+}
+
+func (p *Poller) pollOnce(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -99,8 +108,10 @@ func (p *Poller) mark(snap Snapshot) {
 // RecordNow reads the current clipboard even when the changeCount is
 // unchanged ("record current clipboard now" socket command).
 func (p *Poller) RecordNow(ctx context.Context) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	p.initialized = false
-	return p.PollOnce(ctx)
+	return p.pollOnce(ctx)
 }
 
 func (p *Poller) recordText(text string, snap Snapshot) error {

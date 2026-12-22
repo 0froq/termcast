@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -67,6 +68,41 @@ func TestSensitiveAndIgnoreApps(t *testing.T) {
 	}
 	if ShouldIgnore(Snapshot{SourceApp: "Safari", SourceBundle: "com.apple.Safari"}, []string{"1Password"}) {
 		t.Error("normal Safari snapshot should not be ignored")
+	}
+}
+
+func TestPollerConcurrentPollsAreSerialized(t *testing.T) {
+	s := openStore(t)
+	dir := t.TempDir()
+	now := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	pb := &fakePB{
+		snap: Snapshot{ChangeCount: 1, HasText: true, SourceApp: "Safari"},
+		text: "hello",
+	}
+	p := NewPoller(PollerOptions{
+		Store: s, Pasteboard: pb, ImagesDir: dir,
+		MaxItems: 10, MaxAgeDays: 30, MaxImageCacheMB: 10,
+		Now: func() time.Time { return now },
+	})
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			_ = p.PollOnce(context.Background())
+		}()
+		go func() {
+			defer wg.Done()
+			_ = p.RecordNow(context.Background())
+		}()
+	}
+	wg.Wait()
+	items, err := s.ListClipboard("", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Text != "hello" {
+		t.Fatalf("items after concurrent polls = %+v, want one hello item", items)
 	}
 }
 
