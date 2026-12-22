@@ -50,7 +50,7 @@ termcast shell status
 termcast shell uninstall
 ```
 
-`termcast shell install` writes `~/.config/termcast/shell.zsh` and adds a managed block to `~/.zshrc`. In a new shell, typing `termcast ` with a trailing space immediately opens `termcast --inline`. The panel renders below the prompt and clears when termcast exits. `termcast --inline` can also be run directly to use the 16-row inline view without switching to the alternate screen. To run a termcast CLI subcommand while the widget is active, prefix it with `command`, for example `command termcast shell uninstall`. Only zsh is supported for the space-key trigger.
+`termcast shell install` writes `~/.config/termcast/shell.zsh` and adds a managed block to `~/.zshrc`. In a new shell, typing `termcast ` with a trailing space immediately opens `termcast --inline`. Inline mode shows the query as a plain command-line row without the boxed input, keeps a 16-row panel (or the terminal height when smaller), and scrolls the prompt up when it is near the bottom so the panel fits. The panel clears when termcast exits. `termcast --inline` can also be run directly without switching to the alternate screen. To run a termcast CLI subcommand while the widget is active, prefix it with `command`, for example `command termcast shell uninstall`. Only zsh is supported for the space-key trigger.
 
 ## Prefix views
 

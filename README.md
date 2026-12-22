@@ -149,11 +149,13 @@ termcast shell install
 ```
 
 Open a new shell or run `source ~/.zshrc`. Typing `termcast ` (with a trailing
-space) at the zsh prompt then opens `termcast --inline` immediately. The panel
-is drawn below the prompt and its region is cleared when termcast exits. Other
-input keeps normal space behavior. To run a termcast CLI subcommand while the
-widget is active (for example `termcast shell uninstall`), prefix it with
-`command` or `\`, as in `command termcast shell uninstall`.
+space) at the zsh prompt then opens `termcast --inline` immediately. Inline mode
+draws the query as a plain command-line row without the boxed input, keeps a
+16-row panel (or the terminal height when smaller), and scrolls the prompt up
+when it is near the bottom so the panel fits. The panel region is cleared when
+termcast exits. Other input keeps normal space behavior. To run a termcast CLI
+subcommand while the widget is active (for example `termcast shell uninstall`),
+prefix it with `command` or `\`, as in `command termcast shell uninstall`.
 
 The installer writes `~/.config/termcast/shell.zsh` and adds a managed
 `# >>> termcast shell integration >>>` block to `~/.zshrc`. `termcast shell

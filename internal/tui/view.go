@@ -136,7 +136,10 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	}
 
 	header := m.renderHeader()
-	input := m.renderInputBox(renderTextInput(m.input))
+	input := renderTextInput(m.input)
+	if !m.inline {
+		input = m.renderInputBox(input)
+	}
 	var body []string
 	var bodyImages []viewImage
 	switch {
