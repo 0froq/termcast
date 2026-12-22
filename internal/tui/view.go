@@ -228,7 +228,7 @@ func (m *Model) renderInput(width int, plain bool) (string, int, int) {
 	badge := ""
 	offset := 0
 	if prefix != "" {
-		badge = prefixBadgeStyle.Render(" "+prefix+" ") + dimStyle.Render("|") + " "
+		badge = prefixBadgeStyle.Render(" " + prefix + " ")
 		offset = lipgloss.Width(badge)
 	}
 	view, cursorCol := renderTextInput(m.input)
