@@ -383,31 +383,24 @@ func candidateTag(key string) string {
 	}
 }
 
-func candidatePrefix(c Candidate, selected bool) string {
+func candidatePrefix(selected bool) string {
 	if selected {
-		dot := selBgStyle.Render(" ")
-		if c.Running {
-			dot = selRunDotStyle.Render("●")
-		}
-		return dot + selMarkerStyle.Render("▌") + selBgStyle.Render(" ")
+		return selMarkerStyle.Render("▌ ")
 	}
-	if c.Running {
-		return runDotStyle.Render("●") + "  "
-	}
-	return "   "
+	return "  "
 }
 
 func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) string {
 	title := c.Title
-	prefix := candidatePrefix(c, selected)
+	prefix := candidatePrefix(selected)
 	if width < 30 {
 		if pinned {
 			title = "★ " + title
 		}
-		text := truncateWidth(title, maxInt(4, width-3))
+		text := truncateWidth(title, maxInt(4, width-2))
 		if selected {
 			row := prefix + selTitleStyle.Render(text)
-			if pad := width - 3 - lipgloss.Width(text); pad > 0 {
+			if pad := width - 2 - lipgloss.Width(text); pad > 0 {
 				row += selBgStyle.Render(strings.Repeat(" ", pad))
 			}
 			return row
@@ -420,9 +413,8 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	if pinned {
 		inner = fmt.Sprintf("%-4s★", truncateWidth(tag, 4))
 	}
-	suffixPlain := "  " + inner
-	prefixW := 3
-	suffixW := lipgloss.Width(suffixPlain)
+	prefixW := 2
+	suffixW := 1 + lipgloss.Width(inner) + 1
 	avail := maxInt(10, width-prefixW-suffixW)
 	sub := c.Subtitle
 	subW := 0
@@ -440,12 +432,19 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	titleStyled := textStyle.Render(title)
 	subStyle := dimStyle
 	padStyle := lipgloss.NewStyle()
-	tagBlock := tagStyle.Render(suffixPlain)
+	suffix := " " + tagStyle.Render(inner) + " "
+	if c.Running {
+		suffix = " " + tagStyle.Render(inner) + runDotStyle.Render("●")
+	}
 	if selected {
 		titleStyled = selTitleStyle.Render(title)
 		subStyle = selSubStyle
 		padStyle = selBgStyle
-		tagBlock = selTagStyle.Render(suffixPlain)
+		dot := selBgStyle.Render(" ")
+		if c.Running {
+			dot = selRunDotStyle.Render("●")
+		}
+		suffix = selBgStyle.Render(" ") + selTagStyle.Render(inner) + dot
 	}
 
 	row := prefix + titleStyled
@@ -458,7 +457,7 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	} else if pad := avail - lipgloss.Width(title); pad > 0 {
 		row += padStyle.Render(strings.Repeat(" ", pad))
 	}
-	return row + tagBlock
+	return row + suffix
 }
 
 func (m *Model) renderEmptyState(width, maxRows int) []string {
