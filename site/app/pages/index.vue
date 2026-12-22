@@ -2,6 +2,7 @@
 import { Badge, Card, CodeBlock, CopyButton } from '@froq/ui'
 import { useHead } from '#imports'
 import { useI18n } from 'vue-i18n'
+import TermcastDemo from '../components/TermcastDemo.vue'
 import { useSiteLink } from '../composables/useSiteLink'
 
 const { t } = useI18n()
@@ -56,16 +57,9 @@ useHead(() => ({ title: t('site.title') }))
         </div>
       </div>
 
-      <figure class="hero-visual">
-        <div class="terminal-frame">
-          <img
-            :src="'/screens/08-clipboard.png'"
-            :alt="t('home.screenshotAlt')"
-            width="1184"
-            height="620"
-          />
-        </div>
-      </figure>
+      <div class="hero-visual">
+        <TermcastDemo :label="t('home.screenshotAlt')" />
+      </div>
     </section>
 
     <section class="section">

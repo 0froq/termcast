@@ -21,7 +21,7 @@
     "copyFailed": "Copy failed",
     "docs": "Read the docs",
     "recipes": "Quick terminal recipes",
-    "screenshotAlt": "termcast clipboard history with an inline image preview",
+    "screenshotAlt": "Animated termcast terminal cycling through currency conversion, unit conversion, emoji search, clipboard image preview and a system command",
     "featuresTitle": "One query, every source.",
     "featuresLede": "Ranking blends fzf matching with source weight, usage count and recency. The result is a launcher that learns which apps and commands you actually use.",
     "features": {
