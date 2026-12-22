@@ -111,18 +111,15 @@ type Options struct {
 	Pasteboard clipboard.Pasteboard
 	Runner     executil.Runner
 	Now        func() time.Time
-	Inline     bool
 }
 
 type Model struct {
-	cfg            config.Config
-	store          *store.Store
-	cwd            string
-	pb             clipboard.Pasteboard
-	runner         executil.Runner
-	nowFn          func() time.Time
-	inline         bool
-	renderedHeight int
+	cfg    config.Config
+	store  *store.Store
+	cwd    string
+	pb     clipboard.Pasteboard
+	runner executil.Runner
+	nowFn  func() time.Time
 
 	width, height         int
 	cellWidth, cellHeight int
@@ -238,7 +235,6 @@ func New(opts Options) *Model {
 		pb:         pb,
 		runner:     runner,
 		nowFn:      nowFn,
-		inline:     opts.Inline,
 		mode:       ModeRoot,
 		usage:      map[string]store.Usage{},
 		favorites:  map[string]bool{},

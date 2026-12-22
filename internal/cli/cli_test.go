@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/0froq/termcast/internal/launchd"
-	"github.com/0froq/termcast/internal/shell"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -19,12 +18,9 @@ func TestParseArgs(t *testing.T) {
 		kind    commandKind
 		cwd     string
 		config  string
-		inline  bool
 		wantErr string
 	}{
 		{args: nil, kind: cmdTUI},
-		{args: []string{"--inline"}, kind: cmdTUI, inline: true},
-		{args: []string{"--inline", "--cwd", "/x"}, kind: cmdTUI, cwd: "/x", inline: true},
 		{args: []string{"--cwd", "/x"}, kind: cmdTUI, cwd: "/x"},
 		{args: []string{"--cwd=/y"}, kind: cmdTUI, cwd: "/y"},
 		{args: []string{"--config", "/c.toml"}, kind: cmdTUI, config: "/c.toml"},
@@ -36,9 +32,6 @@ func TestParseArgs(t *testing.T) {
 		{args: []string{"web"}, kind: cmdWeb},
 		{args: []string{"web", "--no-open"}, kind: cmdWeb},
 		{args: []string{"doctor"}, kind: cmdDoctor},
-		{args: []string{"shell", "install"}, kind: cmdShellInstall},
-		{args: []string{"shell", "uninstall"}, kind: cmdShellUninstall},
-		{args: []string{"shell", "status"}, kind: cmdShellStatus},
 		{args: []string{"help"}, kind: cmdHelp},
 		{args: []string{"--help"}, kind: cmdHelp},
 		{args: []string{"version"}, kind: cmdVersion},
@@ -52,10 +45,6 @@ func TestParseArgs(t *testing.T) {
 		{args: []string{"extra"}, wantErr: "unexpected argument"},
 		{args: []string{"daemon", "wat"}, wantErr: "unknown daemon command"},
 		{args: []string{"daemon", "install", "extra"}, wantErr: "unexpected argument"},
-		{args: []string{"shell"}, wantErr: "shell requires install, uninstall or status"},
-		{args: []string{"shell", "wat"}, wantErr: "unknown shell command"},
-		{args: []string{"shell", "install", "extra"}, wantErr: "unexpected argument"},
-		{args: []string{"shell", "install", "--inline"}, wantErr: "--inline requires the TUI"},
 	}
 	for _, tc := range cases {
 		got, err := parseArgs(tc.args)
@@ -69,8 +58,8 @@ func TestParseArgs(t *testing.T) {
 			t.Errorf("parseArgs(%v) err = %v", tc.args, err)
 			continue
 		}
-		if got.kind != tc.kind || got.cwd != tc.cwd || got.configPath != tc.config || got.inline != tc.inline {
-			t.Errorf("parseArgs(%v) = %+v, want kind=%v cwd=%q config=%q inline=%v", tc.args, got, tc.kind, tc.cwd, tc.config, tc.inline)
+		if got.kind != tc.kind || got.cwd != tc.cwd || got.configPath != tc.config {
+			t.Errorf("parseArgs(%v) = %+v, want kind=%v cwd=%q config=%q", tc.args, got, tc.kind, tc.cwd, tc.config)
 		}
 	}
 }
@@ -80,7 +69,7 @@ func TestRunHelpVersionAndErrors(t *testing.T) {
 	if code := Run([]string{"-h"}, Options{Stdout: &out, Stderr: &errBuf}); code != 0 {
 		t.Fatalf("help exit = %d", code)
 	}
-	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>", "termcast web", "--no-open", "termcast doctor", "termcast shell install", "--inline"} {
+	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>", "termcast web", "--no-open", "termcast doctor"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("help output missing %q:\n%s", want, out.String())
 		}
@@ -183,40 +172,5 @@ func TestDaemonManageCommands(t *testing.T) {
 	}
 	if _, err := os.Stat(plistPath); !os.IsNotExist(err) {
 		t.Errorf("plist should be removed, stat err = %v", err)
-	}
-}
-
-func TestShellManageCommands(t *testing.T) {
-	dir := t.TempDir()
-	rcPath := filepath.Join(dir, ".zshrc")
-	snippetPath := filepath.Join(dir, "shell.zsh")
-	mgr, err := shell.New(shell.Options{Shell: "zsh", RCPath: rcPath, SnippetPath: snippetPath})
-	if err != nil {
-		t.Fatal(err)
-	}
-	run := func(args ...string) (int, string, string) {
-		var out, errBuf bytes.Buffer
-		code := Run(args, Options{Stdout: &out, Stderr: &errBuf, Shell: mgr})
-		return code, out.String(), errBuf.String()
-	}
-
-	code, out, errOut := run("shell", "status")
-	if code != 0 || errOut != "" || !strings.Contains(out, "installed: no\n") {
-		t.Fatalf("status before = %d, %q, %q", code, out, errOut)
-	}
-	code, out, errOut = run("shell", "install")
-	if code != 0 || errOut != "" || !strings.Contains(out, "installed zsh shell integration in "+rcPath) {
-		t.Fatalf("install = %d, %q, %q", code, out, errOut)
-	}
-	code, out, errOut = run("shell", "status")
-	if code != 0 || errOut != "" || !strings.Contains(out, "installed: yes\n") {
-		t.Fatalf("status after = %d, %q, %q", code, out, errOut)
-	}
-	code, out, errOut = run("shell", "uninstall")
-	if code != 0 || errOut != "" || !strings.Contains(out, "removed zsh shell integration from "+rcPath) {
-		t.Fatalf("uninstall = %d, %q, %q", code, out, errOut)
-	}
-	if _, err := os.Stat(snippetPath); !os.IsNotExist(err) {
-		t.Fatalf("snippet still exists, stat err = %v", err)
 	}
 }

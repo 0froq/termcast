@@ -108,10 +108,9 @@ pnpm deploy
 ## Usage
 
 ```text
-termcast [--cwd <path>] [--config <file>] [--inline]
+termcast [--cwd <path>] [--config <file>]
 termcast daemon
 termcast daemon install|uninstall|status
-termcast shell install|uninstall|status
 termcast web [--no-open]
 termcast doctor
 termcast --version
@@ -120,8 +119,7 @@ termcast -h | --help
 
 - `termcast` opens the TUI. `--cwd <path>` passes the current tab directory from
   a quick-terminal recipe so `oo` can use repository-local rules (honored when
-  `[general] cwd_from_terminal = true`). `--inline` draws a 16-row panel below
-  the cursor instead of switching to the alternate screen.
+  `[general] cwd_from_terminal = true`).
 - `termcast daemon` runs the background daemon in the foreground.
 - `termcast daemon install` writes
   `~/Library/LaunchAgents/com.0froq.termcast.plist`, creates the log directory
@@ -131,34 +129,9 @@ termcast -h | --help
   and loaded.
 - `termcast web` starts a local browser terminal for the TUI. `--no-open` prints
   the URL without opening a browser.
-- `termcast shell install` writes the zsh integration snippet and a managed
-  block in `~/.zshrc` so typing `termcast ` opens the inline launcher.
-- `termcast shell uninstall` removes the managed block and snippet.
-- `termcast shell status` prints the rc path, snippet path and installation
-  state.
 - `termcast doctor` checks config, store, daemon, LaunchAgent, required macOS
   commands and the current terminal environment. It returns non-zero only on
   failures.
-
-### Shell integration (zsh)
-
-Install the zsh integration after installing the binary:
-
-```sh
-termcast shell install
-```
-
-Open a new shell or run `source ~/.zshrc`. Typing `termcast ` (with a trailing
-space) at the zsh prompt then opens `termcast --inline` immediately. The panel
-is drawn below the prompt and its region is cleared when termcast exits. Other
-input keeps normal space behavior. To run a termcast CLI subcommand while the
-widget is active (for example `termcast shell uninstall`), prefix it with
-`command` or `\`, as in `command termcast shell uninstall`.
-
-The installer writes `~/.config/termcast/shell.zsh` and adds a managed
-`# >>> termcast shell integration >>>` block to `~/.zshrc`. `termcast shell
-uninstall` removes both. The integration binds the space key in zsh's `emacs`
-and `viins` keymaps and currently supports zsh only.
 
 ### Browser terminal
 
