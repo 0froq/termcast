@@ -63,6 +63,7 @@ var (
 	accentStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	promptStyle         = accentStyle
 	tagStyle            = lipgloss.NewStyle().Foreground(colAccent)
+	runDotStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	selectedTitleStyle  = lipgloss.NewStyle().Bold(true).Foreground(colText)
 	selectedMarkerStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	previewKeyStyle     = lipgloss.NewStyle().Foreground(colAccent)
@@ -75,6 +76,7 @@ var (
 	cardStyle           = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
 	warnCardStyle       = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
 	selBgStyle          = lipgloss.NewStyle().Background(colSelectBg)
+	selRunDotStyle      = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
 	selMarkerStyle      = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
 	selTagStyle         = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent)
 	selTitleStyle       = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText).Bold(true)
@@ -381,21 +383,36 @@ func candidateTag(key string) string {
 	}
 }
 
+func candidatePrefix(c Candidate, selected bool) string {
+	if selected {
+		dot := selBgStyle.Render(" ")
+		if c.Running {
+			dot = selRunDotStyle.Render("●")
+		}
+		return dot + selMarkerStyle.Render("▌") + selBgStyle.Render(" ")
+	}
+	if c.Running {
+		return runDotStyle.Render("●") + "  "
+	}
+	return "   "
+}
+
 func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) string {
 	title := c.Title
+	prefix := candidatePrefix(c, selected)
 	if width < 30 {
 		if pinned {
 			title = "★ " + title
 		}
-		text := truncateWidth(title, maxInt(4, width-2))
+		text := truncateWidth(title, maxInt(4, width-3))
 		if selected {
-			row := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(text)
-			if pad := width - 2 - lipgloss.Width(text); pad > 0 {
+			row := prefix + selTitleStyle.Render(text)
+			if pad := width - 3 - lipgloss.Width(text); pad > 0 {
 				row += selBgStyle.Render(strings.Repeat(" ", pad))
 			}
 			return row
 		}
-		return "  " + textStyle.Render(text)
+		return prefix + textStyle.Render(text)
 	}
 
 	tag := truncateWidth(candidateTag(c.Key), 5)
@@ -403,8 +420,10 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	if pinned {
 		inner = fmt.Sprintf("%-4s★", truncateWidth(tag, 4))
 	}
-	prefixW := 2 + 7 + 1
-	avail := maxInt(10, width-prefixW)
+	suffixPlain := "  " + inner
+	prefixW := 3
+	suffixW := lipgloss.Width(suffixPlain)
+	avail := maxInt(10, width-prefixW-suffixW)
 	sub := c.Subtitle
 	subW := 0
 	if sub != "" && avail >= 30 {
@@ -418,34 +437,28 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	}
 	title = truncateWidth(title, titleMax)
 
-	marker := "  "
-	tagBlock := tagStyle.Render(" " + inner + " ")
-	sep := " "
 	titleStyled := textStyle.Render(title)
 	subStyle := dimStyle
 	padStyle := lipgloss.NewStyle()
+	tagBlock := tagStyle.Render(suffixPlain)
 	if selected {
-		marker = selMarkerStyle.Render("▌ ")
-		tagBlock = selTagStyle.Render(" " + inner + " ")
-		sep = selBgStyle.Render(" ")
 		titleStyled = selTitleStyle.Render(title)
 		subStyle = selSubStyle
 		padStyle = selBgStyle
+		tagBlock = selTagStyle.Render(suffixPlain)
 	}
 
-	row := marker + tagBlock + sep + titleStyled
+	row := prefix + titleStyled
 	if subW > 0 {
 		gap := avail - lipgloss.Width(title) - subW
 		if gap < 2 {
 			gap = 2
 		}
 		row += padStyle.Render(strings.Repeat(" ", gap)) + subStyle.Render(sub)
-	} else if selected {
-		if pad := avail - lipgloss.Width(title); pad > 0 {
-			row += padStyle.Render(strings.Repeat(" ", pad))
-		}
+	} else if pad := avail - lipgloss.Width(title); pad > 0 {
+		row += padStyle.Render(strings.Repeat(" ", pad))
 	}
-	return row
+	return row + tagBlock
 }
 
 func (m *Model) renderEmptyState(width, maxRows int) []string {

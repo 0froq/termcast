@@ -53,6 +53,7 @@ type Candidate struct {
 	Texts     []string
 	Weight    float64
 	Order     int
+	Running   bool
 	Actions   []Action
 }
 
@@ -615,7 +616,6 @@ func (m *Model) buildAppCandidates() {
 		if title == "" {
 			title = app.Name
 		}
-		subtitle := ""
 		var previewLines []string
 		if app.BundleID != "" {
 			previewLines = append(previewLines, "Bundle ID: "+app.BundleID)
@@ -624,9 +624,6 @@ func (m *Model) buildAppCandidates() {
 			previewLines = append(previewLines, "Path: "+app.Path)
 		}
 		preview := strings.Join(previewLines, "\n")
-		if isRunning {
-			subtitle = "Running"
-		}
 		texts := append([]string{}, app.Names...)
 		texts = append(texts, title, "app", "application", "应用")
 		actions := []Action{{
@@ -642,13 +639,13 @@ func (m *Model) buildAppCandidates() {
 		}
 		actions = append(actions, Action{Label: "Reveal in Finder", Run: func(m *Model) tea.Cmd { return m.runAppReveal(app) }})
 		out = append(out, Candidate{
-			Key:      "app:" + app.Path,
-			Title:    title,
-			Subtitle: subtitle,
-			Preview:  preview,
-			Texts:    texts,
-			Weight:   1.0,
-			Actions:  actions,
+			Key:     "app:" + app.Path,
+			Title:   title,
+			Preview: preview,
+			Texts:   texts,
+			Weight:  1.0,
+			Running: isRunning,
+			Actions: actions,
 		})
 	}
 	m.appCandidates = out
