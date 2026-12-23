@@ -64,11 +64,11 @@ const scenes: DemoScene[] = [
   {
     prefix: 'emoji',
     query: 'holding back tears',
-    rows: [{ tag: 'EMOJI', title: '🥹 Face holding back tears' }],
+    rows: [{ tag: 'EMOJI', title: '🥹 Holding back tears' }],
     active: 0,
     preview: {
-      title: '🥹 Face holding back tears',
-      lines: [{ text: '🥹 Face holding back tears' }, { text: 'Chinese: 忍住泪水', tone: 'muted' }],
+      title: '🥹 Holding back tears',
+      lines: [{ text: '🥹 Holding back tears' }, { text: 'Chinese: 忍住泪水', tone: 'muted' }],
     },
     footerLeft: '1 / 1',
     footerRight: '↑↓ move · Enter run · Ctrl+K actions · Esc back',

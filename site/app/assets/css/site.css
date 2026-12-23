@@ -80,7 +80,9 @@ textarea {
   display: flex;
   min-height: 100vh;
   flex-direction: column;
-  background: var(--site-bg);
+  background:
+    radial-gradient(ellipse 46vw 460px at 86% 170px, var(--site-accent-soft), transparent 72%),
+    var(--site-bg);
   color: var(--site-ink);
   font-family: var(--site-font-text);
 }
@@ -219,7 +221,6 @@ textarea {
   gap: clamp(36px, 6vw, 72px);
   align-items: center;
   padding-top: clamp(52px, 8vw, 96px);
-  background: radial-gradient(ellipse 46% 52% at 88% 14%, var(--site-accent-soft), transparent 70%);
 }
 
 .hero-kicker {
