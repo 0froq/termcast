@@ -21,9 +21,6 @@ designed to run offline.
 - **Favorites and action search** — pin any result to the top from the action
   panel. Pinned items outrank other matches, and the action panel has its own
   live filter.
-- **Browser terminal** — `termcast web` opens a loopback-only browser terminal
-  powered by an embedded xterm.js. It uses your login shell configuration
-  (`zsh`, `bash`, `sh` or `fish`) and launches termcast in the current directory.
 - **Calculator & converters** — live math expressions, currency conversion
   (`100usd`, `300jpy`, `3usd to jpy`), unit conversion (`3cm`, `1 m to ft`,
   `100 c to f`) and time/date helpers (`3pm pst`, `3pm pst to cst`,
@@ -115,7 +112,6 @@ termcast [--cwd <path>] [--config <file>] [--inline]
 termcast daemon
 termcast daemon install|uninstall|status
 termcast shell install|uninstall|status
-termcast web [--no-open]
 termcast doctor
 termcast --version
 termcast -h | --help
@@ -132,8 +128,6 @@ termcast -h | --help
 - `termcast daemon uninstall` boots it out and removes the plist.
 - `termcast daemon status` prints the plist path and whether it is installed
   and loaded.
-- `termcast web` starts a local browser terminal for the TUI. `--no-open` prints
-  the URL without opening a browser.
 - `termcast shell install` writes the zsh integration snippet and a managed
   block in `~/.zshrc` so typing `termcast ` opens the inline launcher.
 - `termcast shell uninstall` removes the managed block and snippet.
@@ -164,27 +158,6 @@ The installer writes `~/.config/termcast/shell.zsh` and adds a managed
 `# >>> termcast shell integration >>>` block to `~/.zshrc`. `termcast shell
 uninstall` removes both. The integration binds the space key in zsh's `emacs`
 and `viins` keymaps and currently supports zsh only.
-
-### Browser terminal
-
-`termcast web` listens on `127.0.0.1` with a random port and a random access
-token, then opens the tokenized URL in your default browser. The page, styles,
-xterm.js, fit addon and image addon are embedded in the binary. Only loopback clients can
-connect, the page cannot be reached from other machines, and only one terminal
-session is served per command.
-
-Typing in the browser sends keystrokes to a PTY running your login shell with
-interactive startup files (`$SHELL -l -i -c 'exec termcast --cwd ...'`), so your
-`zsh` config, PATH and environment are loaded before termcast starts. `--cwd`
-and `--config` are forwarded to the child process. When termcast exits or the
-browser connection closes, the session ends and the command returns. Press
-`Ctrl+C` in the host terminal to stop it early.
-
-The browser terminal uses xterm.js with the image addon. termcast is told the
-browser speaks the iTerm2 inline image protocol, so app icons and clipboard
-images render as PNGs instead of half-block cells. xterm.js uses a compact
-1.0 line height so box-drawing borders connect. The rest of the macOS features
-stay available because termcast still runs as a local macOS process.
 
 ### Keys
 

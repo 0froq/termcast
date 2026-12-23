@@ -68,13 +68,3 @@ wezterm cli spawn --new-window --cwd "$PWD" -- termcast --cwd "$PWD"
 ```
 
 iTerm2 can use a Hotkey Window profile running `termcast --cwd "$PWD"`. Verify the action names against your installed terminal version.
-
-## Browser terminal
-
-If you want a local browser tab instead of a terminal quick window:
-
-```sh
-termcast web
-```
-
-It starts a loopback-only server with an embedded xterm.js terminal and runs termcast through your login shell config.

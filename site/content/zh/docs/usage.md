@@ -1,6 +1,6 @@
 ---
 title: 使用
-description: 安装 termcast，了解快捷键、前缀视图和本地浏览器终端。
+description: 安装 termcast，了解快捷键、Shell 集成和前缀视图。
 order: 1
 ---
 
@@ -88,15 +88,6 @@ socket 路径是 `$TMPDIR/termcast.sock`。
 运行 `termcast doctor` 检查配置、SQLite 存储、daemon、LaunchAgent、必需的 macOS 命令和终端环境。健康时退出码为 0。
 
 在动作面板（`Ctrl+K`）中用 **Pin to top** 置顶结果。置顶项显示 `★` 并排在最前；动作面板内输入文字可以过滤动作。
-
-## 浏览器终端
-
-```sh
-termcast web
-termcast web --no-open
-```
-
-`termcast web` 在 `127.0.0.1` 上监听随机端口并生成随机 token，在浏览器打开页面，并通过登录 shell 配置启动 termcast（`$SHELL -l -i -c`）。页面、xterm.js、fit addon 和 image addon 都内置在二进制中。在宿主终端按 `Ctrl+C` 可提前结束。应用图标和剪贴板图片通过 iTerm2 inline image 协议渲染，xterm.js 使用 1.0 行高让边框字符连接。
 
 ## 配置
 

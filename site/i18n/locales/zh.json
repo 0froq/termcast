@@ -44,17 +44,7 @@
       "automate": {
         "title": "脚本与集成",
         "body": "运行带元数据头的脚本命令，并把 oo 目标与 lo 本地开发服务接入工作流。"
-      },
-      "web": {
-        "title": "浏览器终端",
-        "body": "运行 termcast web，在本机浏览器标签页中使用同一套 TUI，并继承登录 shell 的配置。"
       }
-    },
-    "web": {
-      "kicker": "termcast web",
-      "title": "启动器，也可以待在浏览器标签页里。",
-      "lede": "termcast web 在 127.0.0.1 启动带 token 的终端服务，内嵌 xterm.js，并在你的登录 shell 中运行 termcast。所有内容都留在本机。",
-      "note": "只监听 loopback，一次一个会话。会先加载你的 zsh、bash、sh 或 fish 配置。"
     },
     "gallery": {
       "kicker": "终端内部",
@@ -68,7 +58,7 @@
     "docsTitle": "从你需要的命令开始。",
     "docsUsage": {
       "title": "使用",
-      "body": "安装 termcast，了解快捷键、前缀视图和浏览器终端。"
+      "body": "安装 termcast，了解快捷键、shell 集成和前缀视图。"
     },
     "docsRecipes": {
       "title": "配方",

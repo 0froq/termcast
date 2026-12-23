@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -22,7 +21,6 @@ import (
 	"github.com/0froq/termcast/internal/shell"
 	"github.com/0froq/termcast/internal/store"
 	"github.com/0froq/termcast/internal/tui"
-	"github.com/0froq/termcast/internal/webterm"
 )
 
 var Version = "0.1.0"
@@ -37,7 +35,6 @@ const (
 	cmdDaemonInstall
 	cmdDaemonUninstall
 	cmdDaemonStatus
-	cmdWeb
 	cmdDoctor
 	cmdShell
 	cmdShellInstall
@@ -49,7 +46,6 @@ type parsed struct {
 	kind       commandKind
 	cwd        string
 	configPath string
-	noOpen     bool
 	inline     bool
 }
 
@@ -59,7 +55,6 @@ type Options struct {
 	Stderr  io.Writer
 	Now     func() time.Time
 	Launchd *launchd.Manager
-	Web     webterm.Options
 	Doctor  doctor.Options
 	Shell   *shell.Manager
 }
@@ -71,7 +66,6 @@ Usage:
   termcast [--cwd <path>] [--config <file>] [--inline]
   termcast daemon [install|uninstall|status]
   termcast shell [install|uninstall|status]
-  termcast web [--no-open]
   termcast doctor
   termcast --version
   termcast -h | --help
@@ -85,14 +79,12 @@ Commands:
   termcast shell install        Add the zsh integration for space-triggered inline termcast
   termcast shell uninstall      Remove the zsh integration from ~/.zshrc
   termcast shell status         Show whether the zsh integration is installed
-  termcast web                  Run the TUI in a local browser terminal
   termcast doctor               Check config, store, daemon, launchd and terminal setup
 
 Flags:
   --cwd <path>        Working directory passed from the quick-terminal recipe
   --config <file>     Use another config.toml
   --inline            Draw the TUI inline below the cursor instead of full screen
-  --no-open           Do not open the browser for termcast web
   --version           Print the version
   -h, --help          Show this help
 `
@@ -111,8 +103,6 @@ func parseArgs(args []string) (parsed, error) {
 		case a == "--version":
 			p.kind = cmdVersion
 			return p, nil
-		case a == "--no-open":
-			p.noOpen = true
 		case a == "--inline":
 			p.inline = true
 		case a == "--cwd":
@@ -150,8 +140,6 @@ func parseArgs(args []string) (parsed, error) {
 			case !daemonMode && p.kind == cmdTUI && a == "daemon":
 				daemonMode = true
 				p.kind = cmdDaemon
-			case !daemonMode && p.kind == cmdTUI && a == "web":
-				p.kind = cmdWeb
 			case !daemonMode && p.kind == cmdTUI && a == "doctor":
 				p.kind = cmdDoctor
 			case !daemonMode && !shellMode && p.kind == cmdTUI && a == "shell":
@@ -177,9 +165,6 @@ func parseArgs(args []string) (parsed, error) {
 				return p, fmt.Errorf("unexpected argument %q", a)
 			}
 		}
-	}
-	if p.noOpen && p.kind != cmdWeb {
-		return p, errors.New("--no-open requires web")
 	}
 	if p.inline && p.kind != cmdTUI {
 		return p, errors.New("--inline requires the TUI")
@@ -218,8 +203,6 @@ func Run(args []string, opts Options) int {
 		return runDaemon(p, stdout, stderr, opts)
 	case cmdDaemonInstall, cmdDaemonUninstall, cmdDaemonStatus:
 		return runDaemonManage(p, stdout, stderr, opts)
-	case cmdWeb:
-		return runWeb(p, stdout, stderr, opts)
 	case cmdDoctor:
 		return runDoctor(p, stdout, stderr, opts)
 	case cmdShellInstall, cmdShellUninstall, cmdShellStatus:
@@ -241,47 +224,6 @@ func runDoctor(p parsed, stdout, _ io.Writer, opts Options) int {
 	checks := doctor.Run(ctx, dopts)
 	fmt.Fprint(stdout, doctor.Format(checks))
 	if doctor.HasFailures(checks) {
-		return 1
-	}
-	return 0
-}
-
-func runWeb(p parsed, stdout, stderr io.Writer, opts Options) int {
-	wo := opts.Web
-	if wo.Executable == "" {
-		exe, err := os.Executable()
-		if err != nil {
-			fmt.Fprintf(stderr, "termcast: web: %v\n", err)
-			return 1
-		}
-		wo.Executable = exe
-	}
-	if p.cwd != "" {
-		wo.Cwd = p.cwd
-	}
-	if p.configPath != "" {
-		if abs, err := filepath.Abs(p.configPath); err == nil {
-			wo.ConfigPath = abs
-		} else {
-			wo.ConfigPath = p.configPath
-		}
-	}
-	wo.NoOpen = wo.NoOpen || p.noOpen
-	if wo.OnURL == nil {
-		wo.OnURL = func(u string) {
-			fmt.Fprintf(stdout, "termcast web: %s\n", u)
-			fmt.Fprintln(stdout, "Press Ctrl+C to stop.")
-		}
-	}
-	if wo.OnOpenError == nil {
-		wo.OnOpenError = func(err error) {
-			fmt.Fprintf(stderr, "termcast: could not open browser: %v\n", err)
-		}
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := webterm.Run(ctx, wo); err != nil {
-		fmt.Fprintf(stderr, "termcast: web: %v\n", err)
 		return 1
 	}
 	return 0

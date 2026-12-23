@@ -45,12 +45,6 @@ emojibase; see the Unicode CLDR project for the CLDR data license and terms.
 - Lip Gloss v2.1.1 (`charm.land/lipgloss/v2`) — MIT License, Copyright (c) 2021-2026 Charmbracelet, Inc
 - Bubbles v2.2.2 (`charm.land/bubbles/v2`) — MIT License, Copyright (c) 2020-2026 Charmbracelet, Inc
 
-## Browser terminal
-
-- xterm.js v6.0.0, `@xterm/addon-fit` v0.11.0 and `@xterm/addon-image` v0.9.0 — MIT License, Copyright (c) 2017-2019 The xterm.js authors. Embedded assets and license texts live in `internal/webterm/assets/`.
-- `github.com/creack/pty` v1.1.24 — MIT License, Copyright (c) 2011 Keith Rarick
-- `github.com/gorilla/websocket` v1.5.3 — BSD 2-Clause License, Copyright (c) 2013 The Gorilla WebSocket Authors
-
 ## Other Go dependencies
 
 - `github.com/BurntSushi/toml` v1.6.0 — MIT License

@@ -8,7 +8,6 @@ import { useSiteLink } from '../composables/useSiteLink'
 const { t } = useI18n()
 const link = useSiteLink()
 const installCommand = 'go install github.com/0froq/termcast/cmd/termcast@latest'
-const webCommand = 'termcast web'
 
 useHead(() => ({ title: t('site.title') }))
 </script>
@@ -99,47 +98,7 @@ useHead(() => ({ title: t('site.title') }))
           <h3>{{ t('home.features.automate.title') }}</h3>
           <p>{{ t('home.features.automate.body') }}</p>
         </Card>
-        <Card class="feature-card">
-          <Badge>WEB</Badge>
-          <h3>{{ t('home.features.web.title') }}</h3>
-          <p>{{ t('home.features.web.body') }}</p>
-        </Card>
       </div>
-    </section>
-
-    <section class="section web-band">
-      <div class="web-copy">
-        <p class="eyebrow">
-          {{ t('home.web.kicker') }}
-        </p>
-        <h2 class="section-title">
-          {{ t('home.web.title') }}
-        </h2>
-        <p class="section-lede">
-          {{ t('home.web.lede') }}
-        </p>
-        <p class="web-note">
-          {{ t('home.web.note') }}
-        </p>
-      </div>
-      <CodeBlock
-        label="shell · 127.0.0.1"
-        class="web-code"
-      >
-        <template #action>
-          <CopyButton
-            :text="webCommand"
-            :label="t('home.copy')"
-            :copied-label="t('home.copied')"
-            :error-label="t('home.copyFailed')"
-          />
-        </template>
-        <pre
-          class="ui-code-block-pre web-code-pre"
-        ><code><span class="prompt">$</span> {{ webCommand }}
-<span class="prompt">›</span> termcast web: http://127.0.0.1:63249/?token=…
-<span class="comment">Press Ctrl+C to stop.</span></code></pre>
-      </CodeBlock>
     </section>
 
     <section class="section">

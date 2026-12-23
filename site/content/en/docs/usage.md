@@ -1,6 +1,6 @@
 ---
 title: Usage
-description: Install termcast, learn the keys, prefix views and the local browser terminal.
+description: Install termcast, learn the keys, shell integration and prefix views.
 order: 1
 ---
 
@@ -90,15 +90,6 @@ macOS commands and the terminal environment. A healthy setup exits 0.
 
 Use the action panel (`Ctrl+K`) to pin a result with **Pin to top**. Pinned items
 show `★` and rank first; type in the action panel to filter its actions.
-
-## Browser terminal
-
-```sh
-termcast web
-termcast web --no-open
-```
-
-`termcast web` listens on `127.0.0.1` with a random port and token, opens the page in your browser, and runs termcast inside your login shell configuration (`$SHELL -l -i -c`). The page, xterm.js, fit addon and image addon are embedded in the binary. Press `Ctrl+C` in the host terminal to stop it early. App icons and clipboard images render through the iTerm2 inline image protocol, and xterm.js uses a 1.0 line height so box-drawing borders connect.
 
 ## Configuration
 

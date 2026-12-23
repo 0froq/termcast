@@ -44,17 +44,7 @@
       "automate": {
         "title": "Scripts and integrations",
         "body": "Run script commands with metadata headers and connect oo targets and lo dev servers to your workflow."
-      },
-      "web": {
-        "title": "Browser terminal",
-        "body": "Run termcast web to use the same TUI in a local browser tab, backed by your login shell configuration."
       }
-    },
-    "web": {
-      "kicker": "termcast web",
-      "title": "The launcher, also in a browser tab.",
-      "lede": "termcast web starts a tokenized terminal on 127.0.0.1, embeds xterm.js, and launches termcast inside your login shell. Nothing leaves your machine.",
-      "note": "Loopback only. One session. Your zsh, bash, sh or fish config loads first."
     },
     "gallery": {
       "kicker": "Inside the terminal",
@@ -68,7 +58,7 @@
     "docsTitle": "Start with the commands you need.",
     "docsUsage": {
       "title": "Usage",
-      "body": "Install termcast, learn the keys, prefixes and browser terminal."
+      "body": "Install termcast, learn the keys, shell integration and prefix views."
     },
     "docsRecipes": {
       "title": "Recipes",

@@ -7,8 +7,6 @@ require (
 	charm.land/bubbletea/v2 v2.4.1
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/BurntSushi/toml v1.6.0
-	github.com/creack/pty v1.1.24
-	github.com/gorilla/websocket v1.5.3
 	github.com/junegunn/fzf v0.76.0
 	howett.net/plist v1.0.1
 	modernc.org/sqlite v1.44.3

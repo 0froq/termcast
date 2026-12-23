@@ -68,13 +68,3 @@ wezterm cli spawn --new-window --cwd "$PWD" -- termcast --cwd "$PWD"
 ```
 
 iTerm2 可以使用 Hotkey Window profile 运行 `termcast --cwd "$PWD"`。具体动作名请按安装的终端版本确认。
-
-## 浏览器终端
-
-如果更想要本机浏览器标签页：
-
-```sh
-termcast web
-```
-
-它启动只监听 loopback 的本地服务，内嵌 xterm.js，并通过登录 shell 配置运行 termcast。
