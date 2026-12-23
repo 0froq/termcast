@@ -82,7 +82,22 @@ Type a prefix followed by a space to switch sources:
 | `script ` | Script commands   |
 | `lo `     | Local dev servers |
 
-Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view.
+Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
+
+## Plugins (SDK v1)
+
+Plugin manifests are top-level TOML files in `[plugins] dirs` (default `~/.config/termcast/plugins`). A manifest declares `name`, `command`, optional `args`, and a `mode` of `root`, `prefix` or `both` with an optional `prefix`. Each enabled plugin runs as one persistent JSON Lines stdio process.
+
+```toml
+name = "Demo"
+command = "python3"
+args = ["~/.config/termcast/plugins/demo.py"]
+mode = "both"
+prefix = "demo"
+timeout_ms = 3000
+```
+
+termcast sends `query`, `preview` and `invoke` requests. Items include a title, subtitle, searchable text, text preview, local image path (`png`, `jpg`, `jpeg` or `gif`) and actions. Actions can declare ordered parameters: termcast prompts for them in order and sends the values keyed by name. Plugin candidates use the normal ranking, action panel and inline image preview. Requests time out, stale queries are canceled, and plugin errors stay in the status bar instead of affecting the rest of the TUI. The full protocol reference is in `docs/plugin-sdk.md`; a runnable example lives in `examples/plugins/`.
 
 ## Ranking
 
@@ -120,7 +135,7 @@ show `★` and rank first; type in the action panel to filter its actions.
 
 ## Configuration
 
-The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`. Script commands are scanned from `[scripts] dirs` and read metadata from leading `# @termcast.*` comment headers.
+The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`. Script commands are scanned from `[scripts] dirs` and read metadata from leading `# @termcast.*` comment headers. Plugin manifests live in `[plugins] dirs` (default `~/.config/termcast/plugins`) and follow the Plugin SDK v1 protocol in `docs/plugin-sdk.md`.
 
 Search aliases use `[aliases]` with `bundle:<bundle id>` or exact candidate keys, and `[ranking]` controls `context`, `context_boost`, and `alias_boost` (defaults: `true`, `10`, `10`).
 

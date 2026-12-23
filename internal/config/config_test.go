@@ -45,6 +45,9 @@ func TestLoadMissingUsesDefaults(t *testing.T) {
 	if !reflect.DeepEqual(cfg.Scripts.Dirs, []string{"~/.config/termcast/scripts"}) {
 		t.Errorf("scripts.dirs = %v", cfg.Scripts.Dirs)
 	}
+	if !reflect.DeepEqual(cfg.Plugins.Dirs, []string{"~/.config/termcast/plugins"}) {
+		t.Errorf("plugins.dirs = %v", cfg.Plugins.Dirs)
+	}
 	if cfg.Integrations.OO != "oo" || cfg.Integrations.LO != "lo" {
 		t.Errorf("integrations = %+v", cfg.Integrations)
 	}
@@ -85,6 +88,8 @@ sources = ["scan"]
 scan_dirs = ["~/code", "/tmp"]
 [scripts]
 dirs = ["~/bin"]
+[plugins]
+dirs = ["~/my-plugins"]
 [integrations]
 oo = "/x/oo"
 lo = "/x/lo"
@@ -123,6 +128,9 @@ alias_boost = 0
 	}
 	if !reflect.DeepEqual(cfg.Scripts.Dirs, []string{"~/bin"}) {
 		t.Errorf("scripts = %+v", cfg.Scripts)
+	}
+	if !reflect.DeepEqual(cfg.Plugins.Dirs, []string{"~/my-plugins"}) {
+		t.Errorf("plugins = %+v", cfg.Plugins)
 	}
 	if cfg.Integrations.OO != "/x/oo" || cfg.Integrations.LO != "/x/lo" {
 		t.Errorf("integrations = %+v", cfg.Integrations)
