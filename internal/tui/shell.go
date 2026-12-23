@@ -81,7 +81,7 @@ func shellArgs(shell string) []string {
 
 func (m *Model) shellSize() (width, height int) {
 	w, h := m.viewSize()
-	return maxInt(10, w-2), maxInt(1, h-2)
+	return maxInt(10, w-4), maxInt(1, h-2)
 }
 
 func (m *Model) startShellSession() (*shellSession, error) {
@@ -313,7 +313,7 @@ func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 func (m *Model) shellView(width, height int) string {
 	s := m.shellSession
-	innerW := maxInt(1, width-2)
+	innerW := maxInt(1, width-4)
 	innerH := maxInt(1, height-2)
 	content := s.emu.Render()
 	if m.shellScroll > 0 && !s.emu.IsAltScreen() {
@@ -321,7 +321,7 @@ func (m *Model) shellView(width, height int) string {
 	} else if m.shellScroll == 0 && !s.emu.CursorHidden() {
 		pos := s.emu.CursorPosition()
 		if pos.X >= 0 && pos.X < innerW && pos.Y >= 0 && pos.Y < innerH {
-			m.cursorX, m.cursorY = pos.X+1, pos.Y+1
+			m.cursorX, m.cursorY = pos.X+2, pos.Y+1
 			m.cursorOK = true
 		}
 	}
@@ -334,7 +334,7 @@ func (m *Model) shellView(width, height int) string {
 	var out strings.Builder
 	out.WriteString(m.shellTopBorder(width))
 	for _, line := range lines {
-		out.WriteString("\n" + border + line + border)
+		out.WriteString("\n" + border + " " + line + " " + border)
 	}
 	out.WriteString("\n" + m.shellBottomBorder(width))
 	return out.String()

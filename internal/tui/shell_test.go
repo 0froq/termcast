@@ -67,8 +67,8 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 		t.Fatal("expected a shell output read command")
 	}
 	session := m.shellSession
-	if session.cols != 78 || session.rows != 22 {
-		t.Fatalf("session size = %dx%d, want 78x22 (terminal minus frame and status bar)", session.cols, session.rows)
+	if session.cols != 76 || session.rows != 22 {
+		t.Fatalf("session size = %dx%d, want 76x22 (terminal minus frame, padding and status bar)", session.cols, session.rows)
 	}
 	if !session.atShellPrompt() {
 		t.Fatal("new interactive shell should own the foreground process group")
