@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { SidebarGroup } from '@froq/ui'
+import { Sidebar } from '@froq/ui'
 import { createError, queryCollection, useAsyncData, useHead, useRoute } from '#imports'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useContentPath } from '../../composables/useContentPath'
 import { useSiteLink } from '../../composables/useSiteLink'
@@ -29,28 +31,45 @@ useHead(() => ({
 }))
 
 const navItems = computed(() => [
-  { to: link('/docs/usage'), label: t('docs.usage') },
-  { to: link('/docs/recipes'), label: t('docs.recipes') },
-  { to: link('/docs/changelog'), label: t('docs.changelog') },
+  { value: 'usage', to: link('/docs/usage'), label: t('docs.usage') },
+  { value: 'recipes', to: link('/docs/recipes'), label: t('docs.recipes') },
+  { value: 'changelog', to: link('/docs/changelog'), label: t('docs.changelog') },
 ])
+
+const sidebarGroups = computed<SidebarGroup[]>(() => [
+  {
+    label: t('docs.label'),
+    items: navItems.value.map(item => ({
+      value: item.value,
+      label: item.label,
+      href: item.to,
+    })),
+  },
+])
+
+const activeDoc = ref(slug.value)
+watch(slug, value => {
+  activeDoc.value = value
+})
 </script>
 
 <template>
   <div class="docs-layout">
     <aside class="docs-sidebar">
-      <p class="sidebar-label">
-        {{ t('docs.label') }}
-      </p>
-      <nav class="sidebar-nav">
-        <NuxtLink
-          v-for="item in navItems"
-          :key="item.to"
-          :to="item.to"
-          :class="{ 'is-active': route.path === item.to }"
-        >
-          {{ item.label }}
-        </NuxtLink>
-      </nav>
+      <Sidebar
+        v-model="activeDoc"
+        :groups="sidebarGroups"
+      >
+        <template #link="{ item, props }">
+          <NuxtLink
+            :to="item.href ?? '/'"
+            :class="props.class"
+            :aria-current="props['aria-current']"
+            @click="props.onClick"
+            >{{ item.label }}</NuxtLink
+          >
+        </template>
+      </Sidebar>
       <NuxtLink
         class="sidebar-back"
         :to="link('/')"

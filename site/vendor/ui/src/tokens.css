@@ -6,6 +6,7 @@
   --ui-muted: light-dark(#85837c, #918f88);
   --ui-faint: light-dark(#cfccc3, #32312d);
   --ui-line: light-dark(rgb(26 25 23 / 12%), rgb(242 240 234 / 10%));
+  --ui-wash: color-mix(in srgb, var(--ui-fg) 6%, transparent);
   --ui-accent: light-dark(#e8431f, #ff6242);
   --ui-font-display:
     'Instrument Serif', 'Iowan Old Style', georgia, 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
@@ -15,7 +16,10 @@
   --ui-font-meta: 'Geist Mono Variable', 'Geist Mono', ui-monospace, sfmono-regular, menlo, monospace;
   --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ui-dur: 0.35s;
-  --ui-radius: 2px;
+  --ui-radius-sm: 1px;
+  --ui-radius-md: 2px;
+  --ui-radius-lg: 10px;
+  --ui-radius: var(--ui-radius-md);
 }
 
 .ui[data-theme='light'],

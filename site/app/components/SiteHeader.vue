@@ -1,11 +1,47 @@
 <script setup lang="ts">
-import { useSwitchLocalePath } from '#imports'
+import type { ChoiceOption, NavigationItem } from '@froq/ui'
+import { Navigation, ScrollSelect } from '@froq/ui'
+import { useRoute, useRouter, useSwitchLocalePath } from '#imports'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSiteLink } from '../composables/useSiteLink'
 
 const { t, locale } = useI18n()
 const link = useSiteLink()
+const route = useRoute()
+const router = useRouter()
 const switchLocalePath = useSwitchLocalePath()
+
+const navItems = computed<NavigationItem[]>(() => [
+  { value: 'docs', label: t('nav.docs'), href: link('/docs/usage') },
+  { value: 'recipes', label: t('nav.recipes'), href: link('/docs/recipes') },
+  { value: 'changelog', label: t('nav.changelog'), href: link('/docs/changelog') },
+  { value: 'github', label: t('nav.github'), href: 'https://github.com/0froq/termcast' },
+])
+
+const activeNav = computed({
+  get: () => navItems.value.find(item => item.href === route.path)?.value ?? '',
+  set: () => {},
+})
+
+const localeOptions: ChoiceOption[] = [
+  { value: 'en', label: 'EN' },
+  { value: 'zh', label: '中文' },
+]
+
+const pendingLocale = ref(false)
+const language = computed({
+  get: () => locale.value,
+  set: async value => {
+    if (value === locale.value) return
+    pendingLocale.value = true
+    try {
+      await router.push(switchLocalePath(value))
+    } finally {
+      pendingLocale.value = false
+    }
+  },
+})
 </script>
 
 <template>
@@ -20,50 +56,45 @@ const switchLocalePath = useSwitchLocalePath()
         <span>termcast</span>
       </NuxtLink>
 
-      <nav
+      <Navigation
+        v-model="activeNav"
         class="site-nav"
+        :items="navItems"
         :aria-label="t('nav.menu')"
       >
-        <NuxtLink :to="link('/docs/usage')">{{ t('nav.docs') }}</NuxtLink>
-        <NuxtLink :to="link('/docs/recipes')">{{ t('nav.recipes') }}</NuxtLink>
-        <NuxtLink :to="link('/docs/changelog')">{{ t('nav.changelog') }}</NuxtLink>
-        <a
-          href="https://github.com/0froq/termcast"
-          target="_blank"
-          rel="noreferrer"
-          >{{ t('nav.github') }}</a
-        >
-      </nav>
+        <template #link="{ item, props }">
+          <a
+            v-if="item.href?.startsWith('http')"
+            :class="props.class"
+            :href="item.href"
+            :aria-current="props['aria-current']"
+            target="_blank"
+            rel="noreferrer"
+            @click="props.onClick"
+            >{{ item.label }}</a
+          >
+          <NuxtLink
+            v-else
+            :to="item.href ?? '/'"
+            :class="props.class"
+            :aria-current="props['aria-current']"
+            @click="props.onClick"
+            >{{ item.label }}</NuxtLink
+          >
+        </template>
+      </Navigation>
 
       <div
         class="lang-switch"
         :aria-label="t('nav.language')"
       >
-        <NuxtLink
-          v-if="locale !== 'en'"
-          :to="switchLocalePath('en')"
-          lang="en"
-          >EN</NuxtLink
-        >
-        <span
-          v-else
-          class="is-active"
-          aria-current="true"
-          >EN</span
-        >
-        <span class="lang-sep">/</span>
-        <NuxtLink
-          v-if="locale !== 'zh'"
-          :to="switchLocalePath('zh')"
-          lang="zh-CN"
-          >中文</NuxtLink
-        >
-        <span
-          v-else
-          class="is-active"
-          aria-current="true"
-          >中文</span
-        >
+        <ScrollSelect
+          v-model="language"
+          :label="t('nav.language')"
+          :options="localeOptions"
+          :pending="pendingLocale"
+          hide-label
+        />
       </div>
     </div>
   </header>
