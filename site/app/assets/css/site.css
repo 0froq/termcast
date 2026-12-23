@@ -129,7 +129,11 @@ textarea {
 }
 
 .brand-cursor {
-  color: var(--site-accent);
+  display: inline-block;
+  width: 0.38em;
+  height: 1.05em;
+  border-radius: 1px;
+  background: var(--site-accent);
 }
 
 .site-nav {
@@ -312,18 +316,14 @@ textarea {
 
 .terminal-frame {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ui-fg) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--terminal-line) 82%, var(--ui-fg) 18%);
   border-radius: var(--site-radius-lg);
-  background: var(--terminal-outer);
+  background: var(--terminal-bg);
   box-shadow: 0 24px 64px var(--site-shadow);
 }
 
 .terminal-frame img {
   width: 100%;
-}
-
-.terminal-frame-small {
-  border-radius: var(--site-radius-md);
 }
 
 .term-demo {
@@ -400,7 +400,7 @@ textarea {
 
 .term-demo-row {
   display: grid;
-  grid-template-columns: 1.6ch minmax(0, 1fr) 4.2ch;
+  grid-template-columns: 1.2ch minmax(0, 1fr) 5.2ch;
   column-gap: 0.8ch;
   align-items: baseline;
   padding: 0.12em 0.3em;
@@ -413,7 +413,16 @@ textarea {
 }
 
 .term-demo-mark {
-  color: var(--terminal-accent);
+  align-self: center;
+  width: 0.34em;
+  height: 0.86em;
+  margin-left: 0.12em;
+  border-radius: 1px;
+  background: transparent;
+}
+
+.term-demo-mark.is-on {
+  background: var(--terminal-accent);
 }
 
 .term-demo-tag,
@@ -622,8 +631,8 @@ textarea {
 
 .gallery {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: 1fr;
+  gap: 26px;
   align-items: start;
 }
 
@@ -891,10 +900,6 @@ textarea {
   .docs-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .gallery {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 760px) {
@@ -909,7 +914,7 @@ textarea {
   }
 
   .term-demo-row {
-    grid-template-columns: 1.6ch minmax(0, 1fr) 4.2ch;
+    grid-template-columns: 1.2ch minmax(0, 1fr) 5.2ch;
   }
 
   .term-demo-preview {

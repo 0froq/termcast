@@ -22,7 +22,13 @@ const activeFooter = computed({
 <template>
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <p class="footer-brand"><span class="brand-cursor">▌</span> termcast</p>
+      <p class="footer-brand">
+        <span
+          class="brand-cursor"
+          aria-hidden="true"
+        />
+        termcast
+      </p>
       <p class="footer-note">{{ t('footer.note') }} {{ t('footer.built') }}</p>
       <Navigation
         v-model="activeFooter"

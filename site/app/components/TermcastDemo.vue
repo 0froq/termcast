@@ -85,11 +85,11 @@ const scenes: DemoScene[] = [
     ],
     active: 2,
     preview: {
-      title: 'Image 1280×720 · PNG · 209.0 KB',
+      title: 'Image 1280×720 · PNG',
       image: '/screens/clipboard-demo.png',
       lines: [
         { text: 'Dimensions: 1280×720' },
-        { text: 'Format: PNG', tone: 'muted' },
+        { text: 'PNG · 209.0 KB', tone: 'muted' },
         { text: 'Source: Preview', tone: 'muted' },
       ],
     },
@@ -194,7 +194,10 @@ onBeforeUnmount(clearTimer)
             class="term-demo-row"
             :class="{ 'is-active': index === scene.active }"
           >
-            <span class="term-demo-mark">{{ index === scene.active ? '▌' : '' }}</span>
+            <span
+              class="term-demo-mark"
+              :class="{ 'is-on': index === scene.active }"
+            />
             <span class="term-demo-title-text">{{ row.title }}</span>
             <span class="term-demo-tag">{{ row.tag }}</span>
           </div>

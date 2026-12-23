@@ -52,7 +52,10 @@ const language = computed({
         :to="link('/')"
         :aria-label="t('site.title')"
       >
-        <span class="brand-cursor">▌</span>
+        <span
+          class="brand-cursor"
+          aria-hidden="true"
+        />
         <span>termcast</span>
       </NuxtLink>
 
