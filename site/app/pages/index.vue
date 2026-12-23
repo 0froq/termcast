@@ -98,6 +98,11 @@ useHead(() => ({ title: t('site.title') }))
           <h3>{{ t('home.features.automate.title') }}</h3>
           <p>{{ t('home.features.automate.body') }}</p>
         </Card>
+        <Card class="feature-card is-more">
+          <Badge>SOON</Badge>
+          <h3>{{ t('home.features.more.title') }}</h3>
+          <p>{{ t('home.features.more.body') }}</p>
+        </Card>
       </div>
     </section>
 

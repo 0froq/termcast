@@ -44,6 +44,10 @@
       "automate": {
         "title": "Scripts and integrations",
         "body": "Run script commands with metadata headers and connect oo targets and lo dev servers to your workflow."
+      },
+      "more": {
+        "title": "More to come",
+        "body": "New sources and integrations are on the way."
       }
     },
     "gallery": {
