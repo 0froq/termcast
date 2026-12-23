@@ -548,8 +548,9 @@ func (m *Model) prefixCandidates() []Candidate {
 			Title:    prefix,
 			Subtitle: desc,
 			Preview:  preview,
-			Texts:    []string{prefix, desc, zh, "view", "prefix", "source"},
-			Weight:   1.05,
+			Texts:    []string{prefix},
+			Keywords: []string{desc, zh},
+			Weight:   0.9,
 			Actions: []Action{{
 				Label: "Open View",
 				Run:   func(m *Model) tea.Cmd { return m.switchMode(mode, "") },

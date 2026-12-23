@@ -200,6 +200,13 @@ func TestRootListsPrefixViews(t *testing.T) {
 	if !foundApp {
 		t.Fatal("prefix:app missing from prefix candidates")
 	}
+	m.query = "c"
+	m.recomputeRanked()
+	for _, c := range m.results {
+		if c.Key == "prefix:app" || c.Key == "prefix:sys" {
+			t.Fatalf("query c matched unrelated prefix %q via description", c.Key)
+		}
+	}
 }
 
 func TestFilterActions(t *testing.T) {
