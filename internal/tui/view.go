@@ -1023,6 +1023,9 @@ func (m *Model) keyHints() string {
 		if m.shellScroll > 0 {
 			return "PgDn down  ·  Ctrl+] termcast"
 		}
+		if m.shellSession != nil && m.shellSession.atShellPrompt() {
+			return "PgUp scroll  ·  Esc / Ctrl+] termcast  ·  exit closes"
+		}
 		return "PgUp scroll  ·  Ctrl+] termcast  ·  exit closes"
 	}
 	switch {
@@ -1063,6 +1066,10 @@ func prettyKey(binding string) string {
 
 func (m *Model) statusBar() string {
 	w, _ := m.viewSize()
+	return m.statusLine(w)
+}
+
+func (m *Model) statusLine(w int) string {
 	hints := m.keyHints()
 	left := m.statusLeft()
 	if (m.statusErr != "" || m.statusInfo != "") && lipgloss.Width(left)+2+lipgloss.Width(hints) > w {

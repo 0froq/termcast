@@ -10,7 +10,7 @@ order: 3
 - 在 `examples/scripts/` 加入可直接使用的 Script Command 示例。
 - 新增 `termcast doctor` 和带校验和的 `make dist` 发布包。
 - 动作面板新增收藏/置顶、置顶排序和实时动作过滤。
-- 新增 `$` 常驻嵌入 Shell 模式，通过 PTY 使用本机 `$SHELL` 的登录与交互配置，按 `Ctrl+]` 回到 termcast 而不关闭会话。
+- 新增带 termcast 外框的 `$` 常驻嵌入 Shell 模式，通过 PTY 使用本机 `$SHELL` 的登录与交互配置；Shell 提示符空闲时按 `Esc` 回到 termcast，前台命令运行时 `Esc` 发给该命令，`Ctrl+]` 始终可回到 termcast 而不关闭会话。
 - 通过 Bubble Tea v2 图片管线加入应用图标预览并恢复剪贴板图片预览。
 - 应用预览精简为 Bundle ID 和路径。
 - 应用搜索隐藏隐藏安装目录和嵌套的 helper app bundle。

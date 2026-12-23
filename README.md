@@ -47,12 +47,14 @@ designed to run offline.
   metadata, supporting `silent`, `inline` and `fullOutput` modes and declared
   arguments.
 - **Shell mode** — type `$` to open a persistent shell session embedded in
-  the TUI. It runs your normal `$SHELL` as a login and interactive shell in a
-  PTY, so startup files, aliases, functions, prompt, cwd, exported variables,
-  history and interactive programs all behave like the outer terminal.
-  `Ctrl+]` returns to the launcher without stopping the shell; type `$` again
-  to resume the same session. `PgUp`/`PgDn` scroll history; `exit` closes the
-  shell and returns to the launcher.
+  the TUI, framed and labelled as termcast. It runs your normal `$SHELL` as a
+  login and interactive shell in a PTY, so startup files, aliases, functions,
+  prompt, cwd, exported variables, history and interactive programs all behave
+  like the outer terminal. `Esc` at the idle shell prompt (or `Ctrl+]`
+  anywhere) returns to the launcher without stopping the shell; when a
+  foreground program is running, `Esc` is sent to that program instead. Type
+  `$` again to resume the same session. `PgUp`/`PgDn` scroll history; `exit`
+  closes the shell and returns to the launcher.
 - **Plugins (SDK v1)** — manifests in `~/.config/termcast/plugins/*.toml`
   launch persistent JSON Lines stdio plugins that contribute root search
   results or a prefix view. Items carry searchable text, text previews, local
@@ -657,8 +659,10 @@ For terminals that cannot open a temporary tab, the fallback is to run
 - Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `, …),
   except the `$` shell prefix, which activates as soon as it is typed.
 - Shell mode keeps one persistent PTY session alive in the background while
-  you use other termcast views. `Ctrl+]` detaches without closing it; `exit`
-  closes it. Closing termcast closes the shell as well.
+  you use other termcast views. `Esc` at an idle shell prompt or `Ctrl+]`
+  anywhere detaches without closing it; `Esc` while a foreground job is active
+  is forwarded to that job. `exit` closes the shell. Closing termcast closes
+  the shell as well.
 - System lock uses System Events and needs Accessibility permission. Bluetooth
   toggling requires `blueutil` (`brew install blueutil`); if missing, the error
   explains the install. Wi-Fi uses `networksetup`.

@@ -62,8 +62,11 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 		t.Fatal("expected a shell output read command")
 	}
 	session := m.shellSession
-	if session.cols != 80 || session.rows != 23 {
-		t.Fatalf("session size = %dx%d, want 80x23 (terminal minus status bar)", session.cols, session.rows)
+	if session.cols != 78 || session.rows != 22 {
+		t.Fatalf("session size = %dx%d, want 78x22 (terminal minus frame and status bar)", session.cols, session.rows)
+	}
+	if !session.atShellPrompt() {
+		t.Fatal("new interactive shell should own the foreground process group")
 	}
 
 	// Ctrl+] returns to termcast while keeping the shell session alive.
@@ -80,6 +83,15 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 	m.onInputChanged()
 	if m.mode != ModeShell || m.shellSession != session {
 		t.Fatalf("re-entering shell = mode %v session %p, want ModeShell and same session", m.mode, m.shellSession)
+	}
+
+	// Esc at the shell prompt leaves shell mode without closing the session.
+	_, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.mode != ModeRoot {
+		t.Fatalf("mode after Esc = %v, want ModeRoot", m.mode)
+	}
+	if m.shellSession != session {
+		t.Fatal("Esc at the shell prompt should keep the session alive")
 	}
 }
 

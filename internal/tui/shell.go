@@ -6,12 +6,15 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/cvt"
+	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/creack/pty"
+	"golang.org/x/sys/unix"
 )
 
 const shellScrollbackLines = 10000
@@ -58,7 +61,7 @@ func shellArgs(shell string) []string {
 
 func (m *Model) shellSize() (width, height int) {
 	w, h := m.viewSize()
-	return maxInt(10, w), maxInt(1, h-1)
+	return maxInt(10, w-2), maxInt(1, h-2)
 }
 
 func (m *Model) startShellSession() (*shellSession, error) {
@@ -104,6 +107,19 @@ func (s *shellSession) Close() {
 	if s.emu != nil {
 		_ = s.emu.Close()
 	}
+}
+
+// atShellPrompt reports whether the shell itself, rather than a foreground
+// job such as less, vim or another interactive command, owns the terminal.
+func (s *shellSession) atShellPrompt() bool {
+	if s == nil || s.ptmx == nil || s.cmd == nil || s.cmd.Process == nil {
+		return true
+	}
+	pgid, err := unix.IoctlGetInt(int(s.ptmx.Fd()), unix.TIOCGPGRP)
+	if err != nil {
+		return true
+	}
+	return pgid == s.cmd.Process.Pid
 }
 
 func readShellOutput(s *shellSession) tea.Cmd {
@@ -241,6 +257,11 @@ func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.leaveShellMode()
 		return m, nil
 	}
+	if key == "esc" && s.atShellPrompt() {
+		m.leaveShellMode()
+		m.setStatusInfo("Shell kept running  ·  type $ to return")
+		return m, nil
+	}
 	if !s.emu.IsAltScreen() {
 		switch key {
 		case "pgup":
@@ -267,18 +288,49 @@ func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 func (m *Model) shellView(width, height int) string {
 	s := m.shellSession
-	rows := maxInt(1, height-1)
+	innerW := maxInt(1, width-2)
+	innerH := maxInt(1, height-2)
 	content := s.emu.Render()
 	if m.shellScroll > 0 && !s.emu.IsAltScreen() {
-		content = renderShellScrollback(s.emu, width, rows, m.shellScroll)
+		content = renderShellScrollback(s.emu, innerW, innerH, m.shellScroll)
 	} else if m.shellScroll == 0 && !s.emu.CursorHidden() {
 		pos := s.emu.CursorPosition()
-		if pos.X >= 0 && pos.X < width && pos.Y >= 0 && pos.Y < rows {
-			m.cursorX, m.cursorY = pos.X, pos.Y
+		if pos.X >= 0 && pos.X < innerW && pos.Y >= 0 && pos.Y < innerH {
+			m.cursorX, m.cursorY = pos.X+1, pos.Y+1
 			m.cursorOK = true
 		}
 	}
-	return content + "\n" + m.statusBar()
+	lines := strings.Split(content, "\n")
+	for len(lines) < innerH {
+		lines = append(lines, "")
+	}
+	lines = lines[:innerH]
+	border := borderStyle.Render("│")
+	var out strings.Builder
+	out.WriteString(m.shellTopBorder(width))
+	for _, line := range lines {
+		out.WriteString("\n" + border + line + border)
+	}
+	out.WriteString("\n" + m.shellBottomBorder(width))
+	return out.String()
+}
+
+func shellTopBorder(width int, shell string) string {
+	label := accentStyle.Render("termcast") + faintStyle.Render("  ·  shell  ·  ") + textStyle.Render(filepath.Base(shell))
+	remaining := width - 5 - lipgloss.Width(label)
+	if remaining < 0 {
+		return borderStyle.Render("╭" + strings.Repeat("─", maxInt(0, width-2)) + "╮")
+	}
+	return borderStyle.Render("╭─ ") + label + borderStyle.Render(" "+strings.Repeat("─", remaining)+"╮")
+}
+
+func (m *Model) shellTopBorder(width int) string {
+	return shellTopBorder(width, m.shellPath())
+}
+
+func (m *Model) shellBottomBorder(width int) string {
+	inner := maxInt(1, width-6)
+	return borderStyle.Render("╰─ ") + m.statusLine(inner) + borderStyle.Render(" ─╯")
 }
 
 func renderShellScrollback(emu *cvt.SafeEmulator, width, height, offset int) string {
