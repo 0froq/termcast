@@ -4,7 +4,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 interface DemoRow {
   tag: string
   title: string
-  meta: string
 }
 
 interface DemoLine {
@@ -19,10 +18,9 @@ interface DemoPreview {
 }
 
 interface DemoScene {
-  view: string
+  prefix?: string
   query: string
   placeholder?: string
-  counter: string
   rows: DemoRow[]
   active: number
   preview: DemoPreview
@@ -34,10 +32,8 @@ defineProps<{ label: string }>()
 
 const scenes: DemoScene[] = [
   {
-    view: 'SEARCH',
     query: '100usd',
-    counter: '1 / 1',
-    rows: [{ tag: 'FX', title: '100 USD = 710.00 CNY', meta: 'Currency · Enter to copy' }],
+    rows: [{ tag: 'FX', title: '100 USD = 710.00 CNY' }],
     active: 0,
     preview: {
       title: '100 USD = 710.00 CNY',
@@ -46,52 +42,46 @@ const scenes: DemoScene[] = [
         { text: '1 USD = 7.1 CNY · updated 2026-12-21 13:03', tone: 'muted' },
       ],
     },
-    footerLeft: 'filter: all · daemon online',
-    footerRight: '↑↓ move · Enter copy · Ctrl+K actions · Esc quit',
+    footerLeft: '1 / 1',
+    footerRight: '↑↓ move · Enter run · Ctrl+K actions · Esc quit',
   },
   {
-    view: 'SEARCH',
     query: '3cm',
-    counter: '1 / 4',
     rows: [
-      { tag: 'UNIT', title: '3 cm = 1.18 in', meta: 'Unit conversion · Enter to copy' },
-      { tag: 'UNIT', title: '3 cm = 0.03 m', meta: 'Unit conversion · Enter to copy' },
-      { tag: 'UNIT', title: '3 cm = 0.1 ft', meta: 'Unit conversion · Enter to copy' },
-      { tag: 'UNIT', title: '3 cm = 0.00003 km', meta: 'Unit conversion · Enter to copy' },
+      { tag: 'UNIT', title: '3 cm = 1.18 in' },
+      { tag: 'UNIT', title: '3 cm = 0.03 m' },
+      { tag: 'UNIT', title: '3 cm = 0.1 ft' },
+      { tag: 'UNIT', title: '3 cm = 0.00003 km' },
     ],
     active: 0,
     preview: {
       title: '3 cm = 1.18 in',
       lines: [{ text: '3 cm = 1.18 in' }, { text: '1 in = 2.54 cm', tone: 'muted' }],
     },
-    footerLeft: 'filter: all · daemon online',
-    footerRight: '↑↓ move · Enter copy · Ctrl+K actions · Esc quit',
+    footerLeft: '1 / 4',
+    footerRight: '↑↓ move · Enter run · Ctrl+K actions · Esc quit',
   },
   {
-    view: 'EMOJI',
+    prefix: 'emoji',
     query: 'holding back tears',
-    counter: '1 / 1',
-    rows: [
-      { tag: 'EMOJI', title: '🥹 Face holding back tears', meta: 'admiration aww back crying' },
-    ],
+    rows: [{ tag: 'EMOJI', title: '🥹 Face holding back tears' }],
     active: 0,
     preview: {
       title: '🥹 Face holding back tears',
       lines: [{ text: '🥹 Face holding back tears' }, { text: 'Chinese: 忍住泪水', tone: 'muted' }],
     },
-    footerLeft: 'filter: all · daemon online',
-    footerRight: '↑↓ move · Enter copy · Ctrl+K actions · Esc back',
+    footerLeft: '1 / 1',
+    footerRight: '↑↓ move · Enter run · Ctrl+K actions · Esc back',
   },
   {
-    view: 'CLIPBOARD',
+    prefix: 'clip',
     query: '',
     placeholder: 'Search clipboard history…',
-    counter: '3 / 4',
     rows: [
-      { tag: 'CLIP', title: 'go install github.com/0froq/ter…', meta: 'Pinned · Text · Ghostt…' },
-      { tag: 'CLIP', title: 'https://artideck.dev/a/IdiwhbeW…', meta: 'Text · Safari · Dec 21…' },
-      { tag: 'CLIP', title: 'Image 1280×720 · PNG · 209…', meta: 'Image · Preview · Dec 21…' },
-      { tag: 'CLIP', title: 'git status --short && git diff …', meta: 'Text · Terminal · Dec 21…' },
+      { tag: 'CLIP', title: 'go install termcast' },
+      { tag: 'CLIP', title: 'artideck.dev/a/IdiwhbeW' },
+      { tag: 'CLIP', title: 'Image 1280×720 · PNG' },
+      { tag: 'CLIP', title: 'git status --short' },
     ],
     active: 2,
     preview: {
@@ -103,14 +93,12 @@ const scenes: DemoScene[] = [
         { text: 'Source: Preview', tone: 'muted' },
       ],
     },
-    footerLeft: 'filter: all · daemon online',
+    footerLeft: 'filter: all · online · 3 / 4',
     footerRight: '↑↓ move · Enter paste · Ctrl+K actions · Esc back',
   },
   {
-    view: 'SEARCH',
     query: 'empty',
-    counter: '1 / 1',
-    rows: [{ tag: 'SYS', title: 'Empty Trash', meta: 'Permanently empty the …' }],
+    rows: [{ tag: 'SYS', title: 'Empty Trash' }],
     active: 0,
     preview: {
       title: 'Empty Trash',
@@ -119,7 +107,7 @@ const scenes: DemoScene[] = [
         { text: '⚠ This action asks for confirmation', tone: 'warning' },
       ],
     },
-    footerLeft: 'filter: all · daemon online',
+    footerLeft: '1 / 1',
     footerRight: '↑↓ move · Enter run · Ctrl+K actions · Esc quit',
   },
 ]
@@ -177,17 +165,12 @@ onBeforeUnmount(clearTimer)
       class="term-demo-screen"
       aria-hidden="true"
     >
-      <div class="term-demo-head">
-        <div class="term-demo-title">
-          <span class="term-demo-brand">termcast</span>
-          <span class="term-demo-sep">›</span>
-          <span class="term-demo-view">{{ scene.view }}</span>
-        </div>
-        <span>{{ scene.counter }}</span>
-      </div>
-
       <div class="term-demo-input">
-        <span class="term-demo-prompt">›</span>
+        <span
+          v-if="scene.prefix"
+          class="term-demo-prefix"
+          >{{ scene.prefix }}</span
+        >
         <span
           v-if="typed"
           class="term-demo-typed"
@@ -212,9 +195,8 @@ onBeforeUnmount(clearTimer)
             :class="{ 'is-active': index === scene.active }"
           >
             <span class="term-demo-mark">{{ index === scene.active ? '▌' : '' }}</span>
-            <span class="term-demo-tag">{{ row.tag }}</span>
             <span class="term-demo-title-text">{{ row.title }}</span>
-            <span class="term-demo-meta">{{ row.meta }}</span>
+            <span class="term-demo-tag">{{ row.tag }}</span>
           </div>
         </div>
 
@@ -246,8 +228,8 @@ onBeforeUnmount(clearTimer)
       </div>
 
       <div class="term-demo-footer">
-        <span>{{ scene.footerLeft }}</span>
-        <span>{{ scene.footerRight }}</span>
+        <span class="term-demo-footer-left">{{ scene.footerLeft }}</span>
+        <span class="term-demo-footer-right">{{ scene.footerRight }}</span>
       </div>
     </div>
   </div>

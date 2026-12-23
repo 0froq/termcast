@@ -117,7 +117,7 @@ useHead(() => ({ title: t('site.title') }))
               :src="'/screens/01-overview.png'"
               :alt="t('home.gallery.overviewAlt')"
               width="1184"
-              height="620"
+              height="722"
             />
           </div>
           <figcaption>{{ t('home.gallery.overviewCaption') }}</figcaption>
@@ -128,7 +128,7 @@ useHead(() => ({ title: t('site.title') }))
               :src="'/screens/09-actions.png'"
               :alt="t('home.gallery.actionsAlt')"
               width="1184"
-              height="620"
+              height="722"
             />
           </div>
           <figcaption>{{ t('home.gallery.actionsCaption') }}</figcaption>
