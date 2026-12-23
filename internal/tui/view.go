@@ -1010,6 +1010,9 @@ func (m *Model) statusBar() string {
 	w, _ := m.viewSize()
 	hints := m.keyHints()
 	left := m.statusLeft()
+	if (m.statusErr != "" || m.statusInfo != "") && lipgloss.Width(left)+2+lipgloss.Width(hints) > w {
+		hints = ""
+	}
 	if lipgloss.Width(hints)+2 >= w {
 		hints = ""
 	}

@@ -51,7 +51,7 @@ func All() []Command {
 			Keywords:    []string{"empty trash", "trash", "清空废纸篓", "废纸篓", "垃圾桶"},
 			Destructive: true,
 			KeepOpen:    true,
-			Steps:       []Step{osascript(`tell application "Finder" to empty trash`)},
+			Run:         emptyTrash,
 		},
 		{
 			ID:          "mute",
