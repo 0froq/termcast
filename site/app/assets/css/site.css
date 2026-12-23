@@ -291,6 +291,11 @@ textarea {
   font-size: 12.5px;
 }
 
+.install-block .ui-code-block-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -312,6 +317,10 @@ textarea {
 
 .hero-cta.is-quiet:hover {
   color: var(--site-accent);
+}
+
+.hero-copy {
+  min-width: 0;
 }
 
 .hero-visual {
@@ -915,7 +924,7 @@ textarea {
 
 @media (max-width: 960px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero-title {
@@ -962,7 +971,7 @@ textarea {
   }
 
   .docs-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .docs-sidebar {
