@@ -1,5 +1,7 @@
 # Third-party notices
 
+termcast itself is licensed under the MIT License; see `LICENSE`.
+
 termcast uses the following open-source projects and datasets. License texts
 remain with their respective copyright holders.
 

@@ -12,7 +12,16 @@ order: 1
 go install github.com/0froq/termcast/cmd/termcast@latest
 ```
 
-从源码构建：
+从源码构建并本地安装：
+
+```sh
+make install
+scripts/install.sh --help
+```
+
+`make install` 会调用 `scripts/install.sh`，从当前 checkout 构建，并默认把 `termcast` 安装到 `~/.local/bin`。可用 `--prefix DIR` 或 `--bin-dir DIR` 指定其他位置。默认随后执行 `<安装目录>/termcast shell install` 安装 zsh 集成，传入 `--no-shell` 可跳过。再次运行脚本即可更新。`scripts/install.sh --uninstall`（或 `make uninstall`）会移除二进制和受管理的 zsh 集成，不改动配置和数据文件。
+
+其他源码目标：
 
 ```sh
 make build
@@ -91,4 +100,8 @@ socket 路径是 `$TMPDIR/termcast.sock`。
 
 ## 配置
 
-配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。脚本命令从 `[scripts] dirs` 扫描，并读取开头的 `# @termcast.*` 注释元数据。
+配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。
+
+## 脚本命令示例
+
+`[scripts] dirs`（默认 `~/.config/termcast/scripts`）中的可执行脚本通过开头的 `# @termcast.*` 注释提供元数据，支持 `silent`、`inline` 和 `fullOutput` 模式。仓库的 `examples/scripts/` 提供可直接使用的示例：`git-branch.sh` 复制当前分支或 detached commit，`timestamp.sh` 接受可选的 `strftime` 格式并输出当前时间。把它们复制到脚本目录，或把 checkout 的 `examples/scripts` 路径加入 `[scripts] dirs`，并保持可执行权限。

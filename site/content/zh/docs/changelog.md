@@ -6,6 +6,8 @@ order: 3
 
 ## 未发布
 
+- 加入 MIT `LICENSE`，以及支持可选 zsh 集成和卸载的本地安装脚本 `scripts/install.sh`（`make install`）。
+- 在 `examples/scripts/` 加入可直接使用的 Script Command 示例。
 - 新增 `termcast doctor` 和带校验和的 `make dist` 发布包。
 - 动作面板新增收藏/置顶、置顶排序和实时动作过滤。
 - 通过 Bubble Tea v2 图片管线加入应用图标预览并恢复剪贴板图片预览。

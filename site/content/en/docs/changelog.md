@@ -6,6 +6,8 @@ order: 3
 
 ## Unreleased
 
+- Added the MIT `LICENSE` and a checkout installer `scripts/install.sh` (`make install`) with optional zsh integration and uninstall.
+- Added ready-to-use Script Command examples in `examples/scripts/`.
 - Added `termcast doctor` and `make dist` release tarballs with checksums.
 - Added favorites/pinning in the action panel, pinned ranking, and live action
   filtering.
