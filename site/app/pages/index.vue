@@ -112,25 +112,25 @@ useHead(() => ({ title: t('site.title') }))
       </div>
       <div class="gallery">
         <figure class="gallery-item">
-          <div class="terminal-frame">
+          <Card class="gallery-card">
             <img
               :src="'/screens/01-overview.png'"
               :alt="t('home.gallery.overviewAlt')"
               width="1122"
               height="660"
             />
-          </div>
+          </Card>
           <figcaption>{{ t('home.gallery.overviewCaption') }}</figcaption>
         </figure>
         <figure class="gallery-item">
-          <div class="terminal-frame">
+          <Card class="gallery-card">
             <img
               :src="'/screens/09-actions.png'"
               :alt="t('home.gallery.actionsAlt')"
               width="1122"
               height="660"
             />
-          </div>
+          </Card>
           <figcaption>{{ t('home.gallery.actionsCaption') }}</figcaption>
         </figure>
       </div>

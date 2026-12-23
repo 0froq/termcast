@@ -315,7 +315,7 @@ textarea {
   margin: 0;
 }
 
-.terminal-frame {
+.ui-card.gallery-card {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--terminal-line) 82%, var(--ui-fg) 18%);
   border-radius: var(--site-radius-lg);
@@ -323,7 +323,11 @@ textarea {
   box-shadow: 0 24px 64px var(--site-shadow);
 }
 
-.terminal-frame img {
+.ui-card.gallery-card .ui-card-body {
+  padding: 0;
+}
+
+.gallery-item img {
   width: 100%;
 }
 
@@ -337,6 +341,10 @@ textarea {
   font-size: clamp(10px, 1.05vw, 12.5px);
   line-height: 1.4;
   box-shadow: 0 24px 64px var(--site-shadow);
+}
+
+.ui-card.term-demo .ui-card-body {
+  padding: 0;
 }
 
 .term-demo-screen {

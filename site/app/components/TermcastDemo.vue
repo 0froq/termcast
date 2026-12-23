@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Card } from '@froq/ui'
 
 interface DemoRow {
   tag: string
@@ -156,7 +157,7 @@ onBeforeUnmount(clearTimer)
 </script>
 
 <template>
-  <div
+  <Card
     class="term-demo"
     role="img"
     :aria-label="label"
@@ -235,5 +236,5 @@ onBeforeUnmount(clearTimer)
         <span class="term-demo-footer-right">{{ scene.footerRight }}</span>
       </div>
     </div>
-  </div>
+  </Card>
 </template>
