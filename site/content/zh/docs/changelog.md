@@ -6,6 +6,8 @@ order: 3
 
 ## 未发布
 
+- Shell 模式的已知限制：嵌入终端不支持鼠标滚轮（用 `PgUp`/`PgDn`），不转发 Shell 工具里的 Kitty/Sixel 内联图片，`Ctrl+Q` 是全局退出键，退出 termcast 会结束 Shell 会话。
+
 - 加入 MIT `LICENSE`，以及支持可选 zsh 集成和卸载的本地安装脚本 `scripts/install.sh`（`make install`）。
 - 在 `examples/scripts/` 加入可直接使用的 Script Command 示例。
 - 新增 `termcast doctor` 和带校验和的 `make dist` 发布包。
@@ -15,6 +17,8 @@ order: 3
 - 应用预览精简为 Bundle ID 和路径。
 - 应用搜索隐藏隐藏安装目录和嵌套的 helper app bundle。
 - Open With 选择器接入应用使用记录，并在当前会话中实时重排。
+- 新增 zsh、bash 和 fish 的空格触发 Shell 集成（`termcast shell install`）；bash 的 readline 钩子需要 Bash 4+。
+- 移除 snippet 的 `{cursor}` 占位符，并把 Quick Terminal 设置简化到落地页。
 
 ## 0.1.0
 

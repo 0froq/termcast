@@ -6,6 +6,8 @@ order: 3
 
 ## Unreleased
 
+- Known shell-mode limits: the embedded terminal does not support mouse wheel scrolling (use `PgUp`/`PgDn`) or Kitty/Sixel inline images from shell tools, `Ctrl+Q` is the global quit key, and the shell session ends when termcast exits.
+
 - Added the MIT `LICENSE` and a checkout installer `scripts/install.sh` (`make install`) with optional zsh integration and uninstall.
 - Added ready-to-use Script Command examples in `examples/scripts/`.
 - Added `termcast doctor` and `make dist` release tarballs with checksums.
@@ -16,6 +18,8 @@ order: 3
 - Updated app previews to show only bundle id and path.
 - Hid hidden installer folders and nested helper app bundles from app search.
 - Applied app usage to the Open With picker and live re-ranking.
+- Added zsh, bash and fish space-trigger shell integration (`termcast shell install`); Bash 4+ is required for its readline hook.
+- Removed the `{cursor}` snippet placeholder and simplified the Quick Terminal setup into the landing page.
 
 ## 0.1.0
 

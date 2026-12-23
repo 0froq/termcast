@@ -22,9 +22,9 @@ scripts/install.sh --help
 `make install` runs `scripts/install.sh`, which builds from the checkout and
 installs `termcast` to `~/.local/bin` by default. Use `--prefix DIR` or
 `--bin-dir DIR` to choose another location. By default it also runs
-`<install-dir>/termcast shell install`; pass `--no-shell` to skip the zsh
+`<install-dir>/termcast shell install`; pass `--no-shell` to skip shell
 integration. Re-run the script to update. `scripts/install.sh --uninstall` (or
-`make uninstall`) removes the binary and managed zsh integration while leaving
+`make uninstall`) removes the binary and managed shell integration while leaving
 config and data files unchanged.
 
 Other checkout targets:
@@ -56,7 +56,7 @@ termcast --inline
 | `Ctrl+Q` (configurable via `[keys] quit`) | Exit                                                         |
 | `Ctrl+C`                                  | Exit from the launcher; forwarded to the shell in shell mode |
 
-## Shell integration (zsh)
+## Shell integration (zsh, bash, fish)
 
 Install the zsh integration after installing the binary:
 
@@ -66,7 +66,7 @@ termcast shell status
 termcast shell uninstall
 ```
 
-`termcast shell install` writes `~/.config/termcast/shell.zsh` and adds a managed block to `~/.zshrc`. In a new shell, typing `termcast ` with a trailing space immediately opens `termcast --inline`. Inline mode shows the query as a plain command-line row without the boxed input, keeps a 16-row panel (or the terminal height when smaller), and scrolls the prompt up when it is near the bottom so the panel fits. The panel clears when termcast exits. `termcast --inline` can also be run directly without switching to the alternate screen. To run a termcast CLI subcommand while the widget is active, prefix it with `command`, for example `command termcast shell uninstall`. Only zsh is supported for the space-key trigger.
+`termcast shell install` detects `$SHELL` and writes a managed snippet plus a `# >>> termcast shell integration >>>` block in the matching startup file: `~/.config/termcast/shell.zsh` sourced from `~/.zshrc`, `~/.config/termcast/shell.bash` sourced from `~/.bashrc` (Bash 4+ is required for the readline space hook; macOS's bundled Bash 3.2 lacks `READLINE_LINE` support), or `~/.config/termcast/shell.fish` sourced from `~/.config/fish/config.fish`. In a new shell, typing `termcast ` with a trailing space immediately opens `termcast --inline`. Inline mode shows the query as a plain command-line row without the boxed input, keeps a 16-row panel (or the terminal height when smaller), and scrolls the prompt up when it is near the bottom so the panel fits. The panel clears when termcast exits. `termcast --inline` can also be run directly without switching to the alternate screen. To run a termcast CLI subcommand while the widget is active, prefix it with `command`, for example `command termcast shell uninstall`. `termcast shell install` works for zsh, bash and fish.
 
 ## Prefix views
 

@@ -14,7 +14,6 @@ const switchLocalePath = useSwitchLocalePath()
 
 const navItems = computed<NavigationItem[]>(() => [
   { value: 'docs', label: t('nav.docs'), href: link('/docs/usage') },
-  { value: 'recipes', label: t('nav.recipes'), href: link('/docs/recipes') },
   { value: 'changelog', label: t('nav.changelog'), href: link('/docs/changelog') },
   { value: 'github', label: t('nav.github'), href: 'https://github.com/0froq/termcast' },
 ])

@@ -7,7 +7,6 @@
   },
   "nav": {
     "docs": "文档",
-    "recipes": "配方",
     "changelog": "更新日志",
     "github": "GitHub",
     "language": "语言",
@@ -22,7 +21,6 @@
     "copied": "已复制",
     "copyFailed": "复制失败",
     "docs": "阅读文档",
-    "recipes": "Quick Terminal 配方",
     "screenshotAlt": "termcast 终端动画，循环演示货币换算、单位换算、emoji 搜索、剪贴板图片预览和系统命令",
     "featuresTitle": "一个输入框，所有来源。",
     "featuresLede": "排序结合 fzf 匹配、来源权重、使用次数和最近使用时间。它会逐渐学会你真正常用的应用和命令。",
@@ -50,6 +48,10 @@
       "more": {
         "title": "更多在路上",
         "body": "更多数据来源和集成正在开发中。"
+      },
+      "shell": {
+        "title": "常驻 Shell",
+        "body": "输入 > 加空格在 termcast 里打开真正的登录 Shell，alias、提示符、历史和运行中的程序在切换视图后依然保留。"
       }
     },
     "gallery": {
@@ -66,20 +68,25 @@
       "title": "使用",
       "body": "安装 termcast，了解快捷键、shell 集成和前缀视图。"
     },
-    "docsRecipes": {
-      "title": "配方",
-      "body": "Ghostty、Rex、tmux 和其他终端的手动 Quick Terminal 配置思路。"
-    },
     "docsChangelog": {
       "title": "更新日志",
       "body": "每个版本发布了什么，以及一路上的改动。"
     },
-    "docsCta": "查看文档"
+    "docsCta": "查看文档",
+    "quickTerminalCta": "Quick Terminal 设置",
+    "setup": {
+      "kicker": "Quick Terminal",
+      "title": "一个快捷键，启动器和 Shell 都有了。",
+      "body": "把 termcast 常驻放在终端的 Quick Terminal 里，再把 Quick Terminal 的开关绑定到你习惯的全局快捷键。有了内嵌 Shell，一个界面就够了：输入 > 加空格进入真正的登录 Shell，在空提示符按 Esc 或随时按 Ctrl+] 回到启动器。",
+      "step1": "在 Quick Terminal 里运行 termcast 并保持常驻。",
+      "step2": "把 Quick Terminal 开关绑定到全局快捷键，比如 cmd+space。",
+      "step3": "输入 > 加空格进入常驻 Shell；在提示符按 Esc 回到 termcast。",
+      "exampleLabel": "Ghostty 示例"
+    }
   },
   "docs": {
     "label": "文档",
     "usage": "使用",
-    "recipes": "配方",
     "changelog": "更新日志",
     "backHome": "返回首页",
     "notFound": "这一页不存在。"

@@ -19,7 +19,7 @@ make install
 scripts/install.sh --help
 ```
 
-`make install` 会调用 `scripts/install.sh`，从当前 checkout 构建，并默认把 `termcast` 安装到 `~/.local/bin`。可用 `--prefix DIR` 或 `--bin-dir DIR` 指定其他位置。默认随后执行 `<安装目录>/termcast shell install` 安装 zsh 集成，传入 `--no-shell` 可跳过。再次运行脚本即可更新。`scripts/install.sh --uninstall`（或 `make uninstall`）会移除二进制和受管理的 zsh 集成，不改动配置和数据文件。
+`make install` 会调用 `scripts/install.sh`，从当前 checkout 构建，并默认把 `termcast` 安装到 `~/.local/bin`。可用 `--prefix DIR` 或 `--bin-dir DIR` 指定其他位置。默认随后执行 `<安装目录>/termcast shell install` 安装当前 shell（zsh、bash 或 fish）的集成，传入 `--no-shell` 可跳过。再次运行脚本即可更新。`scripts/install.sh --uninstall`（或 `make uninstall`）会移除二进制和受管理的 Shell 集成，不改动配置和数据文件。
 
 其他源码目标：
 
@@ -49,7 +49,7 @@ termcast --inline
 | `Esc`                                     | 返回根视图；在根视图退出 |
 | `Ctrl+C`                                  | 退出                     |
 
-## Shell 集成（zsh）
+## Shell 集成（zsh、bash、fish）
 
 安装二进制后运行：
 
@@ -59,7 +59,7 @@ termcast shell status
 termcast shell uninstall
 ```
 
-`termcast shell install` 会写入 `~/.config/termcast/shell.zsh`，并在 `~/.zshrc` 中加入带标记的配置块。新开 shell 后，输入 `termcast `（带尾随空格）会立刻打开 `termcast --inline`。内联模式把输入显示为一行普通命令行文字，不带边框输入框；保持 16 行面板（终端更矮时取终端高度），提示符靠近底部时会把提示符向上抬升以留出面板空间。退出时清空面板区域。也可以直接运行 `termcast --inline`，不切换到备用屏幕。集成启用后要运行 termcast 的子命令，请在前面加 `command`，例如 `command termcast shell uninstall`。空格触发目前只支持 zsh。
+`termcast shell install` 会检测 `$SHELL`，为对应 shell 写入托管片段，并在启动文件中加入 `# >>> termcast shell integration >>>` 块：zsh 使用 `~/.config/termcast/shell.zsh` 并从 `~/.zshrc` 加载；bash 使用 `~/.config/termcast/shell.bash` 并从 `~/.bashrc` 加载（readline 空格钩子需要 Bash 4+，macOS 自带的 Bash 3.2 不支持 `READLINE_LINE`）；fish 使用 `~/.config/termcast/shell.fish` 并从 `~/.config/fish/config.fish` 加载。新开 shell 后，输入 `termcast `（带尾随空格）会立刻打开 `termcast --inline`。内联模式把输入显示为一行普通命令行文字，不带边框输入框；保持 16 行面板（终端更矮时取终端高度），提示符靠近底部时会把提示符向上抬升以留出面板空间。退出时清空面板区域。也可以直接运行 `termcast --inline`，不切换到备用屏幕。集成启用后要运行 termcast 的子命令，请在前面加 `command`，例如 `command termcast shell uninstall`。`termcast shell install` 支持 zsh、bash 和 fish。
 
 ## 前缀视图
 

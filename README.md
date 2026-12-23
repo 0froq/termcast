@@ -41,8 +41,8 @@ designed to run offline.
 - **Emoji** — offline emoji table built from emojibase-data plus CLDR Chinese
   annotations, with configurable aliases.
 - **Snippets** — `~/.config/termcast/snippets/*.toml` with `{date}`, `{time}`,
-  `{datetime}`, `{clipboard}`, `{cursor}` and interactive `{argument name="…"}`
-  / `{input}` placeholders.
+  `{datetime}`, `{clipboard}` and interactive `{argument name="…"}` /
+  `{input}` placeholders.
 - **Script Commands** — any executable script with `# @termcast.*` header
   metadata, supporting `silent`, `inline` and `fullOutput` modes and declared
   arguments.
@@ -89,9 +89,9 @@ scripts/install.sh --help
 `scripts/install.sh` (also invoked by `make install`) builds from the checkout
 and atomically replaces `<prefix>/bin/termcast` (default prefix `~/.local`).
 By default it then runs `<prefix>/bin/termcast shell install`. Pass
-`--no-shell` to skip zsh integration, or `--prefix DIR` / `--bin-dir DIR` to
+`--no-shell` to skip shell integration, or `--prefix DIR` / `--bin-dir DIR` to
 choose another location. Re-run it to update. `scripts/install.sh --uninstall`
-(or `make uninstall`) removes the binary and managed zsh integration and leaves
+(or `make uninstall`) removes the binary and managed shell integration and leaves
 config and data files alone. The installer only edits the managed shell block
 and snippet, never other dotfile content, and does not add the install
 directory to your PATH.
@@ -106,7 +106,7 @@ Homebrew, code signing, notarization and auto-updates are not included yet.
 
 ## Website
 
-The product site, docs, changelog and recipes live in [`site/`](site/README.md).
+The product site, docs and changelog live in [`site/`](site/README.md).
 
 ```sh
 cd site
@@ -162,8 +162,9 @@ termcast -h | --help
 - `termcast daemon uninstall` boots it out and removes the plist.
 - `termcast daemon status` prints the plist path and whether it is installed
   and loaded.
-- `termcast shell install` writes the zsh integration snippet and a managed
-  block in `~/.zshrc` so typing `termcast ` opens the inline launcher.
+- `termcast shell install` writes the integration snippet for your current
+  shell (`zsh`, `bash` or `fish`) and adds a managed block to its startup file
+  so typing `termcast ` opens the inline launcher.
 - `termcast shell uninstall` removes the managed block and snippet.
 - `termcast shell status` prints the rc path, snippet path and installation
   state.
@@ -171,9 +172,9 @@ termcast -h | --help
   commands and the current terminal environment. It returns non-zero only on
   failures.
 
-### Shell integration (zsh)
+### Shell integration (zsh, bash, fish)
 
-Install the zsh integration after installing the binary:
+Install the integration for your shell after installing the binary:
 
 ```sh
 termcast shell install
@@ -182,19 +183,27 @@ termcast shell install
 The checkout installer (`scripts/install.sh` / `make install`) runs this step
 by default; pass `--no-shell` to skip it.
 
-Open a new shell or run `source ~/.zshrc`. Typing `termcast ` (with a trailing
-space) at the zsh prompt then opens `termcast --inline` immediately. Inline mode
-draws the query as a plain command-line row without the boxed input, keeps a
-16-row panel (or the terminal height when smaller), and scrolls the prompt up
-when it is near the bottom so the panel fits. The panel region is cleared when
-termcast exits. Other input keeps normal space behavior. To run a termcast CLI
-subcommand while the widget is active (for example `termcast shell uninstall`),
-prefix it with `command` or `\`, as in `command termcast shell uninstall`.
+`termcast shell install` detects `$SHELL` and writes a managed snippet plus a
+`# >>> termcast shell integration >>>` block in the matching startup file:
 
-The installer writes `~/.config/termcast/shell.zsh` and adds a managed
-`# >>> termcast shell integration >>>` block to `~/.zshrc`. `termcast shell
-uninstall` removes both. The integration binds the space key in zsh's `emacs`
-and `viins` keymaps and currently supports zsh only.
+- zsh: `~/.config/termcast/shell.zsh` sourced from `~/.zshrc`.
+- bash: `~/.config/termcast/shell.bash` sourced from `~/.bashrc`. Bash 4+ is
+  required for the readline space hook; macOS's bundled Bash 3.2 lacks
+  `READLINE_LINE` support, so use zsh or a newer Bash for the inline trigger.
+- fish: `~/.config/termcast/shell.fish` sourced from
+  `~/.config/fish/config.fish`.
+
+Open a new shell or source the startup file. Typing `termcast ` (with a
+trailing space) at the prompt then opens `termcast --inline` immediately.
+Inline mode draws the query as a plain command-line row without the boxed
+input, keeps a 16-row panel (or the terminal height when smaller), and scrolls
+the prompt up when it is near the bottom so the panel fits. The panel region is
+cleared when termcast exits. Other input keeps normal space behavior. To run a
+termcast CLI subcommand while the widget is active (for example `termcast shell
+uninstall`), prefix it with `command` or `\`, as in `command termcast shell
+uninstall`. `termcast shell uninstall` removes the managed block and snippet.
+The integration binds the space key in zsh's `emacs` and `viins` keymaps, in
+bash's readline, and in fish's default key bindings.
 
 ### Keys
 
@@ -388,7 +397,6 @@ Template variables:
 - `{date}`, `{time}`, `{datetime}` with an optional Go time layout after `:`,
   for example `{date:2006/01/02}` or `{time:15:04:05}`
 - `{clipboard}` — current pasteboard text
-- `{cursor}` — removed in copy mode
 - `{argument name="…"}` / `{input}` — prompt for each unique argument before
   expanding; arguments are filled in prompt order
 
@@ -531,123 +539,29 @@ Local paths:
 | Socket | `$TMPDIR/termcast.sock` |
 | Daemon log | `~/Library/Logs/termcast/daemon.log` |
 
-## Terminal recipes (Quick Terminal)
+## Quick Terminal setup
 
-termcast itself never creates a window or registers a global hotkey. The idea is:
-global hotkey → open a temporary terminal surface running `termcast --cwd <path>`
-→ on action or `Ctrl+Q`, termcast exits and the surface closes, returning to your
-shell.
+termcast does not install terminal configuration or register a global hotkey.
+With the embedded shell you only need one persistent surface: run `termcast`
+inside your terminal's Quick Terminal and leave it running, then bind that
+Quick Terminal's toggle to your preferred global shortcut (for example the
+`cmd+space` you used for Raycast). Inside termcast, type `> ` (greater-than and
+a space) to open the persistent shell; `Esc` at an idle prompt returns to the
+launcher without closing the shell, and `Ctrl+]` always returns. One hotkey
+now covers both the launcher and shell work.
 
-These recipes are starting points, not an automatic installer. On this machine
-I only checked the installed CLI/config surface (`tmux 3.6a` has `display-popup`,
-Ghostty 1.4.0 exposes `quick-terminal-*` and `command` config keys); interactive
-hotkey behavior still needs a quick manual check in your terminal setup. Kitty's
-Homebrew wrapper on this machine pointed at a missing app bundle, and WezTerm and
-iTerm2 are not installed here.
-
-Ghostty and Rex each expose only one quick terminal instance, and its toggle
-shortcut does not take a per-shortcut startup command. Recipes that make the
-quick terminal launch termcast therefore dedicate that terminal's quick terminal
-to termcast. If you want a normal-shell quick terminal as well, keep it in
-another terminal (for example Rex for shell and Ghostty for termcast).
-
-A shell alias is the smallest manual entry point for a normal shell or for a
-quick terminal that stays a shell:
-
-```sh
-alias tc='termcast --cwd "$PWD"'
-```
-
-**tmux (universal fallback)**
-
-Inside tmux, add to `~/.tmux.conf`:
-
-```tmux
-bind -n F12 display-popup -E -w 80% -h 70% -d "#{pane_current_path}" "termcast --cwd '#{pane_current_path}'"
-```
-
-`display-popup -E` closes the popup when termcast exits and returns to the
-original pane. You can also run it directly from a quick terminal that lives in
-tmux:
-
-```sh
-tmux display-popup -E -w 80% -h 70% "termcast --cwd \"$PWD\""
-```
-
-**Ghostty**
-
-Ghostty supports a quick terminal global keybind and a `command` config key.
-Set a quick terminal key in `~/.config/ghostty/config`:
+For Ghostty, a minimal `~/.config/ghostty/config` example:
 
 ```conf
-# Example global keybind; use your preferred key
-keybind = global:cmd+grave_accent=toggle_quick_terminal
+keybind = global:cmd+space=toggle_quick_terminal
 quick-terminal-position = top
+command = /full/path/to/termcast
 ```
 
-To run termcast immediately in a new surface, point the profile/surface
-`command` at the binary (`command = /full/path/to/termcast`). That makes every
-new Ghostty surface run termcast. For a quick terminal dedicated to termcast
-while normal Ghostty windows keep your shell, a custom shell startup hook can
-check the `GHOSTTY_QUICK_TERMINAL=1` environment variable Ghostty sets on quick
-terminal surfaces and `exec termcast --cwd "$PWD"` only there. This still uses
-Ghostty's only quick terminal, so use another terminal's quick terminal for the
-normal shell. If you want to keep the quick terminal as a shell, use the `tc`
-alias above instead. Check `ghostty +show-config --default` for your installed
-version's exact quick-terminal command options.
-
-**Rex**
-
-Rex records its quick terminal shortcut under Settings > Interface > Quick
-Terminal (also stored in
-`~/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json`).
-It keeps a single quick terminal session and has no per-shortcut startup command.
-Keep Rex's quick terminal for your shell and run the `tc` alias inside it. For a
-termcast-only quick terminal surface, use another terminal's quick terminal, or
-run `termcast --cwd "$PWD"` in a dedicated Rex tab/window.
-
-**Kitty**
-
-Kitty can be launched in single-instance mode with a temporary tab/window. Bind
-a hotkey in your window manager/Hammerspoon/Karabiner to:
-
-```sh
-kitty --single-instance --title termcast termcast --cwd "$PWD"
-```
-
-If you use kitty's quick-access terminal, configure it as a separate tab/surface
-that runs `termcast --cwd "$PWD"`; verify the flag/action names against your
-Kitty version. (Kitty was not installed properly on this machine, so this recipe
-is unverified.)
-
-**WezTerm**
-
-Use WezTerm's CLI/Lua API to spawn a temporary tab or window in the active
-workspace and close it on exit:
-
-```sh
-wezterm cli spawn --new-window --cwd "$PWD" -- termcast --cwd "$PWD"
-```
-
-For a quick-terminal-like popup, bind a WezTerm key to spawn a new tab with the
-same command and close it when the process exits. Adjust to the WezTerm version
-you run (WezTerm is not installed on this machine).
-
-**iTerm2**
-
-Use a Hotkey Window profile and a small AppleScript/Python API script to open a
-temporary tab with the profile, running termcast in the current directory. An
-AppleScript starting point:
-
-```sh
-osascript -e 'tell application "iTerm2" to tell current window to create tab with default profile command "termcast --cwd \"$PWD\""'
-```
-
-Closing the tab after termcast exits returns to the previous shell. (iTerm2 is
-not installed on this machine; verify the dictionary syntax with your version.)
-
-For terminals that cannot open a temporary tab, the fallback is to run
-`termcast --cwd "$PWD"` only while your shell is idle at its prompt.
+Other terminals expose their own Quick Terminal settings; keep termcast running
+in that surface and bind its toggle as usual. If you prefer a normal shell in
+your Quick Terminal, keep the shell and use a shell alias such as
+`alias tc='termcast --cwd "$PWD"'`, then run `tc` when you want the launcher.
 
 ## v1 Notes and Limitations
 
@@ -661,9 +575,9 @@ For terminals that cannot open a temporary tab, the fallback is to run
   in a live Ghostty quick terminal is still on the manual list.
 - The UI is English-first; Chinese keywords, localized app names and aliases
   still match in search.
-- `{cursor}` in snippets is removed in copy mode; cursor positioning after paste
-  is not implemented. `paste_on_enter` and the clipboard **Paste** action require
-  macOS Accessibility permission for System Events.
+- `paste_on_enter` and the clipboard **Paste** action require macOS
+  Accessibility permission for System Events; cursor positioning after paste
+  is not implemented.
 - `Ctrl+K` opens the Action Panel (the spec also mentioned Ctrl+K/Ctrl+J as
   navigation aliases; here navigation is `↑/↓`, `Ctrl+P/N/J`). `Ctrl+Q` is the
   configurable quit key; `Esc` returns to the root view but does not exit.
@@ -673,7 +587,11 @@ For terminals that cannot open a temporary tab, the fallback is to run
   you use other termcast views. `Esc` at an idle shell prompt or `Ctrl+]`
   anywhere detaches without closing it; `Esc` while a foreground job is active
   is forwarded to that job. `exit` closes the shell. Closing termcast closes
-  the shell as well.
+  the shell as well, and there is only one shell session per termcast process.
+  The embedded terminal supports standard text and ANSI sequences, but not
+  mouse wheel scrolling (use `PgUp`/`PgDn`), Kitty/Sixel inline images from
+  shell tools, or forwarding `Ctrl+Q` to programs inside the shell because it
+  is the configurable global quit key.
 - System lock uses System Events and needs Accessibility permission. Bluetooth
   toggling requires `blueutil` (`brew install blueutil`); if missing, the error
   explains the install. Wi-Fi uses `networksetup`.
@@ -683,8 +601,8 @@ For terminals that cannot open a temporary tab, the fallback is to run
   prefixes are reported in the status bar while other sources keep working.
 - The chatty fallback rate refresh happens only when the cache is empty and the
   daemon was not detected at startup.
-- Quick-terminal recipes above were checked against CLI/config surfaces where
-  possible but not interactively verified in every terminal.
+- Quick Terminal hotkey behavior is covered by the setup steps above; the
+  exact toggle setting still depends on your terminal version.
 
 ## Development
 

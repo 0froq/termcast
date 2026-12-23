@@ -8,6 +8,8 @@ import { useSiteLink } from '../composables/useSiteLink'
 const { t } = useI18n()
 const link = useSiteLink()
 const installCommand = 'go install github.com/0froq/termcast/cmd/termcast@latest'
+const quickTerminalConfig =
+  'keybind = global:cmd+space=toggle_quick_terminal\ncommand = /path/to/termcast'
 
 useHead(() => ({ title: t('site.title') }))
 </script>
@@ -48,10 +50,10 @@ useHead(() => ({ title: t('site.title') }))
             :to="link('/docs/usage')"
             >{{ t('home.docs') }} <span aria-hidden="true">→</span></NuxtLink
           >
-          <NuxtLink
+          <a
             class="ui-button hero-cta is-quiet"
-            :to="link('/docs/recipes')"
-            >{{ t('home.recipes') }}</NuxtLink
+            href="#quick-terminal"
+            >{{ t('home.quickTerminalCta') }}</a
           >
         </div>
       </div>
@@ -98,11 +100,46 @@ useHead(() => ({ title: t('site.title') }))
           <h3>{{ t('home.features.automate.title') }}</h3>
           <p>{{ t('home.features.automate.body') }}</p>
         </Card>
+        <Card class="feature-card">
+          <Badge>SHELL</Badge>
+          <h3>{{ t('home.features.shell.title') }}</h3>
+          <p>{{ t('home.features.shell.body') }}</p>
+        </Card>
         <Card class="feature-card is-more">
           <Badge>SOON</Badge>
           <h3>{{ t('home.features.more.title') }}</h3>
           <p>{{ t('home.features.more.body') }}</p>
         </Card>
+      </div>
+    </section>
+
+    <section
+      id="quick-terminal"
+      class="section setup-band"
+    >
+      <div class="setup-grid">
+        <div class="setup-copy">
+          <p class="eyebrow">
+            {{ t('home.setup.kicker') }}
+          </p>
+          <h2 class="section-title">
+            {{ t('home.setup.title') }}
+          </h2>
+          <p class="section-lede">
+            {{ t('home.setup.body') }}
+          </p>
+          <ol class="setup-steps">
+            <li>{{ t('home.setup.step1') }}</li>
+            <li>{{ t('home.setup.step2') }}</li>
+            <li>{{ t('home.setup.step3') }}</li>
+          </ol>
+        </div>
+        <div class="install-block setup-code">
+          <CodeBlock
+            :label="t('home.setup.exampleLabel')"
+            :code="quickTerminalConfig"
+          />
+        </div>
       </div>
     </section>
 
@@ -158,16 +195,6 @@ useHead(() => ({ title: t('site.title') }))
           <Card class="docs-card-inner">
             <h3>{{ t('home.docsUsage.title') }}</h3>
             <p>{{ t('home.docsUsage.body') }}</p>
-            <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
-          </Card>
-        </NuxtLink>
-        <NuxtLink
-          class="docs-card"
-          :to="link('/docs/recipes')"
-        >
-          <Card class="docs-card-inner">
-            <h3>{{ t('home.docsRecipes.title') }}</h3>
-            <p>{{ t('home.docsRecipes.body') }}</p>
             <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
           </Card>
         </NuxtLink>

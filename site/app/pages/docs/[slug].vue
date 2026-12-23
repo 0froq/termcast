@@ -32,7 +32,6 @@ useHead(() => ({
 
 const navItems = computed(() => [
   { value: 'usage', to: link('/docs/usage'), label: t('docs.usage') },
-  { value: 'recipes', to: link('/docs/recipes'), label: t('docs.recipes') },
   { value: 'changelog', to: link('/docs/changelog'), label: t('docs.changelog') },
 ])
 

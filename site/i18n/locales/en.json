@@ -7,7 +7,6 @@
   },
   "nav": {
     "docs": "Docs",
-    "recipes": "Recipes",
     "changelog": "Changelog",
     "github": "GitHub",
     "language": "Language",
@@ -22,7 +21,6 @@
     "copied": "Copied",
     "copyFailed": "Copy failed",
     "docs": "Read the docs",
-    "recipes": "Quick terminal recipes",
     "screenshotAlt": "Animated termcast terminal cycling through currency conversion, unit conversion, emoji search, clipboard image preview and a system command",
     "featuresTitle": "One query, every source.",
     "featuresLede": "Ranking blends fzf matching with source weight, usage count and recency. The result is a launcher that learns which apps and commands you actually use.",
@@ -50,6 +48,10 @@
       "more": {
         "title": "More to come",
         "body": "New sources and integrations are on the way."
+      },
+      "shell": {
+        "title": "Persistent shell",
+        "body": "Type > and a space for a real login shell inside termcast. Aliases, prompts, history and running programs stay alive across views."
       }
     },
     "gallery": {
@@ -66,20 +68,25 @@
       "title": "Usage",
       "body": "Install termcast, learn the keys, shell integration and prefix views."
     },
-    "docsRecipes": {
-      "title": "Recipes",
-      "body": "Manual quick-terminal setups for Ghostty, Rex, tmux and other terminals."
-    },
     "docsChangelog": {
       "title": "Changelog",
       "body": "What shipped in each version and what changed along the way."
     },
-    "docsCta": "View documentation"
+    "docsCta": "View documentation",
+    "quickTerminalCta": "Quick Terminal setup",
+    "setup": {
+      "kicker": "Quick Terminal",
+      "title": "One hotkey for launcher and shell.",
+      "body": "Keep termcast running in your terminal's Quick Terminal and bind that Quick Terminal to the shortcut you already reach for. The embedded shell means one surface is enough: type > followed by a space to open a real login shell, then Esc at an empty prompt or Ctrl+] to return to the launcher.",
+      "step1": "Run termcast in your Quick Terminal and leave it open.",
+      "step2": "Bind the Quick Terminal toggle to a global shortcut such as cmd+space.",
+      "step3": "Type > and a space for the persistent shell; Esc at the prompt returns to termcast.",
+      "exampleLabel": "Ghostty example"
+    }
   },
   "docs": {
     "label": "Docs",
     "usage": "Usage",
-    "recipes": "Recipes",
     "changelog": "Changelog",
     "backHome": "Back home",
     "notFound": "This page does not exist."
