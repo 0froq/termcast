@@ -436,7 +436,7 @@ textarea {
 
 .term-demo-row {
   display: grid;
-  grid-template-columns: 1.6ch 5.2ch minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: 1.6ch 5.2ch minmax(0, 1.5fr) minmax(0, 0.75fr);
   column-gap: 0.9ch;
   align-items: baseline;
   padding: 0.06em 0.3em;
