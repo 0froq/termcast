@@ -12,7 +12,22 @@ Build termcast from source with Go 1.26 or newer, Xcode command line tools and c
 go install github.com/0froq/termcast/cmd/termcast@latest
 ```
 
-From a checkout:
+From a checkout, build and install locally:
+
+```sh
+make install
+scripts/install.sh --help
+```
+
+`make install` runs `scripts/install.sh`, which builds from the checkout and
+installs `termcast` to `~/.local/bin` by default. Use `--prefix DIR` or
+`--bin-dir DIR` to choose another location. By default it also runs
+`<install-dir>/termcast shell install`; pass `--no-shell` to skip the zsh
+integration. Re-run the script to update. `scripts/install.sh --uninstall` (or
+`make uninstall`) removes the binary and managed zsh integration while leaving
+config and data files unchanged.
+
+Other checkout targets:
 
 ```sh
 make build
@@ -102,4 +117,8 @@ termcast web --no-open
 
 ## Configuration
 
-The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`. Script commands are scanned from `[scripts] dirs` and read metadata from leading `# @termcast.*` comment headers.
+The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`.
+
+## Script command examples
+
+Executable scripts in `[scripts] dirs` (default `~/.config/termcast/scripts`) use leading `# @termcast.*` comments for metadata and support `silent`, `inline` and `fullOutput` modes. Ready-to-use examples live in `examples/scripts/`: `git-branch.sh` copies the current branch or detached commit, and `timestamp.sh` prompts for an optional `strftime` format. Copy them to your scripts directory or add the checkout's `examples/scripts` path to `[scripts] dirs`; keep them executable.

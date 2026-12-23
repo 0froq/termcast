@@ -63,7 +63,23 @@ toolchain switches automatically when supported), Xcode command line tools
 go install github.com/0froq/termcast/cmd/termcast@latest
 ```
 
-From a checkout:
+From a checkout, build and install locally:
+
+```sh
+make install         # builds and installs to ~/.local/bin/termcast
+make install PREFIX="$HOME/.local" INSTALL_FLAGS="--no-shell"
+scripts/install.sh --help
+```
+
+`scripts/install.sh` (also invoked by `make install`) builds from the checkout
+and atomically replaces `<prefix>/bin/termcast` (default prefix `~/.local`).
+By default it then runs `<prefix>/bin/termcast shell install`. Pass
+`--no-shell` to skip zsh integration, or `--prefix DIR` / `--bin-dir DIR` to
+choose another location. Re-run it to update. `scripts/install.sh --uninstall`
+(or `make uninstall`) removes the binary and managed zsh integration and leaves
+config and data files alone. The installer only edits the managed shell block
+and snippet, never other dotfile content, and does not add the install
+directory to your PATH.
 
 ```sh
 make build          # builds ./termcast
@@ -71,8 +87,7 @@ make dist           # builds dist/termcast_<version>_darwin_<arch>.tar.gz and SH
 make check          # gofmt check, go vet, go test, build
 ```
 
-A Homebrew formula is not included in this initial version; `go install` or
-`make build` is supported.
+Homebrew, code signing, notarization and auto-updates are not included yet.
 
 ## Website
 
@@ -150,6 +165,9 @@ Install the zsh integration after installing the binary:
 ```sh
 termcast shell install
 ```
+
+The checkout installer (`scripts/install.sh` / `make install`) runs this step
+by default; pass `--no-shell` to skip it.
 
 Open a new shell or run `source ~/.zshrc`. Typing `termcast ` (with a trailing
 space) at the zsh prompt then opens `termcast --inline` immediately. Inline mode
@@ -362,6 +380,13 @@ Modes: `silent` (default; exits after success, shows errors in the status bar),
 `fullOutput` (full-screen scrollable output, `Esc` returns). Declared arguments
 are prompted in order and passed as positional arguments; the script runs in the
 effective cwd.
+
+Two ready-to-use examples live in `examples/scripts/` (plain Script Commands,
+separate from any plugin SDK examples): `git-branch.sh` copies the current Git
+branch or short commit in `inline` mode, and `timestamp.sh` prompts for an
+optional `strftime` format. Copy them to `~/.config/termcast/scripts/` or add
+the checkout's `examples/scripts` directory to `[scripts] dirs`; scripts must
+stay executable.
 
 ## Configuration
 
@@ -584,5 +609,5 @@ python3 hack/gen-emoji.py /path/to/emojibase-json-dir > internal/emoji/data/emoj
 
 ## License
 
-No LICENSE file is included yet; repository ownership/license are pending the
-owner's decision. Third-party notices are in `THIRD_PARTY_NOTICES.md`.
+termcast is licensed under the MIT License. See [`LICENSE`](LICENSE).
+Copyright (c) 2026 froQ. Third-party notices are in `THIRD_PARTY_NOTICES.md`.

@@ -4,7 +4,10 @@ VERSION ?= 0.1.0
 GOARCH ?= $(shell $(GO) env GOARCH)
 LDFLAGS ?= -s -w -X github.com/0froq/termcast/internal/cli.Version=$(VERSION)
 
-.PHONY: build check fmt vet test clean dist
+PREFIX ?= $(HOME)/.local
+INSTALL_FLAGS ?=
+
+.PHONY: build check fmt vet test clean dist install uninstall
 
 build:
 	$(GO) build -o $(BIN) ./cmd/termcast
@@ -19,6 +22,7 @@ vet:
 	$(GO) vet ./...
 
 check:
+	sh -n scripts/install.sh
 	gofmt -l cmd internal | (! grep .)
 	$(GO) vet ./...
 	$(GO) test ./...
@@ -31,6 +35,12 @@ dist:
 	cp README.md dist/termcast-$(VERSION)/README.md
 	tar -czf dist/termcast_$(VERSION)_darwin_$(GOARCH).tar.gz -C dist termcast-$(VERSION)
 	shasum -a 256 dist/termcast_$(VERSION)_darwin_$(GOARCH).tar.gz > dist/SHA256SUMS
+
+install:
+	./scripts/install.sh --prefix "$(PREFIX)" $(INSTALL_FLAGS)
+
+uninstall:
+	./scripts/install.sh --uninstall --prefix "$(PREFIX)" $(INSTALL_FLAGS)
 
 clean:
 	rm -f $(BIN)

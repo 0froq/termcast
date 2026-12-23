@@ -6,6 +6,8 @@ order: 3
 
 ## 未发布
 
+- 加入 MIT `LICENSE`，以及支持可选 zsh 集成和卸载的本地安装脚本 `scripts/install.sh`（`make install`）。
+- 在 `examples/scripts/` 加入可直接使用的 Script Command 示例。
 - 新增 `termcast doctor` 和带校验和的 `make dist` 发布包。
 - 动作面板新增收藏/置顶、置顶排序和实时动作过滤。
 - 新增 `termcast web`，使用内嵌 xterm.js 和登录 shell 配置的本地浏览器终端。通过 iTerm2 inline image 协议渲染应用图标和剪贴板图片，并使用 1.0 行高。
