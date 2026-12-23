@@ -81,7 +81,7 @@ func LoadDir(dir string) ([]Snippet, error) {
 	return out, errors.Join(errs...)
 }
 
-var tokenRe = regexp.MustCompile(`\{(date|time|datetime)(?::([^}]*))?\}|\{clipboard\}|\{cursor\}|\{argument\s+name=(?:"([^"]*)"|'([^']*)')\}|\{input\}`)
+var tokenRe = regexp.MustCompile(`\{(date|time|datetime)(?::([^}]*))?\}|\{clipboard\}|\{argument\s+name=(?:"([^"]*)"|'([^']*)')\}|\{input\}`)
 
 // FindArgs returns the unique interactive placeholder names in order:
 // argument names from {argument name="..."} and "input" for {input}.
@@ -120,7 +120,7 @@ type RenderOptions struct {
 }
 
 // Render expands template variables. It returns ok=false when an interactive
-// argument has no supplied value. {cursor} is removed in copy mode.
+// argument has no supplied value.
 func Render(content string, opts RenderOptions) (string, bool) {
 	matches := tokenRe.FindAllStringSubmatchIndex(content, -1)
 	var b strings.Builder
@@ -154,8 +154,6 @@ func Render(content string, opts RenderOptions) (string, bool) {
 			b.WriteString(value)
 		case token == "{clipboard}":
 			b.WriteString(opts.Clipboard)
-		case token == "{cursor}":
-			// Cursor markers are dropped in copy mode.
 		default:
 			key := sub(1)
 			layout := sub(2)

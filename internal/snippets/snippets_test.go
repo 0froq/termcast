@@ -25,7 +25,7 @@ func TestLoadDirAndRender(t *testing.T) {
 title = "问候"
 description = "带名字的问候"
 keywords = ["hi", "问候"]
-content = "Hi {argument name=\"名字\"}! Today is {date}. Copy: {clipboard}{cursor}"
+content = "Hi {argument name=\"名字\"}! Today is {date}. Copy: {clipboard}"
 `)
 	writeSnippet(t, dir, "plain.toml", `
 title = "格式"
