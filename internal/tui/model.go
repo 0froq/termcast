@@ -44,6 +44,7 @@ const (
 	ModeFiles
 	ModeEmoji
 	ModeLO
+	ModeShell
 	ModePlugin
 )
 
@@ -121,6 +122,7 @@ type Options struct {
 	Config     config.Config
 	Store      *store.Store
 	Cwd        string
+	Shell      string
 	Pasteboard clipboard.Pasteboard
 	Runner     executil.Runner
 	Now        func() time.Time
@@ -131,6 +133,7 @@ type Model struct {
 	cfg            config.Config
 	store          *store.Store
 	cwd            string
+	shell          string
 	pb             clipboard.Pasteboard
 	runner         executil.Runner
 	nowFn          func() time.Time
@@ -260,11 +263,19 @@ func New(opts Options) *Model {
 	if cwd == "" {
 		cwd = "."
 	}
+	shell := strings.TrimSpace(opts.Shell)
+	if shell == "" {
+		shell = strings.TrimSpace(os.Getenv("SHELL"))
+	}
+	if shell == "" {
+		shell = "zsh"
+	}
 
 	m := &Model{
 		cfg:        cfg,
 		store:      opts.Store,
 		cwd:        cwd,
+		shell:      shell,
 		pb:         pb,
 		runner:     runner,
 		nowFn:      nowFn,
@@ -383,6 +394,8 @@ func (m *Model) placeholderFor(mode Mode) string {
 		return "Search emoji by keyword…"
 	case ModeLO:
 		return "Filter ports, frameworks or repositories…"
+	case ModeShell:
+		return "Type a shell command…"
 	case ModePlugin:
 		return m.pluginPlaceholder()
 	default:
@@ -406,18 +419,28 @@ func (m *Model) prefixEntries() []struct {
 		{m.cfg.Prefixes.Files, ModeFiles},
 		{m.cfg.Prefixes.Emoji, ModeEmoji},
 		{m.cfg.Prefixes.LO, ModeLO},
+		{m.cfg.Prefixes.Shell, ModeShell},
 	}
 }
 
 func (m *Model) matchPrefix(value string) (Mode, string, bool) {
 	space := strings.IndexByte(value, ' ')
-	if space < 0 {
-		return ModeRoot, "", false
+	token := ""
+	if space >= 0 {
+		token = strings.ToLower(value[:space])
 	}
-	token := strings.ToLower(value[:space])
 	for _, entry := range m.prefixEntries() {
 		p := strings.ToLower(strings.TrimSpace(entry.prefix))
-		if p != "" && token == p {
+		if p == "" {
+			continue
+		}
+		if p == "$" {
+			if strings.HasPrefix(strings.ToLower(value), p) {
+				return entry.mode, strings.TrimSpace(value[len(p):]), true
+			}
+			continue
+		}
+		if space >= 0 && token == p {
 			return entry.mode, strings.TrimSpace(value[space+1:]), true
 		}
 	}
@@ -446,6 +469,16 @@ func (m *Model) moveSelection(delta int) {
 }
 
 func (m *Model) recomputeRanked() {
+	if m.mode == ModeShell {
+		m.results = append([]Candidate(nil), m.candidates...)
+		if m.selected >= len(m.results) {
+			m.selected = len(m.results) - 1
+		}
+		if m.selected < 0 {
+			m.selected = 0
+		}
+		return
+	}
 	if m.mode == ModeEmoji && m.emojiLib != nil {
 		entries := m.emojiLib.Search(m.query)
 		out := make([]Candidate, 0, len(entries))
@@ -546,6 +579,8 @@ func (m *Model) rebuildCandidates() {
 		out = m.appendCandidates(out, m.emojiCands)
 	case ModeLO:
 		out = m.appendCandidates(out, m.loCands)
+	case ModeShell:
+		out = m.appendCandidates(out, m.shellCandidates())
 	case ModePlugin:
 		out = m.appendCandidates(out, m.pluginCands[m.pluginViewID])
 	}
@@ -570,6 +605,8 @@ func prefixDescription(mode Mode) (string, string) {
 		return "Emoji", "表情"
 	case ModeLO:
 		return "Local dev servers", "本地开发服务"
+	case ModeShell:
+		return "Shell commands", "Shell 命令"
 	default:
 		return "View", "视图"
 	}
@@ -585,6 +622,9 @@ func (m *Model) prefixCandidates() []Candidate {
 		desc, zh := prefixDescription(entry.mode)
 		mode := entry.mode
 		preview := fmt.Sprintf("Open the %s view.\n\nPrefix: %s (type it followed by a space at the start of the query)", desc, prefix)
+		if strings.HasPrefix(prefix, "$") {
+			preview = fmt.Sprintf("Open the %s view.\n\nPrefix: %s (type it at the start of the query)", desc, prefix)
+		}
 		out = append(out, Candidate{
 			Key:      "prefix:" + strings.ToLower(prefix),
 			Title:    prefix,

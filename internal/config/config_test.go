@@ -56,7 +56,7 @@ func TestLoadMissingUsesDefaults(t *testing.T) {
 	}
 	wantPrefixes := PrefixesConfig{
 		Apps: "app", Clipboard: "clip", Files: "file", Emoji: "emoji",
-		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo",
+		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo", Shell: "$",
 	}
 	if cfg.Prefixes != wantPrefixes {
 		t.Errorf("prefixes = %+v, want %+v", cfg.Prefixes, wantPrefixes)
@@ -157,17 +157,18 @@ alias_boost = 0
 
 func TestLoadRejectsInvalidValues(t *testing.T) {
 	cases := map[string]string{
-		"bad toml":       "[currency\nprimary = \"USD\"",
-		"bad cap code":   "[currency]\nprimary = \"US\"\n",
-		"bad cap digits": "[currency]\nsecondary = \"US1\"\n",
-		"bad source":     "[files]\nsources = [\"nope\"]\n",
-		"zero max items": "[clipboard]\nmax_items = 0\n",
-		"neg age":        "[clipboard]\nmax_age_days = -1\n",
-		"neg image mb":   "[clipboard]\nmax_image_cache_mb = -1\n",
-		"empty key":      "[keys]\naction_panel = \"\"\n",
-		"duplicate pref": "[prefixes]\napp = \"x\"\nclipboard = \"x\"\n",
-		"neg context":    "[ranking]\ncontext_boost = -1\n",
-		"neg alias":      "[ranking]\nalias_boost = -0.5\n",
+		"bad toml":               "[currency\nprimary = \"USD\"",
+		"bad cap code":           "[currency]\nprimary = \"US\"\n",
+		"bad cap digits":         "[currency]\nsecondary = \"US1\"\n",
+		"bad source":             "[files]\nsources = [\"nope\"]\n",
+		"zero max items":         "[clipboard]\nmax_items = 0\n",
+		"neg age":                "[clipboard]\nmax_age_days = -1\n",
+		"neg image mb":           "[clipboard]\nmax_image_cache_mb = -1\n",
+		"empty key":              "[keys]\naction_panel = \"\"\n",
+		"duplicate pref":         "[prefixes]\napp = \"x\"\nclipboard = \"x\"\n",
+		"duplicate shell prefix": "[prefixes]\nshell = \"app\"\n",
+		"neg context":            "[ranking]\ncontext_boost = -1\n",
+		"neg alias":              "[ranking]\nalias_boost = -0.5\n",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {

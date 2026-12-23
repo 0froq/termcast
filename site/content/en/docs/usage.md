@@ -81,8 +81,9 @@ Type a prefix followed by a space to switch sources:
 | `snip `   | Snippets          |
 | `script ` | Script commands   |
 | `lo `     | Local dev servers |
+| `$`       | Shell commands    |
 
-Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
+Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view; the default `$` shell prefix activates as soon as it is typed. Type `$` followed by a command and press Enter to run it attached to the terminal through your normal `$SHELL` with login and interactive startup files (`-ilc`), so aliases, functions and interactive programs work. termcast resumes in shell mode when the command exits, with the previous command cleared and its status in the status bar. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
 
 ## Plugins (SDK v1)
 

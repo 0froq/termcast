@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image/color"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 
@@ -228,6 +229,8 @@ func (m *Model) activePrefix() string {
 		return strings.TrimSpace(m.cfg.Prefixes.Emoji)
 	case ModeLO:
 		return strings.TrimSpace(m.cfg.Prefixes.LO)
+	case ModeShell:
+		return strings.TrimSpace(m.cfg.Prefixes.Shell)
 	case ModePlugin:
 		return strings.TrimSpace(m.pluginByID[m.pluginViewID].Prefix)
 	default:
@@ -668,6 +671,7 @@ func (m *Model) renderGuide(width, maxHeight int) []string {
 		{"sys", "system commands only"},
 		{"snip", "snippets only"},
 		{"script", "script commands only"},
+		{"$", "shell commands"},
 	}
 	for _, item := range items {
 		lines = append(lines, tagStyle.Render(fmt.Sprintf("%-6s", item[0]))+faintStyle.Render("  ")+dimStyle.Render(item[1]))
@@ -730,6 +734,11 @@ func (m *Model) emptyMessages() []string {
 			return []string{"Plugin failed: " + errText}
 		}
 		return []string{"No matching plugin items"}
+	case ModeShell:
+		return []string{
+			"Run a shell command",
+			fmt.Sprintf("%s loads your normal shell config. Commands run in %s and termcast resumes when they exit.", m.shellPath(), m.cwd),
+		}
 	default:
 		if m.query == "" {
 			return []string{"Nothing selected", "Start typing, or enter clip / file / emoji / lo followed by a space."}
@@ -983,6 +992,8 @@ func (m *Model) statusLeft() string {
 			}
 		}
 		base = "source: " + source
+	case ModeShell:
+		base = "shell: " + filepath.Base(m.shellPath())
 	}
 	if pos := m.resultPosition(); pos != "" {
 		if base == "" {

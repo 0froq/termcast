@@ -10,6 +10,7 @@ order: 3
 - 在 `examples/scripts/` 加入可直接使用的 Script Command 示例。
 - 新增 `termcast doctor` 和带校验和的 `make dist` 发布包。
 - 动作面板新增收藏/置顶、置顶排序和实时动作过滤。
+- 新增 `$` Shell 命令视图，使用本机 `$SHELL` 的登录与交互配置执行命令，并在退出后回到 termcast。
 - 通过 Bubble Tea v2 图片管线加入应用图标预览并恢复剪贴板图片预览。
 - 应用预览精简为 Bundle ID 和路径。
 - 应用搜索隐藏隐藏安装目录和嵌套的 helper app bundle。

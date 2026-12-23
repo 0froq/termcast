@@ -214,6 +214,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scriptDoneMsg:
 		return m.handleScriptDone(msg)
 
+	case shellDoneMsg:
+		return m.handleShellDone(msg)
+
 	case pluginDebounceMsg:
 		return m.handlePluginDebounce(msg)
 

@@ -46,6 +46,10 @@ designed to run offline.
 - **Script Commands** — any executable script with `# @termcast.*` header
   metadata, supporting `silent`, `inline` and `fullOutput` modes and declared
   arguments.
+- **Shell commands** — type `$` followed by a command to run it in your normal
+  `$SHELL` with its login and interactive config (`-ilc`), attached to the
+  terminal. Aliases, functions, prompts, colors and interactive programs work,
+  and termcast resumes in shell mode when the command exits.
 - **Plugins (SDK v1)** — manifests in `~/.config/termcast/plugins/*.toml`
   launch persistent JSON Lines stdio plugins that contribute root search
   results or a prefix view. Items carry searchable text, text previews, local
@@ -250,10 +254,12 @@ Typing a prefix keyword followed by a space switches to that source's view:
 | `sys ` | System commands only | `sys` |
 | `snip ` | Snippets only | `snip` |
 | `script ` | Script Commands only | `script` |
+| `$` | Shell commands (no trailing space) | `$` |
 
 Prefixes are configurable under `[prefixes]` and matched case-insensitively. A
 trailing space is required so ordinary queries such as `clippy` are not
-swallowed by a keyword. Each prefix view also appears as a `VIEW` result in the
+swallowed by a keyword; the default `$` shell prefix activates as soon as it is
+typed. Each prefix view also appears as a `VIEW` result in the
 root list; Enter opens that view. `Esc` or Backspace on an empty input returns
 to the root view. Enabled plugins can also declare their own prefix view, for
 example `demo ` from `examples/plugins/demo.toml`.
@@ -482,6 +488,7 @@ snippets = "snip"
 scripts = "script"
 system = "sys"
 lo = "lo"
+shell = "$"
 
 [emoji.aliases]
 "🥹" = ["touched", "soft"]
@@ -644,7 +651,11 @@ For terminals that cannot open a temporary tab, the fallback is to run
   macOS Accessibility permission for System Events.
 - `Ctrl+K` opens the Action Panel (the spec also mentioned Ctrl+K/Ctrl+J as
   navigation aliases; here navigation is `↑/↓`, `Ctrl+P/N/J`).
-- Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `, …).
+- Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `, …),
+  except the `$` shell prefix, which activates as soon as it is typed.
+- Shell commands run in a fresh login interactive shell (`$SHELL -ilc`) in
+  the effective cwd; directory and environment changes do not persist between
+  commands.
 - System lock uses System Events and needs Accessibility permission. Bluetooth
   toggling requires `blueutil` (`brew install blueutil`); if missing, the error
   explains the install. Wi-Fi uses `networksetup`.

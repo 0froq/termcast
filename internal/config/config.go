@@ -79,6 +79,7 @@ type PrefixesConfig struct {
 	Scripts   string `toml:"scripts"`
 	System    string `toml:"system"`
 	LO        string `toml:"lo"`
+	Shell     string `toml:"shell"`
 }
 
 type RankingConfig struct {
@@ -121,6 +122,7 @@ func Default() Config {
 			Scripts:   "script",
 			System:    "sys",
 			LO:        "lo",
+			Shell:     "$",
 		},
 		Aliases: map[string][]string{},
 		Ranking: RankingConfig{
@@ -210,6 +212,7 @@ func normalizeAndValidate(cfg *Config) error {
 		Scripts:   strings.ToLower(strings.TrimSpace(cfg.Prefixes.Scripts)),
 		System:    strings.ToLower(strings.TrimSpace(cfg.Prefixes.System)),
 		LO:        strings.ToLower(strings.TrimSpace(cfg.Prefixes.LO)),
+		Shell:     strings.ToLower(strings.TrimSpace(cfg.Prefixes.Shell)),
 	}
 	seen := map[string]string{}
 	for name, prefix := range map[string]string{
@@ -217,6 +220,7 @@ func normalizeAndValidate(cfg *Config) error {
 		"files": cfg.Prefixes.Files, "emoji": cfg.Prefixes.Emoji,
 		"snippets": cfg.Prefixes.Snippets, "scripts": cfg.Prefixes.Scripts,
 		"system": cfg.Prefixes.System, "lo": cfg.Prefixes.LO,
+		"shell": cfg.Prefixes.Shell,
 	} {
 		if prefix == "" {
 			continue
