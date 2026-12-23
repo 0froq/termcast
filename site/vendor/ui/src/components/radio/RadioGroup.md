@@ -1,6 +1,6 @@
 ---
 title: RadioGroup
-designStatus: ai-draft
+designStatus: reviewed
 description: A native fieldset of labeled radio inputs with form support.
 model:
   type: string | undefined
@@ -11,7 +11,7 @@ props:
     required: true
     description: Legend text naming the radio group.
   - name: options
-    type: "ChoiceOption<T>[]"
+    type: 'ChoiceOption<T>[]'
     required: true
     description: Options with values, labels, and optional disabled state.
   - name: name
@@ -19,11 +19,11 @@ props:
     description: Native submission key. If omitted or empty, a unique generated name is used.
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: Disable the fieldset and all its radio inputs.
   - name: required
     type: boolean
-    default: "false"
+    default: 'false'
     description: Apply the native required constraint to the radio group.
   - name: form
     type: string
@@ -36,7 +36,7 @@ The `name` is the actual native form submission key. If it is omitted or empty, 
 
 Undeclared attributes are applied to the root fieldset, not to each input. The root `id` belongs to the fieldset; each input is associated with its text through a wrapping native label, so callers do not need to provide input IDs. The component has no custom slots or events. Resetting the native form does not update the Vue model; the consumer must reset its state as well.
 
-Unlike `Choice` and `ChoiceCircle`, which are custom button radio controls without native form values or required validation, RadioGroup provides native radio inputs and form behavior. It does not automatically migrate or replace the APIs of those components.
+Unlike `Choice`, a custom button radio without native form controls or required validation, RadioGroup provides native radio inputs and form behavior. It does not automatically migrate or replace that component's API.
 
 ## Usage
 
@@ -44,7 +44,7 @@ Unlike `Choice` and `ChoiceCircle`, which are custom button radio controls witho
 <script setup lang="ts">
 import { RadioGroup } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const visibility = ref<string | undefined>()
 const options = [

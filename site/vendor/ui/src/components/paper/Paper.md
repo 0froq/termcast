@@ -1,16 +1,20 @@
 ---
 title: Paper
-designStatus: ai-draft
+designStatus: reviewed
 description: Fibre on a light sheet, specks on a dark one. Either side can be left off.
 props:
   - name: light
     type: boolean
-    default: "true"
+    default: 'true'
     description: Draw the fibre while the page is light.
   - name: dark
     type: boolean
-    default: "true"
+    default: 'true'
     description: Draw the specks while the page is dark.
+  - name: fixed
+    type: boolean
+    default: 'false'
+    description: Pin the texture to the viewport for sticky or fixed sheets that stay put while the page scrolls.
 slots:
   - name: default
     description: Content above the texture.

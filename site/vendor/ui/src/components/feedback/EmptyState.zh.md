@@ -1,6 +1,6 @@
 ---
 title: EmptyState
-designStatus: ai-draft
+designStatus: reviewed
 description: 说明空结果并提供后续操作的标题区块。
 props:
   - name: title
@@ -24,7 +24,7 @@ EmptyState 渲染一个由可见 `<h2>` 命名的 `<section>`，并可附带说�
 ```vue
 <script setup lang="ts">
 import { Button, EmptyState } from '@froq/ui'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 </script>
 
 <template>
@@ -34,9 +34,7 @@ import '@froq/ui/style.css'
       description="收藏文档后，可以在这里找到它们。"
     >
       <template #actions>
-        <Button type="button">
-          浏览文档
-        </Button>
+        <Button type="button"> 浏览文档 </Button>
       </template>
     </EmptyState>
   </div>

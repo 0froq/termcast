@@ -1,6 +1,6 @@
 ---
 title: ToastRegion
-designStatus: ai-draft
+designStatus: reviewed
 description: 为一个或多个 Toast 提供共享通知区域和 viewport。
 props:
   - name: label
@@ -13,7 +13,7 @@ props:
     description: viewport 地标的非空无障碍名称；支持替换 {hotkey}。
   - name: duration
     type: number
-    default: "5000"
+    default: '5000'
     description: Toast 默认自动关闭时长，单位毫秒；单个 Toast 的 duration 可覆盖。
   - name: hotkey
     type: string[]
@@ -25,7 +25,7 @@ props:
     description: 通知 viewport 的逻辑位置。
   - name: portalTo
     type: string | HTMLElement
-    description: Teleport 目标。默认使用最近的消费者 class 为 ui 的元素；找不到时以内联方式渲染。
+    description: Teleport 目标。默认是 document body。
 slots:
   - name: default
     description: 一个或多个 Toast 实例。
@@ -35,7 +35,7 @@ ToastRegion 必须作为所有 Toast 的共同祖先。`label` 和 `viewportLabe
 
 一个区域可以容纳多个 Toast，并共享默认持续时间以及指针、焦点和窗口失焦时的暂停状态。`duration` 默认 5000ms，单条 Toast 可覆盖。区域本身不管理消息队列、唯一 ID、异步操作结果或全局 store；调用方负责所有通知状态和生命周期。滑动关闭在区域内禁用，区域本身不添加动画。
 
-Region 的默认插槽仍包含普通子内容，并参与 SSR 渲染；ToastViewport 和 Toast 的通知内容通过 Portal 在客户端显示。未声明属性会转发给 ToastViewport。默认 portal 目标是最近的消费者 `class="ui"` 祖先；自定义目标必须由消费者提供主题和 UI token。找不到目标时以内联方式渲染。根节点不会自行添加 `.ui` 类。
+Region 的默认插槽仍包含普通子内容，并参与 SSR 渲染；ToastViewport 和 Toast 的通知内容通过 Portal 在客户端显示。未声明属性会转发给 ToastViewport。默认 portal 目标是 document body。viewport 带有 `class="ui"`，通知在页面作用域外也能读到 token。自定义目标必须存在。调用方引入 `tokens.css`。
 
 `position` 使用逻辑方向，默认 `bottom-end`。未声明属性会转发给 viewport，不会应用到外层 scope 或单条 Toast。
 
@@ -45,7 +45,7 @@ Region 的默认插槽仍包含普通子内容，并参与 SSR 渲染；ToastVie
 <script setup lang="ts">
 import { Toast, ToastRegion } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const messages = ref([
   {

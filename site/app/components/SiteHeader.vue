@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ChoiceOption, NavigationItem } from '@froq/ui'
-import { Navigation, ScrollSelect } from '@froq/ui'
+import type { ChoiceOption } from '@froq/ui'
+import { ScrollSelect } from '@froq/ui'
 import { useRoute, useRouter, useSwitchLocalePath } from '#imports'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,16 +12,16 @@ const route = useRoute()
 const router = useRouter()
 const switchLocalePath = useSwitchLocalePath()
 
-const navItems = computed<NavigationItem[]>(() => [
+const navItems = computed(() => [
   { value: 'docs', label: t('nav.docs'), href: link('/docs/usage') },
   { value: 'changelog', label: t('nav.changelog'), href: link('/docs/changelog') },
-  { value: 'github', label: t('nav.github'), href: 'https://github.com/0froq/termcast' },
+  {
+    value: 'github',
+    label: t('nav.github'),
+    href: 'https://github.com/0froq/termcast',
+    external: true,
+  },
 ])
-
-const activeNav = computed({
-  get: () => navItems.value.find(item => item.href === route.path)?.value ?? '',
-  set: () => {},
-})
 
 const localeOptions: ChoiceOption[] = [
   { value: 'en', label: 'EN' },
@@ -58,33 +58,29 @@ const language = computed({
         <span>termcast</span>
       </NuxtLink>
 
-      <Navigation
-        v-model="activeNav"
+      <nav
         class="site-nav"
-        :items="navItems"
         :aria-label="t('nav.menu')"
       >
-        <template #link="{ item, props }">
+        <template
+          v-for="item in navItems"
+          :key="item.value"
+        >
           <a
-            v-if="item.href?.startsWith('http')"
-            :class="props.class"
+            v-if="item.external"
             :href="item.href"
-            :aria-current="props['aria-current']"
             target="_blank"
             rel="noreferrer"
-            @click="props.onClick"
             >{{ item.label }}</a
           >
           <NuxtLink
             v-else
-            :to="item.href ?? '/'"
-            :class="props.class"
-            :aria-current="props['aria-current']"
-            @click="props.onClick"
+            :to="item.href"
+            :aria-current="route.path === item.href ? 'page' : undefined"
             >{{ item.label }}</NuxtLink
           >
         </template>
-      </Navigation>
+      </nav>
 
       <div
         class="lang-switch"

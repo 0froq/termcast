@@ -1,6 +1,6 @@
 ---
 title: TextArea
-designStatus: ai-draft
+designStatus: reviewed
 description: 可设置行数的多行文本框。
 model:
   type: string
@@ -13,7 +13,7 @@ props:
     description: 文本框上显示的文字标签。
   - name: rows
     type: number
-    default: "3"
+    default: '3'
     description: 可见文本行数。
 ---
 

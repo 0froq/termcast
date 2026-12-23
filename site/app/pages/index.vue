@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Card, CodeBlock, CopyButton } from '@froq/ui'
+import { Badge, Card, CodeBlock } from '@froq/ui'
 import { useHead } from '#imports'
 import { useI18n } from 'vue-i18n'
 import TermcastDemo from '../components/TermcastDemo.vue'
@@ -32,16 +32,10 @@ useHead(() => ({ title: t('site.title') }))
           <CodeBlock
             :label="t('home.installLabel')"
             :code="installCommand"
-          >
-            <template #action>
-              <CopyButton
-                :text="installCommand"
-                :label="t('home.copy')"
-                :copied-label="t('home.copied')"
-                :error-label="t('home.copyFailed')"
-              />
-            </template>
-          </CodeBlock>
+            :copy-label="t('home.copy')"
+            :copied-label="t('home.copied')"
+            :copy-error-label="t('home.copyFailed')"
+          />
         </div>
 
         <div class="hero-actions">

@@ -91,7 +91,7 @@ textarea {
   flex: 1;
 }
 
-.site-banner {
+.ui.site .site-banner {
   position: static;
 }
 
@@ -231,7 +231,7 @@ textarea {
   margin-bottom: 20px;
 }
 
-.hero-kicker .ui-badge {
+.ui.site .hero-kicker .ui-badge {
   padding: 3px 8px;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -271,13 +271,13 @@ textarea {
   margin-top: 30px;
 }
 
-.install-block .ui-code-block {
+.ui.site .install-block .ui-code-block {
   padding: 14px 16px;
   border-radius: var(--site-radius-md);
   background: var(--site-surface-solid);
 }
 
-.install-block .ui-code-block-header {
+.ui.site .install-block .ui-code-block-header {
   padding-bottom: 10px;
   color: var(--site-faint);
   font-size: 11px;
@@ -285,13 +285,13 @@ textarea {
   text-transform: uppercase;
 }
 
-.install-block .ui-code-block.is-titled .ui-code-block-pre {
+.ui.site .install-block .ui-code-block.is-titled .ui-code-block-pre {
   margin-top: 10px;
   color: var(--site-code-ink);
   font-size: 12.5px;
 }
 
-.install-block .ui-code-block-pre {
+.ui.site .install-block .ui-code-block-pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -328,15 +328,23 @@ textarea {
   margin: 0;
 }
 
-.ui-card.gallery-card {
+.ui.site .ui-card.gallery-card {
+  display: block;
+  gap: 0;
+  padding: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--terminal-line) 82%, var(--ui-fg) 18%);
   border-radius: var(--site-radius-lg);
   background: var(--terminal-bg);
   box-shadow: 0 24px 64px var(--site-shadow);
+  transform: none;
 }
 
-.ui-card.gallery-card .ui-card-body {
+.ui.site .ui-card.gallery-card:hover {
+  transform: none;
+}
+
+.ui.site .ui-card.gallery-card .ui-card-body {
   padding: 0;
 }
 
@@ -344,7 +352,10 @@ textarea {
   width: 100%;
 }
 
-.term-demo {
+.ui.site .ui-card.term-demo {
+  display: block;
+  gap: 0;
+  padding: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--terminal-line) 82%, var(--ui-fg) 18%);
   border-radius: var(--site-radius-lg);
@@ -354,9 +365,14 @@ textarea {
   font-size: clamp(10px, 1.05vw, 12.5px);
   line-height: 1.4;
   box-shadow: 0 24px 64px var(--site-shadow);
+  transform: none;
 }
 
-.ui-card.term-demo .ui-card-body {
+.ui.site .ui-card.term-demo:hover {
+  transform: none;
+}
+
+.ui.site .ui-card.term-demo .ui-card-body {
   padding: 0;
 }
 
@@ -620,41 +636,47 @@ textarea {
   gap: 14px;
 }
 
-.ui-card.feature-card {
+.ui.site .ui-card.feature-card {
+  display: flex;
+  gap: 0;
   height: 100%;
+  padding: 22px;
+  border: 1px solid var(--site-line);
   border-radius: var(--site-radius-md);
   background: var(--site-surface);
+  box-shadow: none;
   transition:
     border-color 0.2s var(--site-ease),
     transform 0.2s var(--site-ease);
 }
 
-.ui-card.feature-card:hover {
+.ui.site .ui-card.feature-card:hover {
   border-color: color-mix(in srgb, var(--site-accent) 55%, var(--site-line));
   transform: translateY(-2px);
 }
 
-.feature-card .ui-card-body {
-  padding: 22px;
+.ui.site .feature-card .ui-card-body {
+  padding: 0;
 }
 
-.feature-card .ui-badge {
+.ui.site .feature-card .ui-badge {
   margin-bottom: 18px;
 }
 
-.ui-card.feature-card.is-more {
+.ui.site .ui-card.feature-card.is-more {
   grid-column: 1 / -1;
+  padding: 16px 22px;
 }
 
-.ui-card.feature-card.is-more .ui-card-body {
+.ui.site .ui-card.feature-card.is-more .ui-card-body {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 16px;
-  padding: 16px 22px;
+  padding: 0;
 }
 
-.ui-card.feature-card.is-more .ui-badge {
+.ui.site .ui-card.feature-card.is-more .ui-badge {
   margin-bottom: 0;
 }
 
@@ -755,25 +777,30 @@ textarea {
   display: block;
 }
 
-.ui-card.docs-card-inner {
+.ui.site .ui-card.docs-card-inner {
+  display: flex;
+  gap: 0;
   height: 100%;
+  padding: 22px;
+  border: 1px solid var(--site-line);
   border-radius: var(--site-radius-md);
   background: var(--site-surface);
+  box-shadow: none;
   transition:
     border-color 0.2s var(--site-ease),
     transform 0.2s var(--site-ease);
 }
 
-.docs-card:hover .ui-card.docs-card-inner {
+.ui.site .docs-card:hover .ui-card.docs-card-inner {
   border-color: color-mix(in srgb, var(--site-accent) 55%, var(--site-line));
   transform: translateY(-2px);
 }
 
-.docs-card-inner .ui-card-body {
+.ui.site .docs-card-inner .ui-card-body {
   display: flex;
   min-height: 190px;
   flex-direction: column;
-  padding: 22px;
+  padding: 0;
 }
 
 .docs-card h3 {

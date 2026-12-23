@@ -3,17 +3,27 @@
   color-scheme: light dark;
   --ui-bg: light-dark(#f4f2ec, #111113);
   --ui-fg: light-dark(#1a1917, #f2f0ea);
-  --ui-muted: light-dark(#85837c, #918f88);
+  --ui-muted: light-dark(#6f6d66, #918f88);
   --ui-faint: light-dark(#cfccc3, #32312d);
   --ui-line: light-dark(rgb(26 25 23 / 12%), rgb(242 240 234 / 10%));
   --ui-wash: color-mix(in srgb, var(--ui-fg) 6%, transparent);
-  --ui-accent: light-dark(#e8431f, #ff6242);
+  --ui-line-strong: color-mix(in srgb, var(--ui-fg) 45%, transparent);
+  --ui-scrim: light-dark(rgb(26 25 23 / 35%), rgb(0 0 0 / 65%));
+  /* Default accent is the ink: near black on light, near white on dark. */
+  --ui-accent: var(--ui-fg);
+  --ui-danger: light-dark(#b8403f, #f28885);
+  --ui-caution: light-dark(#dbb800, #dbb800);
+  --ui-caution-text: light-dark(#8f7a00, #dbb800);
+  --ui-info: light-dark(#007a79, #26c2c1);
+  --ui-success: light-dark(#2a7a3c, #73c07f);
   --ui-font-display:
-    'Instrument Serif', 'Iowan Old Style', georgia, 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
+    'Instrument Serif', 'Iowan Old Style', georgia, 'Songti SC', 'Noto Serif SC',
+    'Source Han Serif SC', serif;
   --ui-font-text:
-    'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB',
-    'Noto Sans SC', sans-serif;
-  --ui-font-meta: 'Geist Mono Variable', 'Geist Mono', ui-monospace, sfmono-regular, menlo, monospace;
+    'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'PingFang SC',
+    'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+  --ui-font-meta:
+    'Geist Mono Variable', 'Geist Mono', ui-monospace, sfmono-regular, menlo, monospace;
   --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ui-dur: 0.35s;
   --ui-radius-sm: 1px;
@@ -30,4 +40,55 @@
 .ui[data-theme='dark'],
 [data-theme='dark'] .ui {
   color-scheme: dark;
+}
+
+/* Corners are superellipses, not circular arcs. Chrome and Firefox shape them, Safari
+   ignores the property and keeps the arc that border-radius already draws. At 1px to 10px
+   the two are near identical, so the missing fallback costs nothing. */
+.ui,
+.ui * {
+  corner-shape: squircle;
+}
+
+/* A thin accent line for every scroller inside the scope. Firefox gets scrollbar-width and
+   scrollbar-color; WebKit and Blink get a 4px track with a 1px line drawn down its centre. */
+.ui,
+.ui * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-accent) transparent;
+}
+
+.ui *::-webkit-scrollbar,
+.ui::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.ui *::-webkit-scrollbar-track,
+.ui::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ui *::-webkit-scrollbar-thumb,
+.ui::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    transparent 1.5px,
+    var(--ui-accent) 1.5px,
+    var(--ui-accent) 2.5px,
+    transparent 2.5px
+  );
+}
+
+.ui *::-webkit-scrollbar-thumb:horizontal,
+.ui::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(
+    to bottom,
+    transparent 1.5px,
+    var(--ui-accent) 1.5px,
+    var(--ui-accent) 2.5px,
+    transparent 2.5px
+  );
 }

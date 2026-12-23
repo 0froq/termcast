@@ -1,6 +1,6 @@
 ---
 title: DatePicker
-designStatus: ai-draft
+designStatus: reviewed
 description: A localized date field with a popover calendar and hidden form value.
 model:
   type: string
@@ -38,29 +38,33 @@ props:
   - name: closeLabel
     type: string
     required: true
-    description: Text for the button that closes the calendar popover.
+    description: Kept so existing callers still compile. The panel no longer renders a close control.
   - name: min
     type: string
     description: Inclusive minimum selectable date in YYYY-MM-DD form.
   - name: max
     type: string
     description: Inclusive maximum selectable date in YYYY-MM-DD form.
+  - name: native
+    type: boolean
+    default: 'false'
+    description: Renders the platform `type="date"` field instead of the calendar popover.
   - name: today
     type: string
     description: Optional caller-supplied YYYY-MM-DD marker; no local-today value is inferred by the component.
   - name: isDateDisabled
-    type: "(date: string) => boolean"
+    type: '(date: string) => boolean'
     description: Callback that disables a Gregorian date string.
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: Disable the trigger and clearing; the displayed popup is closed while disabled.
   - name: readonly
     type: boolean
-    default: "false"
+    default: 'false'
     description: Allow browsing but prevent selection and clearing.
   - name: weekStartsOn
-    type: "0 | 1 | 2 | 3 | 4 | 5 | 6"
+    type: '0 | 1 | 2 | 3 | 4 | 5 | 6'
     description: First weekday, from Sunday (0) through Saturday (6); defaults from the locale.
   - name: dir
     type: "'ltr' | 'rtl'"
@@ -72,7 +76,7 @@ props:
     type: string
     description: Optional HTML form ID for the hidden date input.
   - name: portalTo
-    type: "string | HTMLElement"
+    type: 'string | HTMLElement'
     description: Teleport target. Defaults to the nearest ancestor with class ui; without one, content renders inline on the client.
 slots:
   - name: day
@@ -83,13 +87,17 @@ DatePicker displays a locale-formatted field and opens a single-month, six-week 
 
 Selecting a day closes the popover, including selecting the same day again. The picker prevents deselection by clicking the selected day; use the clear button, labeled by `clearLabel`, to set the model to `''` and close the popup. `readonly` still allows opening and browsing but prevents selection and clearing. `disabled` closes the displayed popup and disables the trigger and clear control; it does not automatically rewrite `v-model:open`. That separate boolean model defaults to `false`.
 
-`min`, `max`, and `isDateDisabled` constrain calendar selection. A non-empty invalid Gregorian date, invalid bound, or `min` later than `max` throws a `RangeError`; years 0001 through 9999 are supported. Values supplied externally that fall outside the bounds or match a disabled date are retained rather than corrected. With `name`, DatePicker submits the selected ISO string through a hidden input, optionally associated to a form using `form`. It does not provide native `required`, `min`, or `max` form validation; use `DateInput` or consumer-owned validation if native validation is required.
+`native` swaps the whole affordance for the platform `type="date"` field on the same value line: no calendar popover, no chevrons, display and picking belong to the browser, and `min`, `max`, `name`, `form`, `disabled`, and `readonly` become the platform's own attributes, so native constraint validation works. The calendar copy props are still part of the contract and are unused in that mode. Use it where the platform picker is the better answer: mobile, or a form that relies on native validation.
+
+The trigger draws the same value line Select and Combobox use: one hairline under the value, no box, no radius, 15px `--ui-font-text`, `--ui-line-strong` under the gaze, and `--ui-accent` while focused or open. The empty state shows the placeholder in `--ui-muted`.
+
+`min`, `max`, and `isDateDisabled` constrain calendar selection. A non-empty invalid Gregorian date, invalid bound, or `min` later than `max` throws a `RangeError`; years 0001 through 9999 are supported. Values supplied externally that fall outside the bounds or match a disabled date are retained rather than corrected. With `name`, DatePicker submits the selected ISO string through a hidden input, optionally associated to a form using `form`. The calendar presentation does not provide native `required`, `min`, or `max` form validation; use `native` or consumer-owned validation when native validation is required.
 
 `class` and `style` are applied to the outer field wrapper. Other undeclared attributes are applied to the trigger button; an `id` therefore labels that button, not the hidden input. `name` and `form` are explicit props for the hidden input. The `day` slot receives `{ date, day, selected, disabled, today }` and renders inside a day button, so its content should remain non-interactive.
 
-Opening the popover moves focus into the calendar, targeting a day marked `data-focused`, then the first enabled button (typically a month-navigation button), with the calendar root as a final fallback. Calendar arrow keys move between days; Enter/Space select; Tab follows native focus order through the calendar and close button. Escape and outside interaction close the popover through Reka UI. Closing from the picker returns focus to its trigger; outside dismissal leaves focus with the outside target. The component does not provide range selection, month/year dropdowns, extra paging keys, or swipe gestures.
+Opening the popover moves focus into the calendar, targeting a day marked `data-focused`, then the first enabled button (typically a month-navigation button), with the calendar root as a final fallback. Calendar arrow keys move between days; Enter/Space select; Tab follows native focus order through the calendar. Selecting a day, Escape, or an outside pointer closes the popover. There is no close button in the panel. Closing from the picker returns focus to its trigger; outside dismissal leaves focus with the outside target. A date range is `DateRangePicker`, not a mode of DatePicker. DatePicker does not provide month/year dropdowns, extra paging keys, or swipe gestures.
 
-By default, the popover is teleported to the nearest consumer ancestor with class `.ui`; without one, it renders inline on the client. A custom `portalTo` target must exist and provide the consumer's theme and UI tokens. Import `style.css` and provide the `.ui` scope in the consumer.
+By default, the popover is teleported to the nearest consumer ancestor with class `.ui`; without one, it renders inline on the client. A custom `portalTo` target must exist and provide the consumer's theme and UI tokens. Import `tokens.css` and provide the `.ui` scope in the consumer.
 
 ## Usage
 
@@ -99,7 +107,7 @@ Clearing returns focus to the trigger before the clear button becomes disabled. 
 <script setup lang="ts">
 import { DatePicker } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const deliveryDate = ref('')
 const open = ref(false)

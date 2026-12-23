@@ -1,10 +1,10 @@
 ---
 title: Tooltip
-designStatus: ai-draft
+designStatus: reviewed
 description: 显示在可聚焦触发元素旁的简短文字提示。
 model:
   type: boolean
-  default: "false"
+  default: 'false'
   description: 提示是否打开。
 props:
   - name: text
@@ -13,11 +13,11 @@ props:
     description: 简短且不含交互的提示文字。
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: 禁止提示交互，但不禁用触发元素，也不阻止父组件更新模型。
   - name: delayDuration
     type: number
-    default: "500"
+    default: '500'
     description: 毫秒延迟，最小为零；非有限值会回退到 500。
   - name: side
     type: "'top' | 'right' | 'bottom' | 'left'"
@@ -29,10 +29,10 @@ props:
     description: 相对触发元素的首选对齐方式。
   - name: sideOffset
     type: number
-    default: "8"
+    default: '8'
     description: 触发元素与提示内容之间的像素距离。
   - name: portalTo
-    type: "string | HTMLElement"
+    type: 'string | HTMLElement'
     description: Teleport 目标。默认使用最近的消费者 class 为 ui 的元素；找不到时以内联方式渲染。
 slots:
   - name: default
@@ -51,7 +51,7 @@ Tooltip 在可聚焦触发元素旁显示简短文字。默认插槽必须最终
 <script setup lang="ts">
 import { Tooltip } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const open = ref(false)
 </script>
@@ -66,9 +66,7 @@ const open = ref(false)
       :side-offset="8"
       :delay-duration="500"
     >
-      <button type="button">
-        复制
-      </button>
+      <button type="button"> 复制 </button>
     </Tooltip>
   </div>
 </template>

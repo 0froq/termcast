@@ -1,6 +1,6 @@
 ---
 title: Sidebar
-designStatus: ai-draft
+designStatus: reviewed
 description: Grouped navigation with nested links, optional folding and a traveling selection frame.
 model:
   type: string
@@ -15,6 +15,9 @@ props:
     type: boolean
     default: 'false'
     description: Allow top-level items with children to fold. Group headings never fold.
+  - name: current
+    type: '(item: SidebarItem) => \'page\' | \'location\' | false | undefined'
+    description: Decide which item is current. Defaults to comparing item.value with v-model. 'location' marks an in-page anchor.
 slots:
   - name: link
     description: Receives item and props. Bind props to your link to preserve selection, classes and accessibility.
@@ -24,7 +27,7 @@ Sidebar displays one column with indented child links and guide lines. The selec
 
 `v-model` contains an item's `value`, not a route. Sidebar does not depend on a router. By default it renders anchors using `href`; items without `href` only change selection. Modified clicks keep normal link behavior without changing selection.
 
-When `foldable` is enabled, inactive top-level branches begin collapsed. A separate button folds children without navigating. Selecting an item opens its top-level branch. Manually folding the selected branch moves the frame to its parent.
+When `foldable` is enabled, inactive top-level branches begin collapsed. A separate button folds children without navigating. Selecting an item opens its top-level branch. Manually folding the selected branch moves the frame to its parent and keeps the current child in a row under the branch. When the selection leaves, that row closes with the same height transition instead of disappearing.
 
 ## Usage
 
@@ -33,17 +36,21 @@ When `foldable` is enabled, inactive top-level branches begin collapsed. A separ
 import type { SidebarGroup } from '@froq/ui'
 import { Sidebar } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const active = ref('install')
-const groups: SidebarGroup[] = [{
-  label: 'Guide',
-  items: [{
-    value: 'start',
-    label: 'Getting started',
-    children: [{ value: 'install', label: 'Installation' }],
-  }],
-}]
+const groups: SidebarGroup[] = [
+  {
+    label: 'Guide',
+    items: [
+      {
+        value: 'start',
+        label: 'Getting started',
+        children: [{ value: 'install', label: 'Installation' }],
+      },
+    ],
+  },
+]
 </script>
 
 <template>

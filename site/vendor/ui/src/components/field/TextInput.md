@@ -1,6 +1,6 @@
 ---
 title: TextInput
-designStatus: ai-draft
+designStatus: reviewed
 description: A labeled single-line text field with a small set of input types.
 model:
   type: string

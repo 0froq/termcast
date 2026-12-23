@@ -1,6 +1,6 @@
 ---
 title: RadioGroup
-designStatus: ai-draft
+designStatus: reviewed
 description: 支持表单提交的原生单选输入组。
 model:
   type: string | undefined
@@ -11,7 +11,7 @@ props:
     required: true
     description: 为单选组命名的 legend 文字。
   - name: options
-    type: "ChoiceOption<T>[]"
+    type: 'ChoiceOption<T>[]'
     required: true
     description: 含 value、label 和可选禁用状态的选项。
   - name: name
@@ -19,11 +19,11 @@ props:
     description: 原生表单提交键；省略或为空时使用自动生成的唯一名称。
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: 禁用 fieldset 及其中所有单选输入。
   - name: required
     type: boolean
-    default: "false"
+    default: 'false'
     description: 对该单选组应用原生必填约束。
   - name: form
     type: string
@@ -36,7 +36,7 @@ RadioGroup 渲染原生 `<fieldset>` 和 `<legend>`，内部是带标签的 radi
 
 未声明的属性会应用到根 fieldset，而不是每个 input。根 `id` 属于 fieldset；每个 input 都通过外层原生 label 与文字关联，调用方无需为 input 提供 ID。组件没有自定义插槽或事件。重置原生表单不会更新 Vue 模型，消费端也需要重置自己的状态。
 
-与不包含原生表单值或必填校验的自定义按钮单选控件 `Choice`、`ChoiceCircle` 不同，RadioGroup 提供原生 radio input 和表单行为。它不会自动迁移或替换这些组件的 API。
+与不包含原生表单控件或必填校验的自定义按钮单选 `Choice` 不同，RadioGroup 提供原生 radio input 和表单行为。它不会自动迁移或替换那个组件的 API。
 
 ## 用法
 
@@ -44,7 +44,7 @@ RadioGroup 渲染原生 `<fieldset>` 和 `<legend>`，内部是带标签的 radi
 <script setup lang="ts">
 import { RadioGroup } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const visibility = ref<string | undefined>()
 const options = [

@@ -1,6 +1,6 @@
 ---
 title: Combobox
-designStatus: ai-draft
+designStatus: reviewed
 description: 支持搜索和单选或多选的带标签组合框。
 model:
   type: string | string[]
@@ -29,18 +29,18 @@ props:
     description: 没有匹配项且未提供 empty 插槽时显示的文字。
   - name: placeholder
     type: string
-    description: 输入框占位文字。
+    description: 输入框占位文字。写成动作（「搜索框架」），不要写成陈述（「选择一个框架」）；理由见下。
   - name: multiple
     type: boolean
-    default: "false"
-    description: 启用多选；model 为字符串数组，已选项以只读 chip 显示。
+    default: 'false'
+    description: 启用多选；model 为字符串数组，已选标签在字段内以逗号分隔显示，标签行右侧显示已选数量。
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: 禁用组合框及其选择和清除操作。
   - name: ignoreFilter
     type: boolean
-    default: "false"
+    default: 'false'
     description: 禁用内置选项过滤，供调用方提供已筛选的选项。
   - name: name
     type: string
@@ -64,11 +64,17 @@ Combobox 用于在固定选项中搜索和选择，不支持自由创建选项�
 
 组件还支持 `v-model:search` 和 `v-model:open`。`search` 表示输入框当前文字，可能是用户查询，也可能是已选选项的显示标签；选择选项或输入框失焦时，Reka UI 会自动重置该值，因此它不是只包含用户查询的状态。`open` 表示选项列表是否展开。内部清除按钮会在自身变为禁用前将焦点移回输入框，然后同时清空选中值和搜索文字、关闭列表；单独删除搜索文字不会清除选中值。
 
-多选时，已选值显示为只读 chip。要取消选择，请在选项列表中再次选择对应选项；chip 不提供删除按钮。模型中的未知 value 会保留，并以原 value 作为显示文字，不会自动丢弃。`ignoreFilter` 用于关闭内置筛选、由调用方传入筛选后的 `options`；异步请求的竞态和加载状态由调用方管理。`emptyLabel` 是 empty 插槽的默认内容。
+多选时，输入框内以逗号分隔显示已选标签，标签行右侧的计数说明这一项可以多选。要取消选择，请在选项列表中再次选择对应选项。在这段文字后再输入逗号和空格，选项列表只按空格之后的文字筛选，已选标签不算进查询。模型中的未知 value 会保留，并以原 value 作为显示文字，不会自动丢弃。`ignoreFilter` 用于关闭内置筛选、由调用方传入筛选后的 `options`；异步请求的竞态和加载状态由调用方管理。`emptyLabel` 是 empty 插槽的默认内容。
 
 `name` 将选中项 ID（即 `value`）提交为表单值，不会提交输入文字。透传的 `required` 会校验输入框文字，并不能保证用户选中了一个选项；若业务要求必须从选项中选择，请使用 Select 或 RadioGroup，或由调用方自行验证。`id` 由组件生成并用于关联可见标签，透传的 `id` 会被组件值覆盖。`class` 和 `style` 应用到外层包装；其他未声明属性会转发给内部输入框。
 
 `option` 插槽接收 `{ option, selected }`，用于替换选项标签；不要放入按钮等交互后代。`empty` 插槽用于替换无匹配结果提示。组件的选项列表默认 Teleport 到最近的消费者 `class="ui"` 元素；找不到时以内联方式渲染。自定义 `portalTo` 目标需由调用方提供 UI token 和主题样式。样式和字体作用域由调用方提供；组件不会自行添加 `.ui`。
+
+输入框与 Select 触发面完全相同：值下方一条细线，没有框、没有圆角，15px `--ui-font-text`，悬停转 `--ui-line-strong`，聚焦转 `--ui-accent`。清除叉和 chevron 都落在这条线上，表面不再自带边框。点击输入区域会打开列表，和 Select 的触发面一样；chevron 负责开关。仅聚焦不会打开，所以用 Tab 走过一个表单时列表保持收起。字段撑满容器，最宽 16rem。列表至少和字段一样宽，某行更长时再加宽，但不超过视口。
+
+正因为和 Select 共用同一个表面，placeholder 是鼠标用户唯一能看出「这里可以打字」的地方。它必须写成动作（「搜索框架」「输入以筛选」），不要写成陈述（「选择一个框架」）；用陈述时空的 Combobox 和空的 Select 会长得一样。
+
+选项列表与 Menu、Select 相同：`--ui-line` 细线、圆角 0、无阴影、12px `--ui-font-meta`。高亮行是 `--ui-fg` 文字加 `--ui-wash` 底色。选中项保持 `--ui-fg`，并在起始侧槽位放 3px `--ui-accent` 胶囊。`option` 插槽只替换标签，不负责画这个圆点。见[语言](/docs/language)。
 
 ## 用法
 
@@ -79,7 +85,7 @@ Combobox 用于在固定选项中搜索和选择，不支持自由创建选项�
 import type { ChoiceOption } from '@froq/ui/vue'
 import { Combobox } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const selected = ref<string[]>(['vue'])
 const search = ref('')

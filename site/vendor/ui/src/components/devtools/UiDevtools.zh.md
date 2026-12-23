@@ -1,6 +1,6 @@
 ---
 title: UiDevtools
-designStatus: ai-draft
+designStatus: reviewed
 description: 开发用浮层，显示页面上哪些组件来自组件库，哪些是项目自己写的。
 props:
   - name: library
@@ -22,7 +22,7 @@ UiDevtools 在右下角放一个小按钮 `ui`，点开是一个面板，把页�
 ```vue
 <script setup lang="ts">
 import { UiDevtools } from '@froq/ui'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 </script>
 
 <template>

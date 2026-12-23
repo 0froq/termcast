@@ -14,7 +14,7 @@ const options = [
 </script>
 
 <template>
-  <div style="display: grid; gap: 24px; width: min(100%, 320px)">
+  <div style="display: grid; gap: 24px">
     <Combobox
       v-model="single"
       label="Framework"

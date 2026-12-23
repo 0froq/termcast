@@ -1,6 +1,6 @@
 ---
 title: ScrollSelect
-designStatus: ai-draft
+designStatus: reviewed
 description: 面向短列表的紧凑单选器，用滚轮或方向键逐条切换。
 model:
   type: string

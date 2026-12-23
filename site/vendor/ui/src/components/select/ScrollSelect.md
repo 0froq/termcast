@@ -1,6 +1,6 @@
 ---
 title: ScrollSelect
-designStatus: ai-draft
+designStatus: reviewed
 description: A compact single-value picker for short lists, stepped by wheel or arrow keys.
 model:
   type: string

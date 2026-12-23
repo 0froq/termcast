@@ -1,33 +1,24 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import WordSwap from './WordSwap.vue'
 
-const props = withDefaults(defineProps<{
-  label: string
-  onLabel?: string
-  offLabel?: string
-  disabled?: boolean
-}>(), {
-  onLabel: 'on',
-  offLabel: 'off',
-  disabled: false,
-})
+withDefaults(
+  defineProps<{
+    label: string
+    onLabel?: string
+    offLabel?: string
+    disabled?: boolean
+  }>(),
+  {
+    onLabel: 'on',
+    offLabel: 'off',
+    disabled: false,
+  },
+)
+defineSlots<{
+  off?: () => unknown
+  on?: () => unknown
+}>()
 const model = defineModel<boolean>({ default: false })
-
-const off = ref<HTMLElement>()
-const on = ref<HTMLElement>()
-const width = ref(0)
-
-function measure(): void {
-  width.value = (model.value ? on.value : off.value)?.offsetWidth ?? 0
-}
-
-watch([model, () => props.onLabel, () => props.offLabel], () => nextTick(measure))
-
-onMounted(async () => {
-  measure()
-  await document.fonts?.ready
-  measure()
-})
 </script>
 
 <template>
@@ -35,19 +26,64 @@ onMounted(async () => {
     type="button"
     role="switch"
     class="ui-toggle"
-    :style="width ? { width: `${width}px` } : undefined"
     :aria-checked="model"
     :aria-label="label"
     :disabled="disabled"
     @click="!disabled && (model = !model)"
   >
-    <span
-      ref="off"
-      :class="{ 'is-on': !model }"
-    >{{ offLabel }}</span>
-    <span
-      ref="on"
-      :class="{ 'is-on': model }"
-    >{{ onLabel }}</span>
+    <WordSwap
+      :on="model"
+      :off-label="offLabel"
+      :on-label="onLabel"
+    >
+      <template #off>
+        <slot name="off" />
+      </template>
+      <template #on>
+        <slot name="on" />
+      </template>
+    </WordSwap>
   </button>
 </template>
+
+<style scoped>
+/*Toggle: two words in one slot, the other rolls in. Inherits the font of the line it sits in.*/
+.ui-toggle {
+  display: inline-grid;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--ui-line-strong);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  clip-path: inset(0 -0.3em);
+  transition:
+    border-color 0.3s var(--ui-ease),
+    width 0.55s var(--ui-ease);
+}
+
+.ui-toggle:hover {
+  border-bottom-style: solid;
+  border-bottom-color: var(--ui-fg);
+}
+
+/* The dashed rule is the whole affordance, so focus needs a second channel. */
+.ui-toggle:focus-visible {
+  outline: 1px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+
+.ui-toggle:disabled {
+  border-bottom: 1px dashed var(--ui-line);
+  color: var(--ui-muted);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-toggle {
+    transition: none;
+  }
+}
+</style>

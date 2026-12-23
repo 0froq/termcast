@@ -1,6 +1,6 @@
 ---
 title: Badge
-designStatus: ai-draft
+designStatus: reviewed
 description: A small inline label with muted or accent tone.
 props:
   - name: tone
@@ -19,15 +19,13 @@ Badge renders a `<span>` for a short inline label. Choose the muted or accent to
 ```vue
 <script setup lang="ts">
 import { Badge } from '@froq/ui'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 </script>
 
 <template>
   <div class="ui">
     <Badge>Draft</Badge>
-    <Badge tone="accent">
-      Updated
-    </Badge>
+    <Badge tone="accent"> Updated </Badge>
   </div>
 </template>
 ```

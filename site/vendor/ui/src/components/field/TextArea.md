@@ -1,6 +1,6 @@
 ---
 title: TextArea
-designStatus: ai-draft
+designStatus: reviewed
 description: A labeled multiline text field with configurable row count.
 model:
   type: string
@@ -13,7 +13,7 @@ props:
     description: Visible text label for the textarea.
   - name: rows
     type: number
-    default: "3"
+    default: '3'
     description: Number of visible text rows.
 ---
 

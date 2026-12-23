@@ -1,10 +1,10 @@
 ---
 title: Accordion
-designStatus: ai-draft
+designStatus: reviewed
 description: A group of collapsible panels with single or multiple open values.
 model:
   type: string[]
-  default: "[]"
+  default: '[]'
   description: Values of the open items.
 props:
   - name: items
@@ -13,11 +13,11 @@ props:
     description: Items with stable, unique values and labels; each may be disabled.
   - name: multiple
     type: boolean
-    default: "false"
+    default: 'false'
     description: Allow more than one item to be open at a time.
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: Disable toggling for every item.
 slots:
   - name: default
@@ -34,7 +34,7 @@ Each trigger reuses Collapsible's native button behavior, including Enter and Sp
 <script setup lang="ts">
 import { Accordion } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const openItems = ref<string[]>([])
 const items = [

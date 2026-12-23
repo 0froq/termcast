@@ -2,29 +2,35 @@
 import {
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogOverlay,
   AlertDialogPortal,
   AlertDialogRoot,
-  AlertDialogTitle,
   AlertDialogTrigger,
 } from 'reka-ui'
 import { useSlots, useTemplateRef } from 'vue'
 import { usePortalTarget } from '../../vue'
 import Button from '../button/Button.vue'
+import DialogFrame from './DialogFrame.vue'
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<{
-  title: string
-  description: string
-  cancelLabel: string
-  confirmLabel: string
-  triggerLabel?: string
-  disabled?: boolean
-  pending?: boolean
-  confirmDisabled?: boolean
-  portalTo?: string | HTMLElement
-}>(), { disabled: false, pending: false, confirmDisabled: false })
+const props = withDefaults(
+  defineProps<{
+    title: string
+    description: string
+    cancelLabel: string
+    confirmLabel: string
+    triggerLabel?: string
+    disabled?: boolean
+    pending?: boolean
+    confirmDisabled?: boolean
+    portalTo?: string | HTMLElement
+    /** Backdrop material. `blur` frosts the page behind the scrim; `dim` leaves it sharp. */
+    backdrop?: 'blur' | 'dim'
+    /** The confirm button. `danger` colours it for a destructive action; `neutral` leaves the plain button. */
+    tone?: 'neutral' | 'danger'
+  }>(),
+  { disabled: false, pending: false, confirmDisabled: false, backdrop: 'blur', tone: 'danger' },
+)
 const emit = defineEmits<{ confirm: [event: MouseEvent] }>()
 defineSlots<{
   trigger?: () => unknown
@@ -35,11 +41,9 @@ const slots = useSlots()
 const scope = useTemplateRef<HTMLElement>('scope')
 const target = usePortalTarget(scope)
 function confirm(event: MouseEvent) {
-  if (props.pending || props.confirmDisabled)
-    return
+  if (props.pending || props.confirmDisabled) return
   emit('confirm', event)
-  if (!event.defaultPrevented)
-    model.value = false
+  if (!event.defaultPrevented) model.value = false
 }
 </script>
 
@@ -62,40 +66,71 @@ function confirm(event: MouseEvent) {
         :to="portalTo ?? target"
         :disabled="!portalTo && !target"
       >
-        <AlertDialogOverlay class="ui-dialog-overlay" />
+        <AlertDialogOverlay
+          class="ui ui-dialog-overlay"
+          :class="`is-${backdrop}`"
+        />
         <AlertDialogContent
           v-bind="$attrs"
-          class="ui-dialog-content ui-alert-dialog-content"
+          as-child
           :aria-busy="pending || undefined"
         >
-          <header class="ui-dialog-header">
-            <AlertDialogTitle class="ui-dialog-title">
-              {{ title }}
-            </AlertDialogTitle>
-            <AlertDialogDescription class="ui-dialog-description">
-              {{ description }}
-            </AlertDialogDescription>
-          </header>
-          <div
-            v-if="slots.default"
-            class="ui-dialog-body"
+          <!-- The shell is the same one Dialog and Drawer render. The alert only drops
+               the corner close and puts its two actions in the footer. -->
+          <DialogFrame
+            class="ui-alert-dialog-content"
+            :title="title"
+            :description="description"
+            :render-close="false"
           >
-            <slot />
-          </div>
-          <footer class="ui-dialog-footer">
-            <AlertDialogCancel as-child>
-              <Button>{{ cancelLabel }}</Button>
-            </AlertDialogCancel>
-            <Button
-              class="ui-alert-dialog-confirm"
-              :disabled="pending || confirmDisabled"
-              @click="confirm"
+            <template
+              v-if="slots.default"
+              #default
             >
-              {{ confirmLabel }}
-            </Button>
-          </footer>
+              <slot />
+            </template>
+            <template #footer>
+              <AlertDialogCancel as-child>
+                <Button>{{ cancelLabel }}</Button>
+              </AlertDialogCancel>
+              <Button
+                class="ui-alert-dialog-confirm"
+                :class="{ 'is-neutral': tone === 'neutral' }"
+                :disabled="pending || confirmDisabled"
+                @click="confirm"
+              >
+                {{ confirmLabel }}
+              </Button>
+            </template>
+          </DialogFrame>
         </AlertDialogContent>
       </AlertDialogPortal>
     </AlertDialogRoot>
   </div>
 </template>
+
+<style scoped>
+.ui-overlay-scope {
+  display: contents;
+}
+
+/* Destructive by default: the confirm takes --ui-danger and keeps it on hover and
+   active. Keyboard focus falls back to the plain button's fg so the ring stays visible.
+   `neutral` leaves the button untouched. */
+.ui-alert-dialog-confirm.ui-button:not(.is-neutral):not(:disabled) {
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
+}
+
+.ui-alert-dialog-confirm.ui-button:not(.is-neutral):hover:not(:disabled):not(:focus-visible):not(
+    .is-success
+  ):not(.is-error):not(.is-pending) {
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
+}
+
+.ui-alert-dialog-confirm.ui-button:not(.is-neutral):focus-visible:not(:disabled) {
+  border-color: var(--ui-fg);
+  color: var(--ui-fg);
+}
+</style>

@@ -7,6 +7,7 @@ import Dialog from './Dialog.vue'
 const open = ref(false)
 const name = ref('Untitled')
 const detailsOpen = ref(false)
+const dimOpen = ref(false)
 const selected = ref('')
 const opener = shallowRef<HTMLElement>()
 function inspect(event: MouseEvent, document: string) {
@@ -29,9 +30,7 @@ function inspect(event: MouseEvent, document: string) {
       label="Document name"
     />
     <template #footer="{ close }">
-      <Button @click="close">
-        Done
-      </Button>
+      <Button @click="close"> Done </Button>
     </template>
   </Dialog>
   <div>
@@ -52,6 +51,20 @@ function inspect(event: MouseEvent, document: string) {
       close-label="Close details"
     >
       <p>Selected document: {{ selected }}.</p>
+    </Dialog>
+    <p>The backdrop blur can be turned off.</p>
+    <Button @click="dimOpen = true"> Open unblurred dialog </Button>
+    <Dialog
+      v-model="dimOpen"
+      :show-trigger="false"
+      backdrop="dim"
+      title="Unblurred backdrop"
+      description="This dialog sets backdrop to dim."
+      close-label="Close dialog"
+    >
+      <template #footer="{ close }">
+        <Button @click="close"> Done </Button>
+      </template>
     </Dialog>
   </div>
 </template>

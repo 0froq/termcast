@@ -1,6 +1,6 @@
 ---
 title: Breadcrumb
-designStatus: ai-draft
+designStatus: reviewed
 description: An ordered navigation trail with links and a current location.
 props:
   - name: label
@@ -29,7 +29,7 @@ Item values must be unique. The optional `link` slot is used only for items with
 ```vue
 <script setup lang="ts">
 import { Breadcrumb } from '@froq/ui'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const items = [
   { value: 'docs', label: 'Docs', href: '/docs' },

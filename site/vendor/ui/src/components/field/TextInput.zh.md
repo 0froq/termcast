@@ -1,6 +1,6 @@
 ---
 title: TextInput
-designStatus: ai-draft
+designStatus: reviewed
 description: 带标签的单行文本框，支持少量输入类型。
 model:
   type: string

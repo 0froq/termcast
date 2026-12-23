@@ -1,10 +1,10 @@
 ---
 title: Dialog
-designStatus: ai-draft
+designStatus: reviewed
 description: A modal dialog with controlled open state and configurable dismissal.
 model:
   type: boolean
-  default: "false"
+  default: 'false'
   description: Whether the dialog is open.
 props:
   - name: title
@@ -24,26 +24,34 @@ props:
     description: Trigger text when no trigger slot is provided; defaults to title.
   - name: showTrigger
     type: boolean
-    default: "true"
+    default: 'true'
     description: Render the built-in trigger and trigger slot. When false, neither is rendered.
   - name: returnFocus
     type: HTMLElement
     description: Optional focusable element to receive focus when the dialog closes; takes precedence over the captured opener.
   - name: disabled
     type: boolean
-    default: "false"
+    default: 'false'
     description: Disable the trigger. A parent can still open the dialog through the model.
   - name: dismissible
     type: boolean
-    default: "true"
+    default: 'true'
     description: Show the built-in close button and allow Escape or outside dismissal.
   - name: closeOnOutside
     type: boolean
-    default: "true"
+    default: 'true'
     description: Allow outside interaction to close the dialog when dismissible is true.
+  - name: closeOnScrollOutside
+    type: boolean
+    default: 'false'
+    description: Close on wheel or touch movement over the backdrop when dismissible and closeOnOutside are true. Scrolling inside the dialog does not close it.
   - name: portalTo
-    type: "string | HTMLElement"
+    type: 'string | HTMLElement'
     description: Teleport destination. Defaults to the nearest ancestor with class ui; without one, content renders inline on the client.
+  - name: backdrop
+    type: "'blur' | 'dim'"
+    default: blur
+    description: Backdrop material. `blur` frosts the page behind the scrim; `dim` leaves it sharp.
 slots:
   - name: trigger
     description: Optional single button child; use a native button or a component that forwards attrs and its button ref.
@@ -64,11 +72,13 @@ Dialog uses a controlled boolean `v-model`, initially closed, and supports exter
 
 With `showTrigger="false"`, focus restoration uses a valid `returnFocus` target first, then the captured opener. A target is usable only when connected, not disabled, hidden, or inert, and has layout. If neither is usable, the component does not guess a page-level fallback. With the built-in trigger shown, Reka UI handles its default focus return. The declared `openAutoFocus` and `closeAutoFocus` events are synchronous and receive the cancelable DOM `Event`; call `preventDefault()` synchronously. Use `@close-auto-focus.prevent` to take over focus restoration when the external candidates are inappropriate. `dismissible` controls the built-in close button and Escape/outside dismissal. With `dismissible="false"`, `closeOnOutside` has no effect. When dismissible is true, setting `closeOnOutside="false"` prevents outside dismissal while leaving the close button and Escape available. Slot `close()` and parent model updates can always close the dialog.
 
+Set `closeOnScrollOutside` to close on wheel or touch movement over the backdrop, including when modal scroll locking prevents the page from actually scrolling. Movement inside the dialog does not close it. This option requires both `dismissible` and `closeOnOutside` to be true and defaults to false.
+
 Undeclared attributes are bound to the Reka `DialogContent`, not to the trigger or the outer scope. When `description` is absent, the component removes `aria-describedby` from those forwarded attributes so the dialog has no stale description reference. Use the trigger slot only with one native button or a component that truly forwards the supplied attributes and button ref; do not use a `div` or link as a pretend button.
 
 By default, the dialog portals into the nearest consumer ancestor with class `.ui`. If no such target exists, it renders inline on the client. During SSR, the built-in trigger renders only when `showTrigger` is true; portal content does not render. A custom `portalTo` target must exist and provide the consumer's design tokens and theme. The Dialog root does not add `.ui`; the consuming application must provide the scope and any portal destination styling.
 
-The body and footer slots receive `close()`. Reka's default close behavior unmounts dialog content, so persist any state that should survive closing in the consumer. Dialog has no alert-dialog semantics or asynchronous confirmation/business logic.
+The body and footer slots receive `close()`. Reka's default close behavior unmounts dialog content, so persist any state that should survive closing in the consumer. Dialog has no alert-dialog semantics or asynchronous confirmation/business logic. The backdrop blurs the page behind the scrim by default; set `backdrop="dim"` to keep it sharp.
 
 ## Usage
 
@@ -76,7 +86,7 @@ The body and footer slots receive `close()`. Reka's default close behavior unmou
 <script setup lang="ts">
 import { Dialog } from '@froq/ui'
 import { ref } from 'vue'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 
 const open = ref(false)
 </script>

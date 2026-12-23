@@ -1,6 +1,6 @@
 ---
 title: Select
-designStatus: ai-draft
+designStatus: reviewed
 description: A single-value select with native and custom presentations.
 model:
   type: string
@@ -9,11 +9,11 @@ model:
 props:
   - name: native
     type: boolean
-    default: "true"
-    description: Use the native select; false enables the compact custom listbox.
+    default: 'false'
+    description: Use the platform select instead of the custom listbox; the surface is the same either way.
   - name: hideLabel
     type: boolean
-    default: "false"
+    default: 'false'
     description: Hide the visible label while retaining an accessible name.
   - name: accent
     type: string
@@ -33,8 +33,8 @@ props:
     description: Form field name in either mode.
   - name: framed
     type: boolean
-    default: "false"
-    description: Full outline and token background; inherits the host font.
+    default: 'false'
+    description: Full outline instead of the underline.
   - name: label
     type: string
     required: true
@@ -45,7 +45,7 @@ props:
     description: Options with a string value, display label, and optional disabled state.
 ---
 
-Select defaults to the native control for backward compatibility. Set `:native="false"` for a custom accessible combobox/listbox. Pass options as `{ value, label, disabled? }` and bind a string with `v-model`. `disabled`, `required`, and `name` work in both modes. Other attributes and event listeners go to the native select or custom trigger; `class` and `style` go to the outer container. This is single-value only; use `v-model`, not `value` or `multiple`.
+Select renders a custom accessible combobox/listbox by default. Set `native` to swap in the platform `<select>` without changing how the control looks. Pass options as `{ value, label, disabled? }` and bind a string with `v-model`. `disabled`, `required`, and `name` work in both modes. Other attributes and event listeners go to the native select or custom trigger; `class` and `style` go to the outer container. This is single-value only; use `v-model`, not `value` or `multiple`.
 
 ## Usage
 
@@ -74,21 +74,14 @@ const tone = ref('plain')
 
 ## Presentation
 
-The native control has a shared chevron inset 12 px from the right; 34 px of control padding reserves space for it. The chevron ignores pointer events, so native mouse, keyboard, touch and assistive-technology behavior remains on the select. Set optional `framed` (boolean, default false) for a full outline and token background; the framed control inherits its host font. The default keeps the understated underline. Both presentations read only the existing UI token contract.
+Both presentations paint one surface in the quiet-control type scale: `--ui-font-text` at 14px, the size Pick's words use. The default is the hairline value line; `framed` swaps it for a full `--ui-line` outline on the 2px control radius Combobox wears. The chevron is the mark Button puts on an overlay trigger, 12px from the inline end, and 31px of trailing padding keeps the value clear of it; the chevron ignores pointer events, so native mouse, keyboard, touch and assistive-technology behavior stays on the select. Hover lifts the rule to 45% ink, focus and the open custom list move it to `--ui-accent`, and a disabled control takes `--ui-muted`. Nothing on the surface reads a color outside the token contract. The field fills its container up to 16rem. The list is at least that wide, grows to fit its longest row, and stops at the viewport.
 
-The custom trigger is borderless unless `framed` is set. Its dropdown has a straight outline, no shadow, and compact rows without gaps. Hover uses a faint accent tint; the selected row uses a solid accent and `--ui-bg` text. Selection is independent of disabled state. Arrow keys, typeahead, Enter/Space, Escape, and outside dismissal are handled by Reka UI. The dropdown stays inside the control's token scope, including when portaled. Reduced-motion preferences disable the trigger's color transition.
+The custom list matches Menu: a `--ui-line` hairline, radius 0, no shadow, and 12px `--ui-font-meta`. A highlighted row takes `--ui-fg` text over a 6% `--ui-fg` wash. The checked row keeps `--ui-fg` text and a 3px `--ui-accent` capsule in the start gutter. Selection is independent of disabled state. Arrow keys, typeahead, Enter/Space, Escape, and outside dismissal are handled by Reka UI. The dropdown stays inside the control's token scope, including when portaled. Reduced-motion preferences disable the custom list's transitions. See [Language](/docs/language).
 
 ```vue
-<Select
-  v-model="tone"
-  :native="false"
-  :options="options"
-  label="Tone"
-  hide-label
-  accent="oklch(65% 0.16 145)"
-/>
+<Select v-model="tone" :options="options" label="Tone" hide-label accent="oklch(65% 0.16 145)" />
 ```
 
 `accent` is assigned directly to `--ui-accent`: HEX (including alpha), named colors, `rgb()`, `hsl()`, `oklch()`, `color(display-p3 ...)`, and `var(--brand-color)` work when supported by the browser. There is no HEX-only parsing or JavaScript conversion. Omit it to inherit the consumer's accent. Choose an accent with sufficient contrast against `--ui-bg`; this API does not automatically adjust contrast or opacity.
 
-The custom-only `option` slot receives `{ option }` to decorate option text (for example its `lang` attribute). Keep `option.label` as the plain-text name used for keyboard search and the selected value. No trigger slot is needed for the standard presentation.
+The `option` slot receives `{ option }` to decorate option text (for example its `lang` attribute). The native mode renders plain options and ignores the slot. Keep `option.label` as the plain-text name used for keyboard search and the selected value. No trigger slot is needed for the standard presentation.

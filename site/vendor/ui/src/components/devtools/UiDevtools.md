@@ -1,6 +1,6 @@
 ---
 title: UiDevtools
-designStatus: ai-draft
+designStatus: reviewed
 description: A development overlay that shows which components come from the library and which the project wrote itself.
 props:
   - name: library
@@ -33,7 +33,7 @@ localised. Place it inside an element with `class="ui"`.
 ```vue
 <script setup lang="ts">
 import { UiDevtools } from '@froq/ui'
-import '@froq/ui/style.css'
+import '@froq/ui/tokens.css'
 </script>
 
 <template>
