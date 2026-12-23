@@ -47,6 +47,13 @@ designed to run offline.
 - **Script Commands** — any executable script with `# @termcast.*` header
   metadata, supporting `silent`, `inline` and `fullOutput` modes and declared
   arguments.
+- **Plugins (SDK v1)** — manifests in `~/.config/termcast/plugins/*.toml`
+  launch persistent JSON Lines stdio plugins that contribute root search
+  results or a prefix view. Items carry searchable text, text previews, local
+  image previews and actions with ordered parameter prompts. Timeouts, stale
+  query cancellation and plugin errors stay isolated from the TUI. See
+  [`docs/plugin-sdk.md`](docs/plugin-sdk.md) and the runnable
+  [`examples/plugins/demo.py`](examples/plugins/demo.py).
 - **oo integration** — debounced `oo --print <input>` preview and `oo <input>`
   open in the `--cwd` context; hidden when oo is not installed.
 - **lo integration** — browse `lo --json` local dev servers, open them, kill or
@@ -225,7 +232,8 @@ Prefixes are configurable under `[prefixes]` and matched case-insensitively. A
 trailing space is required so ordinary queries such as `clippy` are not
 swallowed by a keyword. Each prefix view also appears as a `VIEW` result in the
 root list; Enter opens that view. `Esc` or Backspace on an empty input returns
-to the root view.
+to the root view. Enabled plugins can also declare their own prefix view, for
+example `demo ` from `examples/plugins/demo.toml`.
 
 ### Clipboard history
 
@@ -363,6 +371,41 @@ Modes: `silent` (default; exits after success, shows errors in the status bar),
 are prompted in order and passed as positional arguments; the script runs in the
 effective cwd.
 
+### Plugins (SDK v1)
+
+Plugin manifests are top-level TOML files in `[plugins] dirs` (default
+`~/.config/termcast/plugins`). A manifest declares a display name, an executable
+command and args, and a mode: `root` contributes to root search, `prefix` adds a
+prefix view, and `both` does both.
+
+```toml
+name = "Demo"
+command = "python3"
+args = ["~/.config/termcast/plugins/demo.py"]
+mode = "both"
+prefix = "demo"
+timeout_ms = 3000
+```
+
+Each plugin runs as one persistent child process over JSON Lines stdio.
+termcast sends `query`, `preview` and `invoke` requests; the plugin returns
+items with a title, subtitle, searchable text, text preview, local image path
+(`png`, `jpg`, `jpeg` or `gif`) and actions. Actions can declare ordered
+parameters: termcast collects values with the existing argument prompt and
+sends them keyed by parameter name. Plugin results from root search and prefix
+views use the normal ranking, action panel and inline image preview path. Slow
+requests time out, stale queries are canceled and plugin crashes or protocol
+errors are shown in the status bar without taking down the TUI.
+
+The protocol reference is [`docs/plugin-sdk.md`](docs/plugin-sdk.md). To try the
+runnable example:
+
+```sh
+mkdir -p ~/.config/termcast/plugins
+cp examples/plugins/demo.py examples/plugins/demo.toml ~/.config/termcast/plugins/
+termcast
+```
+
 ## Configuration
 
 Default path: `~/.config/termcast/config.toml`. A missing file uses defaults.
@@ -389,6 +432,9 @@ scan_dirs = ["~/code"]
 
 [scripts]
 dirs = ["~/.config/termcast/scripts"]
+
+[plugins]
+dirs = ["~/.config/termcast/plugins"]
 
 [integrations]
 oo = "oo"
@@ -417,6 +463,7 @@ Local paths:
 | --- | --- |
 | Config | `~/.config/termcast/config.toml` |
 | Scripts | `~/.config/termcast/scripts/` |
+| Plugins | `~/.config/termcast/plugins/` |
 | Snippets | `~/.config/termcast/snippets/` |
 | SQLite | `~/Library/Application Support/termcast/termcast.db` |
 | Image cache | `~/Library/Application Support/termcast/clipboard/` |
@@ -563,6 +610,9 @@ For terminals that cannot open a temporary tab, the fallback is to run
   toggling requires `blueutil` (`brew install blueutil`); if missing, the error
   explains the install. Wi-Fi uses `networksetup`.
 - Scripts are scanned one directory level deep and run in the effective cwd.
+- Plugins are unsandboxed persistent subprocesses. Plugin manifests are read at
+  TUI startup, request timeouts are per manifest, and conflicting plugin
+  prefixes are reported in the status bar while other sources keep working.
 - The chatty fallback rate refresh happens only when the cache is empty and the
   daemon was not detected at startup.
 - Quick-terminal recipes above were checked against CLI/config surfaces where

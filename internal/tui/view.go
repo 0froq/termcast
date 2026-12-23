@@ -218,6 +218,8 @@ func (m *Model) activePrefix() string {
 		return strings.TrimSpace(m.cfg.Prefixes.Emoji)
 	case ModeLO:
 		return strings.TrimSpace(m.cfg.Prefixes.LO)
+	case ModePlugin:
+		return strings.TrimSpace(m.pluginByID[m.pluginViewID].Prefix)
 	default:
 		return ""
 	}
@@ -412,6 +414,8 @@ func candidateTag(key string) string {
 		return "RUN"
 	case strings.HasPrefix(key, "prefix:"):
 		return "VIEW"
+	case strings.HasPrefix(key, "plugin:"):
+		return "PLUG"
 	default:
 		return "ITEM"
 	}
@@ -708,6 +712,14 @@ func (m *Model) emptyMessages() []string {
 			return []string{"No listening dev servers"}
 		}
 		return []string{"No matching ports"}
+	case ModePlugin:
+		if m.pluginLoading {
+			return []string{"Searching plugin…"}
+		}
+		if errText := m.pluginErrByID[m.pluginViewID]; errText != "" {
+			return []string{"Plugin failed: " + errText}
+		}
+		return []string{"No matching plugin items"}
 	default:
 		if m.query == "" {
 			return []string{"Nothing selected", "Start typing, or enter clip / file / emoji / lo followed by a space."}
@@ -806,9 +818,13 @@ func (m *Model) viewPrompt() string {
 	w, _ := m.viewSize()
 	kind := "Script"
 	subtitle := p.Script.Title
-	if p.Kind == "snippet" {
+	switch p.Kind {
+	case "snippet":
 		kind = "Snippet"
 		subtitle = p.Snippet.Title
+	case "plugin":
+		kind = "Plugin"
+		subtitle = firstNonEmpty(p.PluginActionLabel, p.PluginItemTitle)
 	}
 	body := []string{
 		accentStyle.Render(kind) + faintStyle.Render("  ·  ") + selectedTitleStyle.Render(truncateWidth(subtitle, maxInt(8, w-16))),

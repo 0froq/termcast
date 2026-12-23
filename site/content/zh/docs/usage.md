@@ -67,7 +67,22 @@ termcast shell uninstall
 | `script ` | 脚本命令     |
 | `lo `     | 本地开发服务 |
 
-前缀可以在 `[prefixes]` 中配置，匹配不区分大小写。必须带空格，所以 `clippy` 不会误触发视图。每个前缀视图也会作为 `VIEW` 结果显示在根列表中，回车即可打开该视图。
+前缀可以在 `[prefixes]` 中配置，匹配不区分大小写。必须带空格，所以 `clippy` 不会误触发视图。每个前缀视图也会作为 `VIEW` 结果显示在根列表中，回车即可打开该视图。启用的插件也可以声明自己的前缀视图，例如 demo 清单中的 `demo `。
+
+## 插件（SDK v1）
+
+插件清单放在 `[plugins] dirs`（默认 `~/.config/termcast/plugins`）下的顶层 TOML 文件。清单声明 `name`、`command`、可选的 `args`，以及 `mode`（`root`、`prefix` 或 `both`）和可选的 `prefix`。每个启用的插件作为一个常驻 JSON Lines stdio 子进程运行。
+
+```toml
+name = "Demo"
+command = "python3"
+args = ["~/.config/termcast/plugins/demo.py"]
+mode = "both"
+prefix = "demo"
+timeout_ms = 3000
+```
+
+termcast 发送 `query`、`preview` 和 `invoke` 请求。候选项包含标题、副标题、可搜索文本、文本预览、本地图片路径（`png`、`jpg`、`jpeg` 或 `gif`）以及动作。动作可以声明有序参数：termcast 按顺序收集输入，并以参数名为键发送给插件。插件候选项复用普通排序、动作面板和内联图片预览。请求有超时，旧查询会取消，插件错误显示在状态栏而不会影响 TUI 其他部分。完整协议参考在 `docs/plugin-sdk.md`，可运行示例在 `examples/plugins/`。
 
 ## 排序
 
@@ -100,4 +115,4 @@ termcast web --no-open
 
 ## 配置
 
-配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。脚本命令从 `[scripts] dirs` 扫描，并读取开头的 `# @termcast.*` 注释元数据。
+配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。脚本命令从 `[scripts] dirs` 扫描，并读取开头的 `# @termcast.*` 注释元数据。插件清单从 `[plugins] dirs`（默认 `~/.config/termcast/plugins`）加载，遵循 `docs/plugin-sdk.md` 中的 Plugin SDK v1 协议。

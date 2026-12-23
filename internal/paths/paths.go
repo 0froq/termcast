@@ -23,6 +23,14 @@ func ScriptsDir() (string, error) {
 	return filepath.Join(home, ".config", "termcast", "scripts"), nil
 }
 
+func PluginsDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".config", "termcast", "plugins"), nil
+}
+
 func SnippetsDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

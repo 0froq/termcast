@@ -18,6 +18,7 @@ type Config struct {
 	Clipboard    ClipboardConfig    `toml:"clipboard"`
 	Files        FilesConfig        `toml:"files"`
 	Scripts      ScriptsConfig      `toml:"scripts"`
+	Plugins      PluginsConfig      `toml:"plugins"`
 	Integrations IntegrationsConfig `toml:"integrations"`
 	Keys         KeysConfig         `toml:"keys"`
 	Emoji        EmojiConfig        `toml:"emoji"`
@@ -47,6 +48,10 @@ type FilesConfig struct {
 }
 
 type ScriptsConfig struct {
+	Dirs []string `toml:"dirs"`
+}
+
+type PluginsConfig struct {
 	Dirs []string `toml:"dirs"`
 }
 
@@ -92,6 +97,9 @@ func Default() Config {
 		},
 		Scripts: ScriptsConfig{
 			Dirs: []string{"~/.config/termcast/scripts"},
+		},
+		Plugins: PluginsConfig{
+			Dirs: []string{"~/.config/termcast/plugins"},
 		},
 		Integrations: IntegrationsConfig{OO: "oo", LO: "lo"},
 		Keys:         KeysConfig{ActionPanel: "ctrl+k"},

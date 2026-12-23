@@ -183,10 +183,18 @@ func (m *Model) queryChangedCmds() tea.Cmd {
 	} else {
 		m.fileSearching = false
 	}
+	if pluginCmd := m.pluginQueryChangedCmds(); pluginCmd != nil {
+		cmds = append(cmds, pluginCmd)
+	}
 	return tea.Batch(cmds...)
 }
 
 func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
+	m.pluginViewID = ""
+	return m.enterMode(mode, query)
+}
+
+func (m *Model) enterMode(mode Mode, query string) tea.Cmd {
 	m.mode = mode
 	m.query = strings.TrimSpace(query)
 	m.input.SetValue(m.query)
@@ -219,6 +227,9 @@ func (m *Model) onInputChanged() tea.Cmd {
 		value := m.input.Value()
 		if mode, rest, ok := m.matchPrefix(value); ok {
 			return m.switchMode(mode, rest)
+		}
+		if id, rest, ok := m.matchPluginPrefix(value); ok {
+			return m.switchPluginView(id, rest)
 		}
 	}
 	m.query = strings.TrimSpace(m.input.Value())

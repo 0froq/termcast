@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"image"
 	"os"
@@ -24,6 +25,7 @@ import (
 	"github.com/0froq/termcast/internal/fuzzy"
 	"github.com/0froq/termcast/internal/integrations"
 	"github.com/0froq/termcast/internal/paths"
+	"github.com/0froq/termcast/internal/plugins"
 	"github.com/0froq/termcast/internal/scripts"
 	"github.com/0froq/termcast/internal/snippets"
 	"github.com/0froq/termcast/internal/store"
@@ -42,22 +44,25 @@ const (
 	ModeFiles
 	ModeEmoji
 	ModeLO
+	ModePlugin
 )
 
 // Candidate is one row in the TUI list.
 type Candidate struct {
-	Key       string
-	Title     string
-	Subtitle  string
-	Preview   string
-	ImagePath string
-	Texts     []string
-	Keywords  []string
-	Weight    float64
-	Order     int
-	Running   bool
-	BundleID  string
-	Actions   []Action
+	Key          string
+	Title        string
+	Subtitle     string
+	Preview      string
+	ImagePath    string
+	Texts        []string
+	Keywords     []string
+	Weight       float64
+	Order        int
+	Running      bool
+	BundleID     string
+	PluginID     string
+	PluginItemID string
+	Actions      []Action
 }
 
 // Action is one entry in the Action Panel. Run receives the live model copy so
@@ -81,13 +86,21 @@ type outputState struct {
 }
 
 type promptState struct {
-	Kind    string // snippet | script
-	Snippet snippets.Snippet
-	Script  scripts.Script
-	Labels  []string
-	Values  []string
-	Index   int
-	Input   textinput.Model
+	Kind     string // snippet | script | plugin
+	Snippet  snippets.Snippet
+	Script   scripts.Script
+	Labels   []string
+	Defaults []string
+	Values   []string
+	Index    int
+	Input    textinput.Model
+
+	PluginID          string
+	PluginItemID      string
+	PluginActionID    string
+	PluginActionLabel string
+	PluginItemTitle   string
+	PluginParamNames  []string
 }
 
 type confirmState struct {
@@ -196,6 +209,20 @@ type Model struct {
 	prompt        *promptState
 	output        *outputState
 	picker        *pickerState
+
+	pluginMgr           *plugins.Manager
+	pluginManifests     []plugins.Manifest
+	pluginByID          map[string]plugins.Manifest
+	pluginPrefixes      map[string]string
+	pluginCands         map[string][]Candidate
+	pluginErrByID       map[string]string
+	pluginPreviewDone   map[string]bool
+	pluginViewID        string
+	pluginSeq           int
+	pluginQueryCancel   context.CancelFunc
+	pluginPreviewSeq    int
+	pluginPreviewCancel context.CancelFunc
+	pluginLoading       bool
 }
 
 func New(opts Options) *Model {
@@ -302,6 +329,7 @@ func New(opts Options) *Model {
 			m.statusErr = loadErr.Error()
 		}
 	}
+	m.loadPlugins()
 	m.buildAppCandidates()
 	m.sysCandidates = buildSysCandidates()
 	m.buildSnippetCandidates()
@@ -355,6 +383,8 @@ func (m *Model) placeholderFor(mode Mode) string {
 		return "Search emoji by keyword…"
 	case ModeLO:
 		return "Filter ports, frameworks or repositories…"
+	case ModePlugin:
+		return m.pluginPlaceholder()
 	default:
 		return "Search apps, commands, snippets, calculations, or oo targets…"
 	}
@@ -483,11 +513,13 @@ func (m *Model) rebuildCandidates() {
 	switch m.mode {
 	case ModeRoot:
 		out = m.appendCandidates(out, m.prefixCandidates())
+		out = m.appendCandidates(out, m.pluginPrefixCandidates())
 		out = m.appendCandidates(out, m.appCandidates)
 		out = m.appendCandidates(out, m.sysCandidates)
 		out = m.appendCandidates(out, m.snippetCands)
 		out = m.appendCandidates(out, m.scriptCands)
 		out = m.appendCandidates(out, m.dynamicCandidates())
+		out = m.appendCandidates(out, m.pluginRootCandidates())
 	case ModeApps:
 		out = m.appendCandidates(out, m.appCandidates)
 	case ModeSystem:
@@ -506,6 +538,8 @@ func (m *Model) rebuildCandidates() {
 		out = m.appendCandidates(out, m.emojiCands)
 	case ModeLO:
 		out = m.appendCandidates(out, m.loCands)
+	case ModePlugin:
+		out = m.appendCandidates(out, m.pluginCands[m.pluginViewID])
 	}
 	m.candidates = out
 }

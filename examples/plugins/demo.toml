@@ -1,0 +1,8 @@
+# Copy this manifest and demo.py into ~/.config/termcast/plugins/.
+name = "Demo"
+description = "Demo plugin with text, image preview, actions and parameters"
+command = "python3"
+args = ["~/.config/termcast/plugins/demo.py"]
+mode = "both"
+prefix = "demo"
+timeout_ms = 3000

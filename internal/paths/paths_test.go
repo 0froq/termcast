@@ -27,6 +27,7 @@ func TestPathsUnderHomeAndTmp(t *testing.T) {
 	}{
 		{"config", must(t, ConfigFile), filepath.Join(home, ".config/termcast/config.toml")},
 		{"scripts", must(t, ScriptsDir), filepath.Join(home, ".config/termcast/scripts")},
+		{"plugins", must(t, PluginsDir), filepath.Join(home, ".config/termcast/plugins")},
 		{"snippets", must(t, SnippetsDir), filepath.Join(home, ".config/termcast/snippets")},
 		{"data", must(t, DataDir), filepath.Join(home, "Library/Application Support/termcast")},
 		{"db", must(t, DBFile), filepath.Join(home, "Library/Application Support/termcast/termcast.db")},

@@ -303,6 +303,7 @@ func runTUI(p parsed, _ io.Writer, stderr io.Writer, opts Options) int {
 		}
 	}
 	model := tui.New(tui.Options{Config: cfg, Store: st, Cwd: p.cwd, Now: opts.Now, Inline: p.inline})
+	defer model.Close()
 	program := tea.NewProgram(model)
 	_, runErr := program.Run()
 	if p.inline {

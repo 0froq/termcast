@@ -214,6 +214,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scriptDoneMsg:
 		return m.handleScriptDone(msg)
 
+	case pluginDebounceMsg:
+		return m.handlePluginDebounce(msg)
+
+	case pluginQueryMsg:
+		return m.handlePluginQuery(msg)
+
+	case pluginPreviewMsg:
+		return m.handlePluginPreview(msg)
+
+	case pluginInvokeMsg:
+		return m.handlePluginInvoke(msg)
+
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 	case tea.PasteMsg:
@@ -363,15 +375,28 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			p.Values[p.Index] = p.Input.Value()
 			p.Index++
 			if p.Index >= len(p.Labels) {
-				kind, sn, sc := p.Kind, p.Snippet, p.Script
 				values := append([]string(nil), p.Values...)
 				m.prompt = nil
-				if kind == "snippet" {
-					return m, m.copySnippetWithArgs(sn, values)
+				switch p.Kind {
+				case "snippet":
+					return m, m.copySnippetWithArgs(p.Snippet, values)
+				case "plugin":
+					params := make(map[string]string, len(p.PluginParamNames))
+					for i, name := range p.PluginParamNames {
+						if i < len(values) {
+							params[name] = values[i]
+						}
+					}
+					return m, m.invokePluginAction(p.PluginID, p.PluginItemID, p.PluginActionID, p.PluginActionLabel, params)
+				default:
+					return m, m.executeScript(p.Script, values)
 				}
-				return m, m.executeScript(sc, values)
 			}
-			p.Input.SetValue("")
+			next := ""
+			if p.Index < len(p.Defaults) {
+				next = p.Defaults[p.Index]
+			}
+			p.Input.SetValue(next)
 			return m, p.Input.Focus()
 		default:
 			var cmd tea.Cmd
@@ -475,10 +500,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch key {
 	case "up", "ctrl+p":
 		m.moveSelection(-1)
-		return m, nil
+		return m, m.maybeRequestPluginPreview()
 	case "down", "ctrl+n", "ctrl+j":
 		m.moveSelection(1)
-		return m, nil
+		return m, m.maybeRequestPluginPreview()
 	case "enter":
 		return m, m.executeSelected()
 	case "esc":
