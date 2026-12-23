@@ -175,6 +175,33 @@ func TestLOCandidatesPrioritizeCurrentRepoAndShowDuplicateHosts(t *testing.T) {
 	}
 }
 
+func TestRootListsPrefixViews(t *testing.T) {
+	m := &Model{
+		cfg:   config.Default(),
+		nowFn: time.Now,
+		usage: map[string]store.Usage{},
+		mode:  ModeRoot,
+		query: "clip",
+	}
+	m.rebuildCandidates()
+	m.recomputeRanked()
+	if len(m.results) == 0 || m.results[0].Key != "prefix:clip" {
+		t.Fatalf("results = %v, want prefix:clip first", resultTitles(m.results))
+	}
+	if m.results[0].Title != "clip" || m.results[0].Subtitle != "Clipboard history" {
+		t.Fatalf("clip candidate = %+v", m.results[0])
+	}
+	foundApp := false
+	for _, c := range m.prefixCandidates() {
+		if c.Key == "prefix:app" && c.Title == "app" {
+			foundApp = true
+		}
+	}
+	if !foundApp {
+		t.Fatal("prefix:app missing from prefix candidates")
+	}
+}
+
 func TestFilterActions(t *testing.T) {
 	actions := []Action{{Label: "Open"}, {Label: "Reveal in Finder"}, {Label: "Pin to top"}}
 	got := filterActions(actions, "finder")

@@ -223,8 +223,9 @@ Typing a prefix keyword followed by a space switches to that source's view:
 
 Prefixes are configurable under `[prefixes]` and matched case-insensitively. A
 trailing space is required so ordinary queries such as `clippy` are not
-swallowed by a keyword. `Esc` or Backspace on an empty input returns to the root
-view.
+swallowed by a keyword. Each prefix view also appears as a `VIEW` result in the
+root list; Enter opens that view. `Esc` or Backspace on an empty input returns
+to the root view.
 
 ### Clipboard history
 

@@ -67,7 +67,7 @@ Type a prefix followed by a space to switch sources:
 | `script ` | Script commands   |
 | `lo `     | Local dev servers |
 
-Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view.
+Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view.
 
 ## Ranking
 

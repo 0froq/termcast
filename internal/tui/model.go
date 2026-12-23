@@ -482,6 +482,7 @@ func (m *Model) rebuildCandidates() {
 	var out []Candidate
 	switch m.mode {
 	case ModeRoot:
+		out = m.appendCandidates(out, m.prefixCandidates())
 		out = m.appendCandidates(out, m.appCandidates)
 		out = m.appendCandidates(out, m.sysCandidates)
 		out = m.appendCandidates(out, m.snippetCands)
@@ -507,6 +508,55 @@ func (m *Model) rebuildCandidates() {
 		out = m.appendCandidates(out, m.loCands)
 	}
 	m.candidates = out
+}
+
+func prefixDescription(mode Mode) (string, string) {
+	switch mode {
+	case ModeApps:
+		return "Applications", "应用"
+	case ModeSystem:
+		return "System commands", "系统命令"
+	case ModeSnippets:
+		return "Snippets", "片段"
+	case ModeScripts:
+		return "Script commands", "脚本命令"
+	case ModeClipboard:
+		return "Clipboard history", "剪贴板历史"
+	case ModeFiles:
+		return "File search", "文件搜索"
+	case ModeEmoji:
+		return "Emoji", "表情"
+	case ModeLO:
+		return "Local dev servers", "本地开发服务"
+	default:
+		return "View", "视图"
+	}
+}
+
+func (m *Model) prefixCandidates() []Candidate {
+	out := make([]Candidate, 0, 8)
+	for _, entry := range m.prefixEntries() {
+		prefix := strings.TrimSpace(entry.prefix)
+		if prefix == "" {
+			continue
+		}
+		desc, zh := prefixDescription(entry.mode)
+		mode := entry.mode
+		preview := fmt.Sprintf("Open the %s view.\n\nPrefix: %s (type it followed by a space at the start of the query)", desc, prefix)
+		out = append(out, Candidate{
+			Key:      "prefix:" + strings.ToLower(prefix),
+			Title:    prefix,
+			Subtitle: desc,
+			Preview:  preview,
+			Texts:    []string{prefix, desc, zh, "view", "prefix", "source"},
+			Weight:   1.05,
+			Actions: []Action{{
+				Label: "Open View",
+				Run:   func(m *Model) tea.Cmd { return m.switchMode(mode, "") },
+			}},
+		})
+	}
+	return out
 }
 
 func (m *Model) dynamicCandidates() []Candidate {

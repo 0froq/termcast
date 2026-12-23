@@ -228,7 +228,7 @@ func (m *Model) renderInput(width int, plain bool) (string, int, int) {
 	badge := ""
 	offset := 0
 	if prefix != "" {
-		badge = prefixBadgeStyle.Render(" " + prefix + " ")
+		badge = prefixBadgeStyle.Render(" "+prefix+" ") + " "
 		offset = lipgloss.Width(badge)
 	}
 	view, cursorCol := renderTextInput(m.input)
@@ -410,6 +410,8 @@ func candidateTag(key string) string {
 		return "SNIP"
 	case strings.HasPrefix(key, "script:"):
 		return "RUN"
+	case strings.HasPrefix(key, "prefix:"):
+		return "VIEW"
 	default:
 		return "ITEM"
 	}
