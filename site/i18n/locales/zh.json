@@ -1,7 +1,9 @@
 {
   "site": {
     "title": "termcast",
-    "description": "住在终端 Quick Terminal 里的快速 macOS 启动器。"
+    "description": "住在终端 Quick Terminal 里的快速 macOS 启动器。",
+    "wipLabel": "开发中提示",
+    "wip": "本站正在开发中，内容和功能还会继续调整。"
   },
   "nav": {
     "docs": "文档",

@@ -1,7 +1,9 @@
 {
   "site": {
     "title": "termcast",
-    "description": "A fast macOS launcher that lives in your terminal's Quick Terminal."
+    "description": "A fast macOS launcher that lives in your terminal's Quick Terminal.",
+    "wipLabel": "Work in progress notice",
+    "wip": "Work in progress. This site and its content are still being built."
   },
   "nav": {
     "docs": "Docs",

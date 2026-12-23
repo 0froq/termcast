@@ -91,6 +91,10 @@ textarea {
   flex: 1;
 }
 
+.site-banner {
+  position: static;
+}
+
 .site-header {
   position: sticky;
   top: 0;
