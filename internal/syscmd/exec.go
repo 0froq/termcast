@@ -20,6 +20,7 @@ type Command struct {
 	Description string
 	Keywords    []string
 	Destructive bool
+	KeepOpen    bool
 	Hint        string
 	Steps       []Step
 	Run         func(ctx context.Context, r executil.Runner) error

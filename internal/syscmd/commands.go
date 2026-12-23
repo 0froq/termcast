@@ -41,6 +41,7 @@ func All() []Command {
 			Title:       "Toggle Appearance",
 			Description: "Switch between Dark Mode and Light Mode",
 			Keywords:    []string{"dark mode", "light mode", "appearance", "toggle dark", "深色", "浅色", "外观", "切换深浅色", "深浅色"},
+			KeepOpen:    true,
 			Steps:       []Step{osascript(`tell application "System Events" to tell appearance preferences to set dark mode to not dark mode`)},
 		},
 		{
@@ -49,6 +50,7 @@ func All() []Command {
 			Description: "Permanently empty the Trash (cannot be undone)",
 			Keywords:    []string{"empty trash", "trash", "清空废纸篓", "废纸篓", "垃圾桶"},
 			Destructive: true,
+			KeepOpen:    true,
 			Steps:       []Step{osascript(`tell application "Finder" to empty trash`)},
 		},
 		{
@@ -56,6 +58,7 @@ func All() []Command {
 			Title:       "Toggle Mute",
 			Description: "Mute or unmute audio output",
 			Keywords:    []string{"mute", "unmute", "silence", "静音", "取消静音", "切换静音"},
+			KeepOpen:    true,
 			Steps:       []Step{osascript("set m to output muted of (get volume settings)", "set volume output muted (not m)")},
 		},
 		{
@@ -63,6 +66,7 @@ func All() []Command {
 			Title:       "Volume Up",
 			Description: "Increase output volume by 10%",
 			Keywords:    []string{"volume up", "louder", "增大音量", "音量加", "调大音量"},
+			KeepOpen:    true,
 			Steps: []Step{osascript(
 				"set v to (output volume of (get volume settings)) + 10",
 				"if v > 100 then set v to 100",
@@ -74,6 +78,7 @@ func All() []Command {
 			Title:       "Volume Down",
 			Description: "Decrease output volume by 10%",
 			Keywords:    []string{"volume down", "quieter", "减小音量", "音量减", "调小音量"},
+			KeepOpen:    true,
 			Steps: []Step{osascript(
 				"set v to (output volume of (get volume settings)) - 10",
 				"if v < 0 then set v to 0",
@@ -85,6 +90,7 @@ func All() []Command {
 			Title:       "Toggle Wi-Fi",
 			Description: "Turn Wi-Fi on or off",
 			Keywords:    []string{"wifi", "wi-fi", "wireless", "无线", "开关wifi", "切换wifi"},
+			KeepOpen:    true,
 			Hint:        "If this fails, check network permissions in System Settings",
 			Run:         toggleWiFi,
 		},
@@ -93,6 +99,7 @@ func All() []Command {
 			Title:       "Toggle Bluetooth",
 			Description: "Turn Bluetooth on or off",
 			Keywords:    []string{"bluetooth", "bt", "蓝牙", "开关蓝牙", "切换蓝牙"},
+			KeepOpen:    true,
 			Hint:        "Requires blueutil: brew install blueutil",
 			Run:         toggleBluetooth,
 		},
@@ -101,6 +108,7 @@ func All() []Command {
 			Title:       "Toggle Desktop Icons",
 			Description: "Show or hide desktop icons",
 			Keywords:    []string{"desktop icons", "hide desktop", "show desktop", "桌面图标", "隐藏桌面", "显示桌面"},
+			KeepOpen:    true,
 			Run:         toggleDesktopIcons,
 		},
 		{
@@ -108,6 +116,7 @@ func All() []Command {
 			Title:       "Restart Finder",
 			Description: "Relaunch Finder",
 			Keywords:    []string{"restart finder", "finder", "重启finder", "重启访达", "访达"},
+			KeepOpen:    true,
 			Steps:       []Step{{Name: "killall", Args: []string{"Finder"}}},
 		},
 		{

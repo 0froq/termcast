@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,9 +10,11 @@ import (
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/emoji"
+	"github.com/0froq/termcast/internal/executil"
 	"github.com/0froq/termcast/internal/files"
 	"github.com/0froq/termcast/internal/integrations"
 	"github.com/0froq/termcast/internal/store"
+	"github.com/0froq/termcast/internal/syscmd"
 )
 
 func TestEmojiAliasRankingInTUI(t *testing.T) {
@@ -206,6 +209,24 @@ func TestRootListsPrefixViews(t *testing.T) {
 		if c.Key == "prefix:app" || c.Key == "prefix:sys" {
 			t.Fatalf("query c matched unrelated prefix %q via description", c.Key)
 		}
+	}
+}
+
+func TestSysCommandsStayOpenUnlessSessionEnding(t *testing.T) {
+	m := &Model{runner: executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		return nil, nil
+	})}
+	toggle, _ := syscmd.ByID("darkmode")
+	msg := m.runSysCommand(toggle)()
+	ad, ok := msg.(actionDoneMsg)
+	if !ok || ad.err != nil || ad.quit || ad.info != "Toggle Appearance" {
+		t.Fatalf("toggle message = %+v, want non-quitting success with title", msg)
+	}
+	lock, _ := syscmd.ByID("lock")
+	msg = m.runSysCommand(lock)()
+	ad, ok = msg.(actionDoneMsg)
+	if !ok || ad.err != nil || !ad.quit || ad.info != "" {
+		t.Fatalf("lock message = %+v, want quitting success", msg)
 	}
 }
 

@@ -217,7 +217,11 @@ func asyncAction(quit, refreshLO bool, info string, fn func(ctx context.Context)
 
 func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
+	info := ""
+	if cmd.KeepOpen {
+		info = cmd.Title
+	}
+	return asyncAction(!cmd.KeepOpen, false, info, func(ctx context.Context) error {
 		return cmd.Execute(ctx, runner)
 	})
 }

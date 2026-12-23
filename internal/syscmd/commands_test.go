@@ -59,6 +59,10 @@ func TestCatalogShape(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	destructive := map[string]bool{"empty-trash": true, "shutdown": true, "restart": true}
+	keepOpen := map[string]bool{
+		"darkmode": true, "empty-trash": true, "mute": true, "volume-up": true, "volume-down": true,
+		"wifi": true, "bluetooth": true, "desktop-icons": true, "restart-finder": true,
+	}
 	for i, c := range cmds {
 		if c.ID != wantIDs[i] {
 			t.Errorf("command %d ID = %q, want %q", i, c.ID, wantIDs[i])
@@ -75,6 +79,9 @@ func TestCatalogShape(t *testing.T) {
 		}
 		if c.Destructive != destructive[c.ID] {
 			t.Errorf("%s Destructive = %v, want %v", c.ID, c.Destructive, destructive[c.ID])
+		}
+		if c.KeepOpen != keepOpen[c.ID] {
+			t.Errorf("%s KeepOpen = %v, want %v", c.ID, c.KeepOpen, keepOpen[c.ID])
 		}
 		if len(c.Steps) == 0 && c.Run == nil {
 			t.Errorf("%s has neither steps nor Run", c.ID)
