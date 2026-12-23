@@ -84,6 +84,9 @@ var (
 
 const inlineMaxHeight = 16
 
+// selectionMarker leads the active row in lists, action panels and summaries.
+const selectionMarker = "▍ "
+
 // RenderedHeight returns the number of terminal rows drawn by the last view,
 // so inline callers can clear the region after the program exits.
 func (m *Model) RenderedHeight() int { return m.renderedHeight }
@@ -146,13 +149,20 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	var body []string
 	var bodyImages []viewImage
 	bodyCursorX, bodyCursorY := 0, 0
+	bodyH := m.mainBodyHeight(input)
 	switch {
 	case m.confirm != nil:
 		body = m.renderConfirm(w)
 	case m.actionPanel:
 		body, bodyCursorX, bodyCursorY = m.renderActionPanel(w)
 	default:
-		body, bodyImages = m.renderMain(m.mainBodyHeight(input))
+		body, bodyImages = m.renderMain(bodyH)
+	}
+	if m.confirm != nil || m.actionPanel {
+		if top := (bodyH - len(body)) / 2; top > 0 {
+			body = append(make([]string, top), body...)
+			bodyCursorY += top
+		}
 	}
 	content := m.compose(input, body, m.statusBar())
 	bodyTop := lipgloss.Height(input)
@@ -423,7 +433,7 @@ func candidateTag(key string) string {
 
 func candidatePrefix(selected bool) string {
 	if selected {
-		return selMarkerStyle.Render("▌ ")
+		return selMarkerStyle.Render(selectionMarker)
 	}
 	return "  "
 }
@@ -454,18 +464,18 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	prefixW := 2
 	suffixW := 1 + lipgloss.Width(inner) + 1
 	avail := maxInt(10, width-prefixW-suffixW)
+	titleMax := avail
+	if avail >= 30 {
+		titleMax = maxInt(6, avail*55/100)
+	}
+	title = truncateWidth(title, titleMax)
 	sub := c.Subtitle
 	subW := 0
 	if sub != "" && avail >= 30 {
-		subW = minInt(maxInt(10, avail*42/100), maxInt(10, avail-16))
+		subW = maxInt(10, avail-lipgloss.Width(title)-2)
 		sub = truncateWidth(sub, subW)
 		subW = lipgloss.Width(sub)
 	}
-	titleMax := avail
-	if subW > 0 {
-		titleMax = maxInt(6, avail-subW-2)
-	}
-	title = truncateWidth(title, titleMax)
 
 	titleStyled := textStyle.Render(title)
 	subStyle := dimStyle
@@ -743,6 +753,9 @@ func (m *Model) renderActionPanel(width int) ([]string, int, int) {
 		inputView,
 		"",
 	}
+	if w := lipgloss.Width(lines[0]); w < innerW {
+		lines[0] += strings.Repeat(" ", innerW-w)
+	}
 	actions := m.filteredActions()
 	if len(actions) == 0 {
 		lines = append(lines, "  "+dimStyle.Render("No matching actions"))
@@ -754,16 +767,12 @@ func (m *Model) renderActionPanel(width int) ([]string, int, int) {
 		}
 		label = truncateWidth(label, innerW-2)
 		if i == m.actionIndex {
-			row := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(label)
-			if pad := innerW - 2 - lipgloss.Width(label); pad > 0 {
-				row += selBgStyle.Render(strings.Repeat(" ", pad))
-			}
-			lines = append(lines, row)
+			lines = append(lines, selMarkerStyle.Render(selectionMarker)+selTitleStyle.Width(maxInt(8, innerW-2)).Render(label))
 		} else {
 			lines = append(lines, "  "+textStyle.Render(label))
 		}
 	}
-	card := cardStyle.Width(maxInt(10, maxW-2)).Render(strings.Join(lines, "\n"))
+	card := cardStyle.Render(strings.Join(lines, "\n"))
 	cardLines := strings.Split(card, "\n")
 	cardW := 0
 	for _, line := range cardLines {
@@ -883,11 +892,11 @@ func (m *Model) viewPicker() string {
 			row := truncateWidth(title, maxInt(6, w-8))
 			_, running := findRunning(app, m.running)
 			if i == p.Selected {
-				plain := "▌ " + row
+				plain := selectionMarker + row
 				if running {
 					plain += "  ·  running"
 				}
-				line := selMarkerStyle.Render("▌ ") + selTitleStyle.Render(strings.TrimPrefix(plain, "▌ "))
+				line := selMarkerStyle.Render(selectionMarker) + selTitleStyle.Render(strings.TrimPrefix(plain, selectionMarker))
 				if pad := maxInt(0, w-4) - lipgloss.Width(plain); pad > 0 {
 					line += selBgStyle.Render(strings.Repeat(" ", pad))
 				}
@@ -916,7 +925,7 @@ func (m *Model) viewInlineOutput() string {
 	if summary == "(empty text)" {
 		summary = "(no output)"
 	}
-	body = append(body, selectedMarkerStyle.Render("▌ ")+selectedTitleStyle.Render(truncateWidth(summary, maxInt(6, w-6))))
+	body = append(body, selectedMarkerStyle.Render(selectionMarker)+selectedTitleStyle.Render(truncateWidth(summary, maxInt(6, w-6))))
 	body = append(body, "", borderStyle.Render(strings.Repeat("─", maxInt(1, w-2))))
 	for _, line := range wrapText(out.Text, maxInt(10, w-2)) {
 		body = append(body, textStyle.Render(line))
@@ -1095,7 +1104,7 @@ func wrapText(text string, width int) []string {
 					break
 				}
 			}
-			if slashBreak > spaceBreak {
+			if slashBreak > 0 && (spaceBreak <= 0 || slashBreak-spaceBreak > width/2) {
 				cut = slashBreak + 1
 				out = append(out, string(line[:cut]))
 				line = line[cut:]
