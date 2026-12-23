@@ -120,7 +120,71 @@ func TestUninstallRemovesBlockAndSnippet(t *testing.T) {
 }
 
 func TestUnsupportedShell(t *testing.T) {
-	if _, err := New(Options{Shell: "fish"}); err == nil || !strings.Contains(err.Error(), "unsupported shell") {
+	if _, err := New(Options{Shell: "powershell"}); err == nil || !strings.Contains(err.Error(), "unsupported shell") {
 		t.Fatalf("unsupported shell error = %v", err)
+	}
+}
+
+func TestInstallBashAndFishSnippets(t *testing.T) {
+	cases := []struct {
+		shell    string
+		wantText string
+	}{
+		{"bash", "bind -x '\" \": __termcast_space'"},
+		{"fish", "bind ' ' __termcast_space"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.shell, func(t *testing.T) {
+			dir := t.TempDir()
+			rcPath := filepath.Join(dir, "rc")
+			snippetPath := filepath.Join(dir, "shell."+tc.shell)
+			m, err := New(Options{Shell: tc.shell, RCPath: rcPath, SnippetPath: snippetPath})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := m.Install(); err != nil {
+				t.Fatal(err)
+			}
+			snippet, err := os.ReadFile(snippetPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(snippet), tc.wantText) || !strings.Contains(string(snippet), "termcast --inline") {
+				t.Fatalf("%s snippet = %q", tc.shell, snippet)
+			}
+			rc, err := os.ReadFile(rcPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(rc), beginMarker) || !strings.Contains(string(rc), snippetPath) {
+				t.Fatalf("%s rc = %q", tc.shell, rc)
+			}
+		})
+	}
+}
+
+func TestDefaultPathsPerShell(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cases := []struct {
+		shell       string
+		wantRC      string
+		wantSnippet string
+	}{
+		{"zsh", filepath.Join(home, ".zshrc"), filepath.Join(home, ".config", "termcast", "shell.zsh")},
+		{"bash", filepath.Join(home, ".bashrc"), filepath.Join(home, ".config", "termcast", "shell.bash")},
+		{"fish", filepath.Join(home, ".config", "fish", "config.fish"), filepath.Join(home, ".config", "termcast", "shell.fish")},
+	}
+	for _, tc := range cases {
+		m, err := New(Options{Shell: tc.shell})
+		if err != nil {
+			t.Fatalf("New(%s): %v", tc.shell, err)
+		}
+		if m.RCPath() != tc.wantRC || m.SnippetPath() != tc.wantSnippet {
+			t.Errorf("%s paths = %q / %q, want %q / %q", tc.shell, m.RCPath(), m.SnippetPath(), tc.wantRC, tc.wantSnippet)
+		}
+		if m.ShellName() != tc.shell {
+			t.Errorf("ShellName = %q, want %q", m.ShellName(), tc.shell)
+		}
 	}
 }

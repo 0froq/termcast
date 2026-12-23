@@ -76,13 +76,13 @@ Commands:
   termcast daemon install       Write the LaunchAgent plist and bootstrap it
   termcast daemon uninstall     Boot the LaunchAgent out and remove its plist
   termcast daemon status        Show whether the LaunchAgent is installed and loaded
-  termcast shell install        Add the zsh integration for space-triggered inline termcast
-  termcast shell uninstall      Remove the zsh integration from ~/.zshrc
-  termcast shell status         Show whether the zsh integration is installed
+  termcast shell install        Add the zsh, bash or fish integration for space-triggered inline termcast
+  termcast shell uninstall      Remove the shell integration from its startup file
+  termcast shell status         Show whether the shell integration is installed
   termcast doctor               Check config, store, daemon, launchd and terminal setup
 
 Flags:
-  --cwd <path>        Working directory passed from the quick-terminal recipe
+  --cwd <path>        Initial working directory for oo and shell context
   --config <file>     Use another config.toml
   --inline            Draw the TUI inline below the cursor instead of full screen
   --version           Print the version
@@ -296,14 +296,14 @@ func runShellManage(p parsed, stdout, stderr io.Writer, opts Options) int {
 			fmt.Fprintf(stderr, "termcast: shell install: %v\n", err)
 			return 1
 		}
-		fmt.Fprintf(stdout, "installed zsh shell integration in %s\n", mgr.RCPath())
+		fmt.Fprintf(stdout, "installed %s shell integration in %s\n", mgr.ShellName(), mgr.RCPath())
 		fmt.Fprintf(stdout, "Open a new shell or run: source %s\n", mgr.RCPath())
 	case cmdShellUninstall:
 		if err := mgr.Uninstall(); err != nil {
 			fmt.Fprintf(stderr, "termcast: shell uninstall: %v\n", err)
 			return 1
 		}
-		fmt.Fprintf(stdout, "removed zsh shell integration from %s\n", mgr.RCPath())
+		fmt.Fprintf(stdout, "removed %s shell integration from %s\n", mgr.ShellName(), mgr.RCPath())
 	case cmdShellStatus:
 		st, err := mgr.Status()
 		if err != nil {

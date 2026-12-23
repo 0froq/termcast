@@ -11,16 +11,17 @@ Build termcast from this checkout and install it locally.
 Options:
   --prefix DIR    Install under DIR (default: $HOME/.local)
   --bin-dir DIR   Put the termcast binary in DIR (default: <prefix>/bin)
-  --no-shell      Skip installing or removing the zsh shell integration
-  --uninstall     Remove the installed binary and zsh shell integration
+  --no-shell      Skip installing or removing the shell integration
+  --uninstall     Remove the installed binary and shell integration
   -h, --help      Show this help
 
 Environment:
   PREFIX, BINDIR, GO
 
 The default install runs `termcast shell install`, which writes the managed
-zsh integration snippet and adds a managed block to ~/.zshrc. Existing file
-content is preserved. Re-run this script to update the binary and snippet.
+shell integration snippet for your current shell (zsh, bash or fish) and adds a
+managed block to its startup file. Existing file content is preserved. Re-run
+this script to update the binary and snippet.
 EOF
 }
 
