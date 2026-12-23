@@ -134,6 +134,8 @@ type Model struct {
 	store          *store.Store
 	cwd            string
 	shell          string
+	shellSession   *shellSession
+	shellScroll    int
 	pb             clipboard.Pasteboard
 	runner         executil.Runner
 	nowFn          func() time.Time
@@ -469,16 +471,6 @@ func (m *Model) moveSelection(delta int) {
 }
 
 func (m *Model) recomputeRanked() {
-	if m.mode == ModeShell {
-		m.results = append([]Candidate(nil), m.candidates...)
-		if m.selected >= len(m.results) {
-			m.selected = len(m.results) - 1
-		}
-		if m.selected < 0 {
-			m.selected = 0
-		}
-		return
-	}
 	if m.mode == ModeEmoji && m.emojiLib != nil {
 		entries := m.emojiLib.Search(m.query)
 		out := make([]Candidate, 0, len(entries))
@@ -579,8 +571,6 @@ func (m *Model) rebuildCandidates() {
 		out = m.appendCandidates(out, m.emojiCands)
 	case ModeLO:
 		out = m.appendCandidates(out, m.loCands)
-	case ModeShell:
-		out = m.appendCandidates(out, m.shellCandidates())
 	case ModePlugin:
 		out = m.appendCandidates(out, m.pluginCands[m.pluginViewID])
 	}

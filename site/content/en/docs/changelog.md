@@ -11,7 +11,7 @@ order: 3
 - Added `termcast doctor` and `make dist` release tarballs with checksums.
 - Added favorites/pinning in the action panel, pinned ranking, and live action
   filtering.
-- Added the `$` shell command view, running commands in your normal `$SHELL` login and interactive config and returning to termcast when they exit.
+- Added the `$` persistent embedded shell mode, using your normal `$SHELL` login and interactive config in a PTY, with `Ctrl+]` to return to termcast without closing the session.
 - Added app icon previews and restored clipboard image previews through Bubble Tea v2's image pipeline.
 - Updated app previews to show only bundle id and path.
 - Hid hidden installer folders and nested helper app bundles from app search.

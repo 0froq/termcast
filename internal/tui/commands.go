@@ -190,6 +190,9 @@ func (m *Model) queryChangedCmds() tea.Cmd {
 }
 
 func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
+	if mode == ModeShell {
+		return m.enterShellMode(query)
+	}
 	m.pluginViewID = ""
 	return m.enterMode(mode, query)
 }

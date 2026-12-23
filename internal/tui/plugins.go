@@ -104,6 +104,7 @@ func (m *Model) appendStatusErr(err error) {
 }
 
 func (m *Model) Close() {
+	m.closeShell()
 	if m.pluginMgr != nil {
 		m.pluginMgr.Close()
 	}

@@ -46,10 +46,13 @@ designed to run offline.
 - **Script Commands** — any executable script with `# @termcast.*` header
   metadata, supporting `silent`, `inline` and `fullOutput` modes and declared
   arguments.
-- **Shell commands** — type `$` followed by a command to run it in your normal
-  `$SHELL` with its login and interactive config (`-ilc`), attached to the
-  terminal. Aliases, functions, prompts, colors and interactive programs work,
-  and termcast resumes in shell mode when the command exits.
+- **Shell mode** — type `$` to open a persistent shell session embedded in
+  the TUI. It runs your normal `$SHELL` as a login and interactive shell in a
+  PTY, so startup files, aliases, functions, prompt, cwd, exported variables,
+  history and interactive programs all behave like the outer terminal.
+  `Ctrl+]` returns to the launcher without stopping the shell; type `$` again
+  to resume the same session. `PgUp`/`PgDn` scroll history; `exit` closes the
+  shell and returns to the launcher.
 - **Plugins (SDK v1)** — manifests in `~/.config/termcast/plugins/*.toml`
   launch persistent JSON Lines stdio plugins that contribute root search
   results or a prefix view. Items carry searchable text, text previews, local
@@ -254,7 +257,7 @@ Typing a prefix keyword followed by a space switches to that source's view:
 | `sys ` | System commands only | `sys` |
 | `snip ` | Snippets only | `snip` |
 | `script ` | Script Commands only | `script` |
-| `$` | Shell commands (no trailing space) | `$` |
+| `$` | Persistent shell session (no trailing space) | `$` |
 
 Prefixes are configurable under `[prefixes]` and matched case-insensitively. A
 trailing space is required so ordinary queries such as `clippy` are not
@@ -653,9 +656,9 @@ For terminals that cannot open a temporary tab, the fallback is to run
   navigation aliases; here navigation is `↑/↓`, `Ctrl+P/N/J`).
 - Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `, …),
   except the `$` shell prefix, which activates as soon as it is typed.
-- Shell commands run in a fresh login interactive shell (`$SHELL -ilc`) in
-  the effective cwd; directory and environment changes do not persist between
-  commands.
+- Shell mode keeps one persistent PTY session alive in the background while
+  you use other termcast views. `Ctrl+]` detaches without closing it; `exit`
+  closes it. Closing termcast closes the shell as well.
 - System lock uses System Events and needs Accessibility permission. Bluetooth
   toggling requires `blueutil` (`brew install blueutil`); if missing, the error
   explains the install. Wi-Fi uses `networksetup`.

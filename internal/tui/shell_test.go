@@ -1,12 +1,30 @@
 package tui
 
 import (
-	"os/exec"
+	"fmt"
+	"os"
+	"reflect"
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/cvt"
+
 	"github.com/0froq/termcast/internal/config"
 )
+
+func newTestShellModel(t *testing.T) *Model {
+	t.Helper()
+	if _, err := os.Stat("/bin/sh"); err != nil {
+		t.Skip("/bin/sh unavailable")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	m := New(Options{Config: config.Default(), Shell: "/bin/sh", Cwd: home})
+	m.width, m.height = 80, 24
+	t.Cleanup(m.Close)
+	return m
+}
 
 func TestShellPrefixEntersShellMode(t *testing.T) {
 	m := New(Options{})
@@ -30,79 +48,66 @@ func TestShellPrefixEntersShellMode(t *testing.T) {
 	}
 }
 
-func TestTypingDollarSwitchesToShellMode(t *testing.T) {
-	m := New(Options{Shell: "/bin/zsh"})
-	m.mode = ModeRoot
+func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
+	m := newTestShellModel(t)
 	m.input.SetValue("$")
-	m.onInputChanged()
+	cmd := m.onInputChanged()
 	if m.mode != ModeShell {
 		t.Fatalf("mode = %v, want ModeShell", m.mode)
 	}
-	if got := m.activePrefix(); got != "$" {
-		t.Fatalf("activePrefix = %q, want $", got)
+	if m.shellSession == nil {
+		t.Fatal("shellSession = nil, want a persistent shell session")
 	}
-	if got := m.input.Value(); got != "" {
-		t.Fatalf("input value = %q, want empty command prompt", got)
+	if cmd == nil {
+		t.Fatal("expected a shell output read command")
 	}
-	if !strings.Contains(m.placeholderFor(ModeShell), "shell command") {
-		t.Fatalf("placeholder = %q, want shell command hint", m.placeholderFor(ModeShell))
+	session := m.shellSession
+	if session.cols != 80 || session.rows != 23 {
+		t.Fatalf("session size = %dx%d, want 80x23 (terminal minus status bar)", session.cols, session.rows)
+	}
+
+	// Ctrl+] returns to termcast while keeping the shell session alive.
+	_, _ = m.Update(tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl})
+	if m.mode != ModeRoot {
+		t.Fatalf("mode after Ctrl+] = %v, want ModeRoot", m.mode)
+	}
+	if m.shellSession != session {
+		t.Fatal("Ctrl+] should keep the shell session alive")
+	}
+
+	// Typing $ again resumes the same session.
+	m.input.SetValue("$")
+	m.onInputChanged()
+	if m.mode != ModeShell || m.shellSession != session {
+		t.Fatalf("re-entering shell = mode %v session %p, want ModeShell and same session", m.mode, m.shellSession)
 	}
 }
 
-func TestShellCandidatesShowCommandAndRuntime(t *testing.T) {
-	m := New(Options{Config: config.Default(), Shell: "/bin/zsh", Cwd: "/tmp/project"})
-	m.mode = ModeShell
-	m.query = "git status"
-	m.input.SetValue("git status")
-	m.rebuildCandidates()
-	m.recomputeRanked()
-	if len(m.results) != 1 {
-		t.Fatalf("results = %+v, want one shell candidate", m.results)
+func TestShellExitReturnsToRoot(t *testing.T) {
+	m := newTestShellModel(t)
+	m.input.SetValue("$")
+	m.onInputChanged()
+	session := m.shellSession
+	if session == nil {
+		t.Fatal("shellSession = nil")
 	}
-	got := m.results[0]
-	if got.Title != "git status" || !strings.Contains(got.Subtitle, "Shell command") {
-		t.Fatalf("candidate = %+v", got)
+	session.Close()
+	_, _ = m.Update(shellExitMsg{session: session})
+	if m.mode != ModeRoot {
+		t.Fatalf("mode after exit = %v, want ModeRoot", m.mode)
 	}
-	for _, want := range []string{"/bin/zsh", "-ilc", "/tmp/project", "returns here"} {
-		if !strings.Contains(got.Preview, want) {
-			t.Errorf("preview missing %q:\n%s", want, got.Preview)
-		}
+	if m.shellSession != nil {
+		t.Fatal("shellSession should be cleared after exit")
 	}
-	if len(got.Actions) == 0 || got.Actions[0].Label != "Run" {
-		t.Fatalf("actions = %+v, want Run", got.Actions)
+	if !strings.Contains(m.statusInfo, "Shell exited") {
+		t.Fatalf("statusInfo = %q, want shell exited", m.statusInfo)
 	}
 }
 
 func TestShellArgsUseLoginInteractiveConfig(t *testing.T) {
-	zsh := shellArgs("/bin/zsh", "echo hi")
-	if len(zsh) != 2 || zsh[0] != "-ilc" || zsh[1] != "echo hi" {
-		t.Errorf("zsh args = %q", zsh)
-	}
-	fish := shellArgs("/opt/homebrew/bin/fish", "echo hi")
-	if len(fish) != 2 || fish[0] != "-lic" || fish[1] != "echo hi" {
-		t.Errorf("fish args = %q", fish)
-	}
-}
-
-func TestShellExecCmdUsesCwdAndConfiguredShell(t *testing.T) {
-	m := New(Options{Config: config.Default(), Shell: "/bin/zsh", Cwd: "/tmp/project"})
-	cmd := m.shellExecCmd("echo hi")
-	if cmd.Dir != "/tmp/project" {
-		t.Errorf("Dir = %q, want /tmp/project", cmd.Dir)
-	}
-	wantArgs := []string{"/bin/zsh", "-ilc", "echo hi"}
-	if len(cmd.Args) != len(wantArgs) {
-		t.Fatalf("Args = %q, want %q", cmd.Args, wantArgs)
-	}
-	for i := range wantArgs {
-		if i == 0 {
-			if cmd.Args[0] != "/bin/zsh" && !strings.HasSuffix(cmd.Args[0], "/zsh") {
-				t.Errorf("Args[0] = %q, want zsh", cmd.Args[0])
-			}
-			continue
-		}
-		if cmd.Args[i] != wantArgs[i] {
-			t.Errorf("Args[%d] = %q, want %q", i, cmd.Args[i], wantArgs[i])
+	for _, shell := range []string{"/bin/zsh", "/bin/bash", "/opt/homebrew/bin/fish"} {
+		if got := shellArgs(shell); !reflect.DeepEqual(got, []string{"-il"}) {
+			t.Errorf("shellArgs(%q) = %q, want [-il]", shell, got)
 		}
 	}
 }
@@ -115,47 +120,19 @@ func TestShellPathDefaultsFromEnv(t *testing.T) {
 	}
 }
 
-func TestShellDoneClearsPromptAndReportsStatus(t *testing.T) {
-	m := New(Options{Shell: "/bin/zsh"})
-	m.mode = ModeShell
-	m.input.SetValue("ls")
-	m.query = "ls"
-	m.rebuildCandidates()
-	m.recomputeRanked()
-
-	_, _ = m.Update(shellDoneMsg{command: "ls"})
-	if m.mode != ModeShell {
-		t.Fatalf("mode = %v, want ModeShell to stay resident", m.mode)
+func TestShellScrollbackRendersHistory(t *testing.T) {
+	emu := cvt.NewSafeEmulator(20, 3)
+	emu.SetScrollbackSize(100)
+	for i := 0; i < 5; i++ {
+		_, _ = emu.WriteString(fmt.Sprintf("line%d\r\n", i))
 	}
-	if got := m.input.Value(); got != "" {
-		t.Fatalf("input = %q, want cleared after completion", got)
+	out := renderShellScrollback(emu, 20, 3, 2)
+	for _, want := range []string{"line1", "line2", "line3"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("scrollback view missing %q:\n%s", want, out)
+		}
 	}
-	if !strings.Contains(m.statusInfo, "$ ls") {
-		t.Fatalf("statusInfo = %q, want command", m.statusInfo)
-	}
-
-	fail := exec.Command("/bin/sh", "-c", "exit 3")
-	err := fail.Run()
-	if err == nil {
-		t.Fatal("expected exit error from helper command")
-	}
-	m.input.SetValue("false")
-	m.query = "false"
-	_, _ = m.Update(shellDoneMsg{command: "false", err: err})
-	if !strings.Contains(m.statusErr, "exit code 3") || !strings.Contains(m.statusErr, "false") {
-		t.Fatalf("statusErr = %q, want exit code and command", m.statusErr)
-	}
-	if got := m.input.Value(); got != "" {
-		t.Fatalf("input = %q, want cleared after failure", got)
-	}
-}
-
-func TestRunShellCommandRejectsEmptyCommand(t *testing.T) {
-	m := New(Options{Shell: "/bin/zsh"})
-	if cmd := m.runShellCommand("   "); cmd != nil {
-		t.Fatal("runShellCommand(empty) should return nil")
-	}
-	if cmd := m.runShellCommand("echo hi"); cmd == nil {
-		t.Fatal("runShellCommand should return a command")
+	if strings.Contains(out, "line4") {
+		t.Errorf("scrollback view should not show the bottom line while scrolled:\n%s", out)
 	}
 }

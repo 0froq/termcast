@@ -29,6 +29,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.output.Viewport.SetWidth(maxInt(20, m.width-6))
 			m.output.Viewport.SetHeight(maxInt(3, m.height-5))
 		}
+		if m.shellSession != nil {
+			m.resizeShellSession()
+		}
 		return m, nil
 
 	case tea.BackgroundColorMsg:
@@ -214,8 +217,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scriptDoneMsg:
 		return m.handleScriptDone(msg)
 
-	case shellDoneMsg:
-		return m.handleShellDone(msg)
+	case shellOutputMsg:
+		return m.handleShellOutput(msg)
+
+	case shellExitMsg:
+		return m.handleShellExit(msg)
 
 	case pluginDebounceMsg:
 		return m.handlePluginDebounce(msg)
@@ -315,6 +321,10 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
+	if m.mode == ModeShell && m.shellSession != nil {
+		m.shellSession.emu.Paste(msg.Content)
+		return m, nil
+	}
 	if m.confirm != nil || m.output != nil {
 		return m, nil
 	}
@@ -351,6 +361,9 @@ func (m *Model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 
 func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
+	if m.mode == ModeShell {
+		return m.handleShellKey(msg)
+	}
 	if key == "ctrl+c" {
 		return m, tea.Quit
 	}

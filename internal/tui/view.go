@@ -120,10 +120,17 @@ func (m *Model) View() tea.View {
 	}
 	v.Images = images
 	if m.cursorOK {
+		shape := tea.CursorBar
+		blink := true
+		if m.mode == ModeShell && m.shellSession != nil {
+			st, b := m.shellSession.emu.CursorStyle()
+			shape = tea.CursorShape(st)
+			blink = b
+		}
 		v.Cursor = &tea.Cursor{
 			Position: tea.Position{X: m.cursorX, Y: m.cursorY},
-			Shape:    tea.CursorBar,
-			Blink:    true,
+			Shape:    shape,
+			Blink:    blink,
 		}
 	}
 	return v
@@ -133,6 +140,9 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	w, h := m.viewSize()
 	m.width, m.height = w, h
 
+	if m.mode == ModeShell && m.shellSession != nil {
+		return m.shellView(w, h), nil
+	}
 	if m.output != nil && m.output.Kind == "fullOutput" {
 		return m.viewFullOutput(), nil
 	}
@@ -958,7 +968,7 @@ func (m *Model) viewFullOutput() string {
 }
 
 func (m *Model) resultPosition() string {
-	if len(m.results) == 0 || m.output != nil || m.prompt != nil || m.picker != nil || m.actionPanel || m.confirm != nil {
+	if len(m.results) == 0 || m.output != nil || m.prompt != nil || m.picker != nil || m.actionPanel || m.confirm != nil || m.mode == ModeShell {
 		return ""
 	}
 	return fmt.Sprintf("%d / %d", m.selected+1, len(m.results))
@@ -994,6 +1004,9 @@ func (m *Model) statusLeft() string {
 		base = "source: " + source
 	case ModeShell:
 		base = "shell: " + filepath.Base(m.shellPath())
+		if m.shellScroll > 0 {
+			base = fmt.Sprintf("scroll -%d  ·  %s", m.shellScroll, base)
+		}
 	}
 	if pos := m.resultPosition(); pos != "" {
 		if base == "" {
@@ -1006,6 +1019,12 @@ func (m *Model) statusLeft() string {
 
 func (m *Model) keyHints() string {
 	key := prettyKey(m.cfg.Keys.ActionPanel)
+	if m.mode == ModeShell {
+		if m.shellScroll > 0 {
+			return "PgDn down  ·  Ctrl+] termcast"
+		}
+		return "PgUp scroll  ·  Ctrl+] termcast  ·  exit closes"
+	}
 	switch {
 	case m.confirm != nil:
 		return "Enter confirm  ·  Esc cancel"
