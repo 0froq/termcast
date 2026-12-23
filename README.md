@@ -548,7 +548,9 @@ Quick Terminal's toggle to your preferred global shortcut (for example the
 `cmd+space` you used for Raycast). Inside termcast, type `> ` (greater-than and
 a space) to open the persistent shell; `Esc` at an idle prompt returns to the
 launcher without closing the shell, and `Ctrl+]` always returns. One hotkey
-now covers both the launcher and shell work.
+now covers both the launcher and shell work. On this machine idle termcast
+measures about 25 MB RAM and 0% CPU; with the embedded shell session it is
+about 38 MB (termcast plus the shell child) and still 0% CPU while idle.
 
 For Ghostty, a minimal `~/.config/ghostty/config` example:
 
@@ -576,13 +578,19 @@ your Quick Terminal, keep the shell and use a shell alias such as
 - The UI is English-first; Chinese keywords, localized app names and aliases
   still match in search.
 - `paste_on_enter` and the clipboard **Paste** action require macOS
-  Accessibility permission for System Events; cursor positioning after paste
-  is not implemented.
+  Accessibility permission for System Events.
 - `Ctrl+K` opens the Action Panel (the spec also mentioned Ctrl+K/Ctrl+J as
   navigation aliases; here navigation is `↑/↓`, `Ctrl+P/N/J`). `Ctrl+Q` is the
   configurable quit key; `Esc` returns to the root view but does not exit.
 - Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `,
   `> `, …).
+- Shell integration: only the zsh space trigger has been tested on a real
+  shell. Bash and fish snippets are provided but not live-tested; Bash 4+ is
+  required and macOS's bundled Bash 3.2 is unsupported.
+- Prebuilt release archives are unsigned and not notarized (no Apple Developer
+  account). Use `go install`, `make install` / `scripts/install.sh`, or build
+  from source for normal launching; downloaded archives may be blocked by
+  Gatekeeper.
 - Shell mode keeps one persistent PTY session alive in the background while
   you use other termcast views. `Esc` at an idle shell prompt or `Ctrl+]`
   anywhere detaches without closing it; `Esc` while a foreground job is active

@@ -81,7 +81,8 @@
       "step1": "Run termcast in your Quick Terminal and leave it open.",
       "step2": "Bind the Quick Terminal toggle to a global shortcut such as cmd+space.",
       "step3": "Type > and a space for the persistent shell; Esc at the prompt returns to termcast.",
-      "exampleLabel": "Ghostty example"
+      "exampleLabel": "Ghostty example",
+      "performance": "Measured here while idle: about 25 MB RAM and 0% CPU without the shell, about 38 MB with the embedded shell."
     }
   },
   "docs": {

@@ -59,7 +59,7 @@ termcast shell status
 termcast shell uninstall
 ```
 
-`termcast shell install` 会检测 `$SHELL`，为对应 shell 写入托管片段，并在启动文件中加入 `# >>> termcast shell integration >>>` 块：zsh 使用 `~/.config/termcast/shell.zsh` 并从 `~/.zshrc` 加载；bash 使用 `~/.config/termcast/shell.bash` 并从 `~/.bashrc` 加载（readline 空格钩子需要 Bash 4+，macOS 自带的 Bash 3.2 不支持 `READLINE_LINE`）；fish 使用 `~/.config/termcast/shell.fish` 并从 `~/.config/fish/config.fish` 加载。新开 shell 后，输入 `termcast `（带尾随空格）会立刻打开 `termcast --inline`。内联模式把输入显示为一行普通命令行文字，不带边框输入框；保持 16 行面板（终端更矮时取终端高度），提示符靠近底部时会把提示符向上抬升以留出面板空间。退出时清空面板区域。也可以直接运行 `termcast --inline`，不切换到备用屏幕。集成启用后要运行 termcast 的子命令，请在前面加 `command`，例如 `command termcast shell uninstall`。`termcast shell install` 支持 zsh、bash 和 fish。
+`termcast shell install` 会检测 `$SHELL`，为对应 shell 写入托管片段，并在启动文件中加入 `# >>> termcast shell integration >>>` 块：zsh 使用 `~/.config/termcast/shell.zsh` 并从 `~/.zshrc` 加载；bash 使用 `~/.config/termcast/shell.bash` 并从 `~/.bashrc` 加载（readline 空格钩子需要 Bash 4+，macOS 自带的 Bash 3.2 不支持 `READLINE_LINE`）；fish 使用 `~/.config/termcast/shell.fish` 并从 `~/.config/fish/config.fish` 加载。新开 shell 后，输入 `termcast `（带尾随空格）会立刻打开 `termcast --inline`。内联模式把输入显示为一行普通命令行文字，不带边框输入框；保持 16 行面板（终端更矮时取终端高度），提示符靠近底部时会把提示符向上抬升以留出面板空间。退出时清空面板区域。也可以直接运行 `termcast --inline`，不切换到备用屏幕。集成启用后要运行 termcast 的子命令，请在前面加 `command`，例如 `command termcast shell uninstall`。`termcast shell install` 支持 zsh、bash 和 fish。目前只有 zsh 的空格触发在真实 shell 上实测过；bash 和 fish 片段已提供但未实机测试（Bash 需要 4+）。
 
 ## 前缀视图
 

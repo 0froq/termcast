@@ -637,35 +637,11 @@ textarea {
 }
 
 .ui.site .ui-card.feature-card {
-  display: flex;
-  gap: 0;
   height: 100%;
-  padding: 22px;
-  border: 1px solid var(--site-line);
-  border-radius: var(--site-radius-md);
-  background: var(--site-surface);
-  box-shadow: none;
-  transition:
-    border-color 0.2s var(--site-ease),
-    transform 0.2s var(--site-ease);
-}
-
-.ui.site .ui-card.feature-card:hover {
-  border-color: color-mix(in srgb, var(--site-accent) 55%, var(--site-line));
-  transform: translateY(-2px);
-}
-
-.ui.site .feature-card .ui-card-body {
-  padding: 0;
-}
-
-.ui.site .feature-card .ui-badge {
-  margin-bottom: 18px;
 }
 
 .ui.site .ui-card.feature-card.is-more {
   grid-column: 1 / -1;
-  padding: 16px 22px;
 }
 
 .ui.site .ui-card.feature-card.is-more .ui-card-body {
@@ -673,19 +649,10 @@ textarea {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 16px;
-  padding: 0;
 }
 
-.ui.site .ui-card.feature-card.is-more .ui-badge {
-  margin-bottom: 0;
-}
-
-.ui-card.feature-card.is-more h3 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.ui-card.feature-card.is-more p {
+.ui.site .ui-card.feature-card.is-more h3,
+.ui.site .ui-card.feature-card.is-more p {
   margin: 0;
 }
 
@@ -758,6 +725,14 @@ textarea {
   margin-bottom: 0;
 }
 
+.setup-note {
+  margin: 16px 0 0;
+  color: var(--site-faint);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .setup-code.install-block {
   max-width: none;
   margin-top: 0;
@@ -778,29 +753,14 @@ textarea {
 }
 
 .ui.site .ui-card.docs-card-inner {
-  display: flex;
-  gap: 0;
   height: 100%;
-  padding: 22px;
-  border: 1px solid var(--site-line);
-  border-radius: var(--site-radius-md);
-  background: var(--site-surface);
-  box-shadow: none;
-  transition:
-    border-color 0.2s var(--site-ease),
-    transform 0.2s var(--site-ease);
-}
-
-.ui.site .docs-card:hover .ui-card.docs-card-inner {
-  border-color: color-mix(in srgb, var(--site-accent) 55%, var(--site-line));
-  transform: translateY(-2px);
 }
 
 .ui.site .docs-card-inner .ui-card-body {
   display: flex;
-  min-height: 190px;
+  min-height: 140px;
+  flex: 1;
   flex-direction: column;
-  padding: 0;
 }
 
 .docs-card h3 {
@@ -825,8 +785,6 @@ textarea {
 }
 
 .docs-card-cta {
-  margin-top: auto;
-  padding-top: 20px;
   color: var(--site-accent);
   font-family: var(--site-font-mono);
   font-size: 12px;

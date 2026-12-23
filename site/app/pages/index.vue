@@ -70,37 +70,51 @@ useHead(() => ({ title: t('site.title') }))
 
       <div class="feature-grid">
         <Card class="feature-card">
-          <Badge>APP</Badge>
+          <template #header>
+            <Badge>APP</Badge>
+          </template>
           <h3>{{ t('home.features.apps.title') }}</h3>
           <p>{{ t('home.features.apps.body') }}</p>
         </Card>
         <Card class="feature-card">
-          <Badge>CLIP</Badge>
+          <template #header>
+            <Badge>CLIP</Badge>
+          </template>
           <h3>{{ t('home.features.clipboard.title') }}</h3>
           <p>{{ t('home.features.clipboard.body') }}</p>
         </Card>
         <Card class="feature-card">
-          <Badge>CALC</Badge>
+          <template #header>
+            <Badge>CALC</Badge>
+          </template>
           <h3>{{ t('home.features.convert.title') }}</h3>
           <p>{{ t('home.features.convert.body') }}</p>
         </Card>
         <Card class="feature-card">
-          <Badge>FIND</Badge>
+          <template #header>
+            <Badge>FIND</Badge>
+          </template>
           <h3>{{ t('home.features.find.title') }}</h3>
           <p>{{ t('home.features.find.body') }}</p>
         </Card>
         <Card class="feature-card">
-          <Badge>RUN</Badge>
+          <template #header>
+            <Badge>RUN</Badge>
+          </template>
           <h3>{{ t('home.features.automate.title') }}</h3>
           <p>{{ t('home.features.automate.body') }}</p>
         </Card>
         <Card class="feature-card">
-          <Badge>SHELL</Badge>
+          <template #header>
+            <Badge>SHELL</Badge>
+          </template>
           <h3>{{ t('home.features.shell.title') }}</h3>
           <p>{{ t('home.features.shell.body') }}</p>
         </Card>
         <Card class="feature-card is-more">
-          <Badge>SOON</Badge>
+          <template #header>
+            <Badge>SOON</Badge>
+          </template>
           <h3>{{ t('home.features.more.title') }}</h3>
           <p>{{ t('home.features.more.body') }}</p>
         </Card>
@@ -127,6 +141,9 @@ useHead(() => ({ title: t('site.title') }))
             <li>{{ t('home.setup.step2') }}</li>
             <li>{{ t('home.setup.step3') }}</li>
           </ol>
+          <p class="setup-note">
+            {{ t('home.setup.performance') }}
+          </p>
         </div>
         <div class="install-block setup-code">
           <CodeBlock
@@ -189,7 +206,9 @@ useHead(() => ({ title: t('site.title') }))
           <Card class="docs-card-inner">
             <h3>{{ t('home.docsUsage.title') }}</h3>
             <p>{{ t('home.docsUsage.body') }}</p>
-            <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+            <template #footer>
+              <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+            </template>
           </Card>
         </NuxtLink>
         <NuxtLink
@@ -199,7 +218,9 @@ useHead(() => ({ title: t('site.title') }))
           <Card class="docs-card-inner">
             <h3>{{ t('home.docsChangelog.title') }}</h3>
             <p>{{ t('home.docsChangelog.body') }}</p>
-            <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+            <template #footer>
+              <span class="docs-card-cta">{{ t('home.docsCta') }} →</span>
+            </template>
           </Card>
         </NuxtLink>
       </div>
