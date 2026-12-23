@@ -439,26 +439,34 @@ func (m *Model) recomputeRanked() {
 		return
 	}
 	fc := make([]fuzzy.Candidate, len(m.candidates))
+	decorated := make([]Candidate, len(m.candidates))
 	now := m.now()
 	for i, c := range m.candidates {
+		aliases := m.aliasesFor(c)
+		contextTerm, contextBoost := m.contextMatch(c, aliases)
+		c.Preview = annotatePreview(c.Preview, aliases, contextTerm, contextBoost)
+		decorated[i] = c
 		u := m.usage[c.Key]
 		fc[i] = fuzzy.Candidate{
-			Key:      c.Key,
-			Texts:    searchableTexts(c.Texts, c.BundleID, m.query),
-			Keywords: c.Keywords,
-			Weight:   c.Weight,
-			Pinned:   m.favorites[c.Key],
-			Usage:    u.Count,
-			LastUsed: u.LastUsedAt,
-			Order:    i,
-			Target:   i,
+			Key:          c.Key,
+			Texts:        searchableTexts(c.Texts, c.BundleID, m.query),
+			Aliases:      aliases,
+			AliasBoost:   m.cfg.Ranking.AliasBoost,
+			ContextBoost: contextBoost,
+			Keywords:     c.Keywords,
+			Weight:       c.Weight,
+			Pinned:       m.favorites[c.Key],
+			Usage:        u.Count,
+			LastUsed:     u.LastUsedAt,
+			Order:        i,
+			Target:       i,
 		}
 	}
 	ranked := fuzzy.Rank(m.query, fc, now)
 	out := make([]Candidate, 0, len(ranked))
 	for _, r := range ranked {
-		if idx, ok := r.Candidate.Target.(int); ok && idx >= 0 && idx < len(m.candidates) {
-			out = append(out, m.candidates[idx])
+		if idx, ok := r.Candidate.Target.(int); ok && idx >= 0 && idx < len(decorated) {
+			out = append(out, decorated[idx])
 		}
 	}
 	m.results = out
@@ -1152,11 +1160,18 @@ func (m *Model) updatePicker() {
 	fc := make([]fuzzy.Candidate, len(m.apps))
 	for i, app := range m.apps {
 		title := firstNonEmpty(app.DisplayName, app.Name)
-		texts := searchableTexts(appBaseTexts(app, title), app.BundleID, q)
-		u := m.usage["app:"+app.Path]
+		baseTexts := appBaseTexts(app, title)
+		texts := searchableTexts(baseTexts, app.BundleID, q)
+		key := "app:" + app.Path
+		cand := Candidate{Key: key, Title: title, Texts: baseTexts, BundleID: app.BundleID}
+		aliases := m.aliasesFor(cand)
+		_, contextBoost := m.contextMatch(cand, aliases)
+		u := m.usage[key]
 		fc[i] = fuzzy.Candidate{
-			Key: app.Path, Texts: texts, Weight: 1, Order: i, Target: i,
-			Pinned: m.favorites["app:"+app.Path], Usage: u.Count, LastUsed: u.LastUsedAt,
+			Key: app.Path, Texts: texts, Aliases: aliases,
+			AliasBoost: m.cfg.Ranking.AliasBoost, ContextBoost: contextBoost,
+			Weight: 1, Order: i, Target: i,
+			Pinned: m.favorites[key], Usage: u.Count, LastUsed: u.LastUsedAt,
 		}
 	}
 	ranked := fuzzy.Rank(q, fc, m.now())

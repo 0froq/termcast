@@ -43,7 +43,7 @@ termcast --config /path/to/config.toml
 termcast --inline
 ```
 
-`--cwd` passes the current directory to `oo` so repository-local rules can apply.
+`--cwd` passes the current directory to `oo` so repository-local rules can apply, and gives context ranking the working directory and repository name.
 
 ## Keys
 
@@ -86,7 +86,19 @@ Prefixes are configurable under `[prefixes]` and matched case-insensitively. A t
 
 ## Ranking
 
-Search uses fzf matching plus source weight, usage count capped at 20, and a 7-day recency bonus. Usage is stored in SQLite. The Open With picker shares app usage, and tracked actions re-rank the current list in place.
+Search uses fzf matching plus source weight, usage count capped at 20, and a 7-day recency bonus. Usage is stored in SQLite. The Open With picker shares app aliases, context, and usage, and tracked actions re-rank the current list in place.
+
+Add search aliases under `[aliases]`. Use `bundle:<CFBundleIdentifier>` for an app, or an exact candidate key such as `app:<path>`, `script:<path>`, `snippet:<path>`, `file:<path>`, `sys:<id>`, `clip:<id>`, or `lo:<pid>:<port>`:
+
+```toml
+[aliases]
+"bundle:com.mitchellh.ghostty" = ["terminal", "term"]
+"script:/Users/me/.config/termcast/scripts/deploy" = ["ship"]
+```
+
+Aliases match with fuzzy search, work for short queries, and never change the displayed title. An alias match adds `alias_boost` (default 10), and the preview lists active aliases. `[emoji.aliases]` and `[prefixes]` keep their existing behavior.
+
+Context ranking uses names from the effective working directory and its enclosing git repository (including the main repository name for a worktree). Apps, scripts, snippets, files, `lo` servers, and `oo` results matching a context name at a word boundary in their key, title, search text, alias, or bundle id get an additive `context_boost` (default 10), whether the query is empty or not. The preview shows `Context boost: +10 (matches "name")`. Set `context = false` or `context_boost = 0` under `[ranking]` to disable it. The boost is additive, so fzf match quality, source weight, usage, and recency still apply, and pinned favorites remain first.
 
 ## Clipboard and daemon
 
@@ -108,7 +120,9 @@ show `★` and rank first; type in the action panel to filter its actions.
 
 ## Configuration
 
-The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`.
+The config file is `~/.config/termcast/config.toml`. Snippets live in `~/.config/termcast/snippets/*.toml`. Script commands are scanned from `[scripts] dirs` and read metadata from leading `# @termcast.*` comment headers.
+
+Search aliases use `[aliases]` with `bundle:<bundle id>` or exact candidate keys, and `[ranking]` controls `context`, `context_boost`, and `alias_boost` (defaults: `true`, `10`, `10`).
 
 ## Script command examples
 

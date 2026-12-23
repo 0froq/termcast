@@ -61,6 +61,12 @@ func TestLoadMissingUsesDefaults(t *testing.T) {
 	if cfg.Emoji.Aliases == nil {
 		t.Error("Emoji.Aliases is nil, want empty map")
 	}
+	if cfg.Aliases == nil || len(cfg.Aliases) != 0 {
+		t.Errorf("aliases = %v, want empty map", cfg.Aliases)
+	}
+	if !cfg.Ranking.Context || cfg.Ranking.ContextBoost != 10 || cfg.Ranking.AliasBoost != 10 {
+		t.Errorf("ranking defaults = %+v, want context true, boosts 10", cfg.Ranking)
+	}
 }
 
 func TestLoadPartialKeepsDefaultsAndOverrides(t *testing.T) {
@@ -88,6 +94,13 @@ action_panel = "ctrl+o"
 "🥹" = ["感动", "破防"]
 [prefixes]
 clipboard = "cb"
+[aliases]
+"bundle:com.example.App" = [" example ", "alias", "Alias"]
+"app:/Applications/Other.app" = ["other"]
+[ranking]
+context = false
+context_boost = 4.5
+alias_boost = 0
 `)
 	cfg, err := Load(path)
 	if err != nil {
@@ -123,6 +136,15 @@ clipboard = "cb"
 	if cfg.Prefixes.Clipboard != "cb" || cfg.Prefixes.Files != "file" {
 		t.Errorf("prefixes = %+v", cfg.Prefixes)
 	}
+	if !reflect.DeepEqual(cfg.Aliases["bundle:com.example.App"], []string{"example", "alias"}) {
+		t.Errorf("aliases = %v, want trimmed and deduped values", cfg.Aliases)
+	}
+	if !reflect.DeepEqual(cfg.Aliases["app:/Applications/Other.app"], []string{"other"}) {
+		t.Errorf("aliases = %v, want exact candidate key preserved", cfg.Aliases)
+	}
+	if cfg.Ranking.Context || cfg.Ranking.ContextBoost != 4.5 || cfg.Ranking.AliasBoost != 0 {
+		t.Errorf("ranking = %+v, want context false, context_boost 4.5, alias_boost 0", cfg.Ranking)
+	}
 }
 
 func TestLoadRejectsInvalidValues(t *testing.T) {
@@ -136,6 +158,8 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		"neg image mb":   "[clipboard]\nmax_image_cache_mb = -1\n",
 		"empty key":      "[keys]\naction_panel = \"\"\n",
 		"duplicate pref": "[prefixes]\napp = \"x\"\nclipboard = \"x\"\n",
+		"neg context":    "[ranking]\ncontext_boost = -1\n",
+		"neg alias":      "[ranking]\nalias_boost = -0.5\n",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {

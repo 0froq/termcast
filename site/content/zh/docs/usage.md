@@ -37,7 +37,7 @@ termcast --config /path/to/config.toml
 termcast --inline
 ```
 
-`--cwd` 会把当前目录传给 `oo`，用于读取仓库内的规则。
+`--cwd` 会把当前目录传给 `oo`，用于读取仓库内的规则，同时让上下文排序获得当前工作目录和仓库名。
 
 ## 快捷键
 
@@ -80,7 +80,19 @@ termcast shell uninstall
 
 ## 排序
 
-搜索使用 fzf 匹配，加上来源权重、最多 20 次的使用计数和最近 7 天的活跃加成。使用记录保存在 SQLite 中。Open With 选择器共用应用使用记录，带 `Track` 的动作会在当前列表原地重排。
+搜索使用 fzf 匹配，加上来源权重、最多 20 次的使用计数和最近 7 天的活跃加成。使用记录保存在 SQLite 中。Open With 选择器共用应用别名、上下文和使用记录，带 `Track` 的动作会在当前列表原地重排。
+
+在 `[aliases]` 中配置搜索别名。应用可以用稳定的 `bundle:<CFBundleIdentifier>`，其他候选用精确 key，例如 `app:<path>`、`script:<path>`、`snippet:<path>`、`file:<path>`、`sys:<id>`、`clip:<id>` 或 `lo:<pid>:<port>`：
+
+```toml
+[aliases]
+"bundle:com.mitchellh.ghostty" = ["terminal", "term"]
+"script:/Users/me/.config/termcast/scripts/deploy" = ["ship"]
+```
+
+别名参与模糊匹配，短查询也能命中，但不会改变显示的标题。命中别名会加上 `alias_boost`（默认 10），预览中会列出生效的别名。原有 `[emoji.aliases]` 和 `[prefixes]` 保持不变。
+
+上下文排序使用有效工作目录和所在 git 仓库的名称（worktree 取主仓库名）。应用、脚本、片段、文件、`lo` 服务和 `oo` 结果如果在 key、标题、搜索文本、别名或 bundle id 中按词边界包含上下文名称，就会额外获得 `context_boost`（默认 10），空查询和非空查询都生效。预览会显示 `Context boost: +10 (matches "name")`。在 `[ranking]` 中设置 `context = false` 或 `context_boost = 0` 可以关闭。该加成是叠加的，fzf 匹配质量、来源权重、使用次数和最近活跃仍照常参与排序，置顶收藏仍然优先。
 
 ## 剪贴板和 daemon
 
@@ -100,7 +112,9 @@ socket 路径是 `$TMPDIR/termcast.sock`。
 
 ## 配置
 
-配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。
+配置文件是 `~/.config/termcast/config.toml`。片段放在 `~/.config/termcast/snippets/*.toml`。脚本命令从 `[scripts] dirs` 扫描，并读取开头的 `# @termcast.*` 注释元数据。
+
+搜索别名使用 `[aliases]`，key 可以是 `bundle:<bundle id>` 或精确候选 key；`[ranking]` 控制 `context`、`context_boost` 和 `alias_boost`（默认 `true`、`10`、`10`）。
 
 ## 脚本命令示例
 
