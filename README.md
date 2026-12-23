@@ -46,15 +46,15 @@ designed to run offline.
 - **Script Commands** — any executable script with `# @termcast.*` header
   metadata, supporting `silent`, `inline` and `fullOutput` modes and declared
   arguments.
-- **Shell mode** — type `$` to open a persistent shell session embedded in
-  the TUI, framed and labelled as termcast. It runs your normal `$SHELL` as a
-  login and interactive shell in a PTY, so startup files, aliases, functions,
-  prompt, cwd, exported variables, history and interactive programs all behave
-  like the outer terminal. `Esc` at the idle shell prompt (or `Ctrl+]`
-  anywhere) returns to the launcher without stopping the shell; when a
-  foreground program is running, `Esc` is sent to that program instead. Type
-  `$` again to resume the same session. `PgUp`/`PgDn` scroll history; `exit`
-  closes the shell and returns to the launcher.
+- **Shell mode** — type `> ` (greater-than and a space) to open a persistent
+  shell session embedded in the TUI, framed and labelled as termcast. It runs
+  your normal `$SHELL` as a login and interactive shell in a PTY, so startup
+  files, aliases, functions, prompt, cwd, exported variables, history and
+  interactive programs all behave like the outer terminal. `Esc` at the idle
+  shell prompt (or `Ctrl+]` anywhere) returns to the launcher without stopping
+  the shell; when a foreground program is running, `Esc` is sent to that
+  program instead. Type `> ` again to resume the same session. `PgUp`/`PgDn`
+  scroll history; `exit` closes the shell and returns to the launcher.
 - **Plugins (SDK v1)** — manifests in `~/.config/termcast/plugins/*.toml`
   launch persistent JSON Lines stdio plugins that contribute root search
   results or a prefix view. Items carry searchable text, text previews, local
@@ -203,8 +203,9 @@ and `viins` keymaps and currently supports zsh only.
 | `↑` / `↓`, `Ctrl+P` / `Ctrl+N` / `Ctrl+J` | Move selection |
 | `Enter` | Run the primary action |
 | `Ctrl+K` (configurable via `[keys] action_panel`) | Open the Action Panel |
-| `Esc` | Return to the root view; exit from the root view |
-| `Ctrl+C` | Exit |
+| `Esc` | Return to the root view from modes and overlays |
+| `Ctrl+Q` (configurable via `[keys] quit`) | Exit |
+| `Ctrl+C` | Exit from the launcher; forwarded to the shell in shell mode |
 | `Backspace` (empty input) | Return from a subview to the root view |
 
 The Action Panel lists every secondary action for the selected item. Start
@@ -259,12 +260,20 @@ Typing a prefix keyword followed by a space switches to that source's view:
 | `sys ` | System commands only | `sys` |
 | `snip ` | Snippets only | `snip` |
 | `script ` | Script Commands only | `script` |
-| `$` | Persistent shell session (no trailing space) | `$` |
+| `> ` | Persistent shell session | `>` |
 
 Prefixes are configurable under `[prefixes]` and matched case-insensitively. A
 trailing space is required so ordinary queries such as `clippy` are not
-swallowed by a keyword; the default `$` shell prefix activates as soon as it is
-typed. Each prefix view also appears as a `VIEW` result in the
+swallowed by a keyword. Type `> ` (greater-than followed by a space) to open
+the embedded persistent shell session inside a labelled termcast frame: it
+runs your normal `$SHELL` as a login interactive shell in a PTY, so startup
+files, aliases, functions, prompts, cwd, exported variables, history and
+interactive programs behave like your outer terminal. At an idle shell prompt
+`Esc` returns to termcast; when a foreground job is running, `Esc` is sent to
+that job instead, so you only leave the shell after it finishes. `Ctrl+]`
+always returns to termcast without closing the shell; type `> ` again to
+resume the same session. `PgUp`/`PgDn` scroll shell history, and `exit` closes
+the shell and returns to the launcher. Each prefix view also appears as a `VIEW` result in the
 root list; Enter opens that view. `Esc` or Backspace on an empty input returns
 to the root view. Enabled plugins can also declare their own prefix view, for
 example `demo ` from `examples/plugins/demo.toml`.
@@ -483,6 +492,7 @@ lo = "lo"
 
 [keys]
 action_panel = "ctrl+k"
+quit = "ctrl+q"
 
 [prefixes]
 app = "app"
@@ -493,7 +503,7 @@ snippets = "snip"
 scripts = "script"
 system = "sys"
 lo = "lo"
-shell = "$"
+shell = ">"
 
 [emoji.aliases]
 "🥹" = ["touched", "soft"]
@@ -525,7 +535,7 @@ Local paths:
 
 termcast itself never creates a window or registers a global hotkey. The idea is:
 global hotkey → open a temporary terminal surface running `termcast --cwd <path>`
-→ on action or `Esc`, termcast exits and the surface closes, returning to your
+→ on action or `Ctrl+Q`, termcast exits and the surface closes, returning to your
 shell.
 
 These recipes are starting points, not an automatic installer. On this machine
@@ -655,9 +665,10 @@ For terminals that cannot open a temporary tab, the fallback is to run
   is not implemented. `paste_on_enter` and the clipboard **Paste** action require
   macOS Accessibility permission for System Events.
 - `Ctrl+K` opens the Action Panel (the spec also mentioned Ctrl+K/Ctrl+J as
-  navigation aliases; here navigation is `↑/↓`, `Ctrl+P/N/J`).
-- Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `, …),
-  except the `$` shell prefix, which activates as soon as it is typed.
+  navigation aliases; here navigation is `↑/↓`, `Ctrl+P/N/J`). `Ctrl+Q` is the
+  configurable quit key; `Esc` returns to the root view but does not exit.
+- Prefix views require a trailing space (`clip `, `file `, `emoji `, `lo `,
+  `> `, …).
 - Shell mode keeps one persistent PTY session alive in the background while
   you use other termcast views. `Esc` at an idle shell prompt or `Ctrl+]`
   anywhere detaches without closing it; `Esc` while a foreground job is active

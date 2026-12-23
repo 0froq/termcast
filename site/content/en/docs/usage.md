@@ -47,13 +47,14 @@ termcast --inline
 
 ## Keys
 
-| Key                                       | Action                         |
-| ----------------------------------------- | ------------------------------ |
-| `↑` / `↓`, `Ctrl+P` / `Ctrl+N` / `Ctrl+J` | Move selection                 |
-| `Enter`                                   | Run the selected action        |
-| `Ctrl+K`                                  | Open the action panel          |
-| `Esc`                                     | Return to root; exit from root |
-| `Ctrl+C`                                  | Exit                           |
+| Key                                       | Action                                                       |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `↑` / `↓`, `Ctrl+P` / `Ctrl+N` / `Ctrl+J` | Move selection                                               |
+| `Enter`                                   | Run the selected action                                      |
+| `Ctrl+K`                                  | Open the action panel                                        |
+| `Esc`                                     | Return to the root view                                      |
+| `Ctrl+Q` (configurable via `[keys] quit`) | Exit                                                         |
+| `Ctrl+C`                                  | Exit from the launcher; forwarded to the shell in shell mode |
 
 ## Shell integration (zsh)
 
@@ -81,9 +82,9 @@ Type a prefix followed by a space to switch sources:
 | `snip `   | Snippets          |
 | `script ` | Script commands   |
 | `lo `     | Local dev servers |
-| `$`       | Persistent shell  |
+| `> `      | Persistent shell  |
 
-Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view; the default `$` shell prefix activates as soon as it is typed. Type `$` to open an embedded persistent shell session inside a labelled termcast frame: it runs your normal `$SHELL` as a login interactive shell in a PTY, so startup files, aliases, functions, prompts, cwd, exported variables, history and interactive programs behave like your outer terminal. At an idle shell prompt `Esc` returns to termcast; when a foreground job is running, `Esc` is sent to that job instead, so you only leave the shell after it finishes. `Ctrl+]` always returns to termcast without closing the shell; type `$` again to resume the same session. `PgUp`/`PgDn` scroll shell history, and `exit` closes the shell and returns to the launcher. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
+Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. Type `> ` (greater-than followed by a space) to open an embedded persistent shell session inside a labelled termcast frame: it runs your normal `$SHELL` as a login interactive shell in a PTY, so startup files, aliases, functions, prompts, cwd, exported variables, history and interactive programs behave like your outer terminal. At an idle shell prompt `Esc` returns to termcast; when a foreground job is running, `Esc` is sent to that job instead, so you only leave the shell after it finishes. `Ctrl+]` always returns to termcast without closing the shell; type `> ` again to resume the same session. `PgUp`/`PgDn` scroll shell history, and `exit` closes the shell and returns to the launcher. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
 
 ## Plugins (SDK v1)
 

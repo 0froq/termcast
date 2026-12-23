@@ -15,6 +15,8 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/creack/pty"
 	"golang.org/x/sys/unix"
+
+	"github.com/0froq/termcast/internal/config"
 )
 
 const shellScrollbackLines = 10000
@@ -51,6 +53,24 @@ func (m *Model) shellPath() string {
 		return shell
 	}
 	return defaultShellPath()
+}
+
+func (m *Model) shellPrefix() string {
+	if prefix := strings.TrimSpace(m.cfg.Prefixes.Shell); prefix != "" {
+		return prefix
+	}
+	return config.Default().Prefixes.Shell
+}
+
+func (m *Model) quitKey() string {
+	if key := strings.ToLower(strings.TrimSpace(m.cfg.Keys.Quit)); key != "" {
+		return key
+	}
+	return config.Default().Keys.Quit
+}
+
+func (m *Model) shellReturnMessage() string {
+	return fmt.Sprintf("Shell kept running  ·  type %s + space to return", m.shellPrefix())
 }
 
 // shellArgs starts an interactive login shell so the embedded session uses the
@@ -247,9 +267,14 @@ func (m *Model) handleShellExit(msg shellExitMsg) (tea.Model, tea.Cmd) {
 
 func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
+	if m.mode == ModeRoot {
+		m.leaveShellMode()
+		m.setStatusInfo(m.shellReturnMessage())
+		return m, nil
+	}
 	if key == "ctrl+]" || key == "ctrl+5" {
 		m.leaveShellMode()
-		m.setStatusInfo("Shell kept running  ·  type $ to return")
+		m.setStatusInfo(m.shellReturnMessage())
 		return m, nil
 	}
 	s := m.shellSession
@@ -259,7 +284,7 @@ func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 	if key == "esc" && s.atShellPrompt() {
 		m.leaveShellMode()
-		m.setStatusInfo("Shell kept running  ·  type $ to return")
+		m.setStatusInfo(m.shellReturnMessage())
 		return m, nil
 	}
 	if !s.emu.IsAltScreen() {
@@ -319,9 +344,9 @@ func shellTopBorder(width int, shell string) string {
 	label := accentStyle.Render("termcast") + faintStyle.Render("  ·  shell  ·  ") + textStyle.Render(filepath.Base(shell))
 	remaining := width - 5 - lipgloss.Width(label)
 	if remaining < 0 {
-		return borderStyle.Render("╭" + strings.Repeat("─", maxInt(0, width-2)) + "╮")
+		return borderStyle.Render("┌" + strings.Repeat("─", maxInt(0, width-2)) + "┐")
 	}
-	return borderStyle.Render("╭─ ") + label + borderStyle.Render(" "+strings.Repeat("─", remaining)+"╮")
+	return borderStyle.Render("┌─ ") + label + borderStyle.Render(" "+strings.Repeat("─", remaining)+"┐")
 }
 
 func (m *Model) shellTopBorder(width int) string {
@@ -330,7 +355,7 @@ func (m *Model) shellTopBorder(width int) string {
 
 func (m *Model) shellBottomBorder(width int) string {
 	inner := maxInt(1, width-6)
-	return borderStyle.Render("╰─ ") + m.statusLine(inner) + borderStyle.Render(" ─╯")
+	return borderStyle.Render("└─ ") + m.statusLine(inner) + borderStyle.Render(" ─┘")
 }
 
 func renderShellScrollback(emu *cvt.SafeEmulator, width, height, offset int) string {

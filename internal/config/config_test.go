@@ -54,9 +54,12 @@ func TestLoadMissingUsesDefaults(t *testing.T) {
 	if cfg.Keys.ActionPanel != "ctrl+k" {
 		t.Errorf("action_panel = %q, want ctrl+k", cfg.Keys.ActionPanel)
 	}
+	if cfg.Keys.Quit != "ctrl+q" {
+		t.Errorf("quit = %q, want ctrl+q", cfg.Keys.Quit)
+	}
 	wantPrefixes := PrefixesConfig{
 		Apps: "app", Clipboard: "clip", Files: "file", Emoji: "emoji",
-		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo", Shell: "$",
+		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo", Shell: ">",
 	}
 	if cfg.Prefixes != wantPrefixes {
 		t.Errorf("prefixes = %+v, want %+v", cfg.Prefixes, wantPrefixes)
@@ -165,6 +168,7 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		"neg age":                "[clipboard]\nmax_age_days = -1\n",
 		"neg image mb":           "[clipboard]\nmax_image_cache_mb = -1\n",
 		"empty key":              "[keys]\naction_panel = \"\"\n",
+		"empty quit":             "[keys]\nquit = \"\"\n",
 		"duplicate pref":         "[prefixes]\napp = \"x\"\nclipboard = \"x\"\n",
 		"duplicate shell prefix": "[prefixes]\nshell = \"app\"\n",
 		"neg context":            "[ranking]\ncontext_boost = -1\n",

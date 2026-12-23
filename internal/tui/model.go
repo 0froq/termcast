@@ -232,12 +232,17 @@ type Model struct {
 
 func New(opts Options) *Model {
 	cfg := opts.Config
-	if cfg.Keys.ActionPanel == "" {
+	if cfg.Keys.ActionPanel == "" || cfg.Keys.Quit == "" {
 		def := config.Default()
 		if cfg.Prefixes == (config.PrefixesConfig{}) {
 			cfg.Prefixes = def.Prefixes
 		}
-		cfg.Keys.ActionPanel = def.Keys.ActionPanel
+		if cfg.Keys.ActionPanel == "" {
+			cfg.Keys.ActionPanel = def.Keys.ActionPanel
+		}
+		if cfg.Keys.Quit == "" {
+			cfg.Keys.Quit = def.Keys.Quit
+		}
 	}
 	if cfg.Currency.Primary == "" {
 		def := config.Default()
@@ -427,22 +432,13 @@ func (m *Model) prefixEntries() []struct {
 
 func (m *Model) matchPrefix(value string) (Mode, string, bool) {
 	space := strings.IndexByte(value, ' ')
-	token := ""
-	if space >= 0 {
-		token = strings.ToLower(value[:space])
+	if space < 0 {
+		return ModeRoot, "", false
 	}
+	token := strings.ToLower(value[:space])
 	for _, entry := range m.prefixEntries() {
 		p := strings.ToLower(strings.TrimSpace(entry.prefix))
-		if p == "" {
-			continue
-		}
-		if p == "$" {
-			if strings.HasPrefix(strings.ToLower(value), p) {
-				return entry.mode, strings.TrimSpace(value[len(p):]), true
-			}
-			continue
-		}
-		if space >= 0 && token == p {
+		if p != "" && token == p {
 			return entry.mode, strings.TrimSpace(value[space+1:]), true
 		}
 	}
@@ -596,7 +592,7 @@ func prefixDescription(mode Mode) (string, string) {
 	case ModeLO:
 		return "Local dev servers", "本地开发服务"
 	case ModeShell:
-		return "Shell commands", "Shell 命令"
+		return "Shell session", "Shell 会话"
 	default:
 		return "View", "视图"
 	}
@@ -612,9 +608,6 @@ func (m *Model) prefixCandidates() []Candidate {
 		desc, zh := prefixDescription(entry.mode)
 		mode := entry.mode
 		preview := fmt.Sprintf("Open the %s view.\n\nPrefix: %s (type it followed by a space at the start of the query)", desc, prefix)
-		if strings.HasPrefix(prefix, "$") {
-			preview = fmt.Sprintf("Open the %s view.\n\nPrefix: %s (type it at the start of the query)", desc, prefix)
-		}
 		out = append(out, Candidate{
 			Key:      "prefix:" + strings.ToLower(prefix),
 			Title:    prefix,

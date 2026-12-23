@@ -34,9 +34,9 @@ func TestShellPrefixEntersShellMode(t *testing.T) {
 		wantQuery string
 		wantOK    bool
 	}{
-		{"$", ModeShell, "", true},
-		{"$ls -la", ModeShell, "ls -la", true},
-		{"$ ls -la", ModeShell, "ls -la", true},
+		{">", ModeRoot, "", false},
+		{"> ", ModeShell, "", true},
+		{"> ls -la", ModeShell, "ls -la", true},
 		{"ls -la", ModeRoot, "", false},
 		{"app foo", ModeApps, "foo", true},
 	}
@@ -50,7 +50,12 @@ func TestShellPrefixEntersShellMode(t *testing.T) {
 
 func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 	m := newTestShellModel(t)
-	m.input.SetValue("$")
+	m.input.SetValue(">")
+	m.onInputChanged()
+	if m.mode != ModeRoot {
+		t.Fatalf("mode after > without space = %v, want ModeRoot", m.mode)
+	}
+	m.input.SetValue("> ")
 	cmd := m.onInputChanged()
 	if m.mode != ModeShell {
 		t.Fatalf("mode = %v, want ModeShell", m.mode)
@@ -78,8 +83,8 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 		t.Fatal("Ctrl+] should keep the shell session alive")
 	}
 
-	// Typing $ again resumes the same session.
-	m.input.SetValue("$")
+	// Typing > followed by a space resumes the same session.
+	m.input.SetValue("> ")
 	m.onInputChanged()
 	if m.mode != ModeShell || m.shellSession != session {
 		t.Fatalf("re-entering shell = mode %v session %p, want ModeShell and same session", m.mode, m.shellSession)
@@ -97,7 +102,7 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 
 func TestShellExitReturnsToRoot(t *testing.T) {
 	m := newTestShellModel(t)
-	m.input.SetValue("$")
+	m.input.SetValue("> ")
 	m.onInputChanged()
 	session := m.shellSession
 	if session == nil {
@@ -146,5 +151,41 @@ func TestShellScrollbackRendersHistory(t *testing.T) {
 	}
 	if strings.Contains(out, "line4") {
 		t.Errorf("scrollback view should not show the bottom line while scrolled:\n%s", out)
+	}
+}
+
+func TestQuitKeyAndEscExitBehavior(t *testing.T) {
+	cfg := config.Default()
+	cfg.Keys.Quit = "ctrl+x"
+	m := New(Options{Config: cfg})
+	if got := m.quitKey(); got != "ctrl+x" {
+		t.Fatalf("quitKey = %q, want configured ctrl+x", got)
+	}
+
+	// Esc at the root is no longer an exit binding.
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if cmd != nil {
+		t.Fatal("Esc at root should not exit termcast")
+	}
+
+	_, cmd = m.Update(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
+	if cmd == nil {
+		t.Fatal("configured quit key should return a quit command")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatalf("quit key command = %T, want tea.QuitMsg", cmd())
+	}
+}
+
+func TestConfigurableShellPrefix(t *testing.T) {
+	cfg := config.Default()
+	cfg.Prefixes.Shell = "sh"
+	m := New(Options{Config: cfg})
+	mode, query, ok := m.matchPrefix("sh ")
+	if !ok || mode != ModeShell || query != "" {
+		t.Fatalf("matchPrefix(sh ) = (%v, %q, %v), want ModeShell", mode, query, ok)
+	}
+	if _, _, ok := m.matchPrefix("> "); ok {
+		t.Fatal("old > prefix should not trigger after configuring sh")
 	}
 }

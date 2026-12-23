@@ -362,9 +362,12 @@ func (m *Model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	if m.mode == ModeShell {
+		if key == m.quitKey() {
+			return m, tea.Quit
+		}
 		return m.handleShellKey(msg)
 	}
-	if key == "ctrl+c" {
+	if key == "ctrl+c" || key == m.quitKey() {
 		return m, tea.Quit
 	}
 
@@ -526,7 +529,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if m.mode != ModeRoot {
 			return m, m.switchMode(ModeRoot, "")
 		}
-		return m, tea.Quit
+		return m, nil
 	case "backspace":
 		if m.input.Value() == "" && m.mode != ModeRoot {
 			return m, m.switchMode(ModeRoot, "")

@@ -681,7 +681,7 @@ func (m *Model) renderGuide(width, maxHeight int) []string {
 		{"sys", "system commands only"},
 		{"snip", "snippets only"},
 		{"script", "script commands only"},
-		{"$", "shell commands"},
+		{m.shellPrefix(), "shell session"},
 	}
 	for _, item := range items {
 		lines = append(lines, tagStyle.Render(fmt.Sprintf("%-6s", item[0]))+faintStyle.Render("  ")+dimStyle.Render(item[1]))
@@ -1019,6 +1019,7 @@ func (m *Model) statusLeft() string {
 
 func (m *Model) keyHints() string {
 	key := prettyKey(m.cfg.Keys.ActionPanel)
+	quitKey := prettyKey(m.quitKey())
 	if m.mode == ModeShell {
 		if m.shellScroll > 0 {
 			return "PgDn down  ·  Ctrl+] termcast"
@@ -1044,10 +1045,10 @@ func (m *Model) keyHints() string {
 		return "Enter copy & exit  ·  Esc back"
 	}
 	if m.width < 72 {
-		return fmt.Sprintf("↑↓  ·  ↵  ·  %s  ·  esc", key)
+		return fmt.Sprintf("↑↓  ·  ↵  ·  %s  ·  %s", key, quitKey)
 	}
 	if m.mode == ModeRoot {
-		return fmt.Sprintf("↑↓ move  ·  Enter run  ·  %s actions  ·  Esc quit", key)
+		return fmt.Sprintf("↑↓ move  ·  Enter run  ·  %s actions  ·  %s quit", key, quitKey)
 	}
 	return fmt.Sprintf("↑↓ move  ·  Enter run  ·  %s actions  ·  Esc back", key)
 }

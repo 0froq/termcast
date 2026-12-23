@@ -64,6 +64,7 @@ type IntegrationsConfig struct {
 
 type KeysConfig struct {
 	ActionPanel string `toml:"action_panel"`
+	Quit        string `toml:"quit"`
 }
 
 type EmojiConfig struct {
@@ -111,7 +112,7 @@ func Default() Config {
 			Dirs: []string{"~/.config/termcast/plugins"},
 		},
 		Integrations: IntegrationsConfig{OO: "oo", LO: "lo"},
-		Keys:         KeysConfig{ActionPanel: "ctrl+k"},
+		Keys:         KeysConfig{ActionPanel: "ctrl+k", Quit: "ctrl+q"},
 		Emoji:        EmojiConfig{Aliases: map[string][]string{}},
 		Prefixes: PrefixesConfig{
 			Apps:      "app",
@@ -122,7 +123,7 @@ func Default() Config {
 			Scripts:   "script",
 			System:    "sys",
 			LO:        "lo",
-			Shell:     "$",
+			Shell:     ">",
 		},
 		Aliases: map[string][]string{},
 		Ranking: RankingConfig{
@@ -189,6 +190,10 @@ func normalizeAndValidate(cfg *Config) error {
 	cfg.Keys.ActionPanel = strings.ToLower(strings.TrimSpace(cfg.Keys.ActionPanel))
 	if cfg.Keys.ActionPanel == "" {
 		return fmt.Errorf("keys.action_panel must not be empty")
+	}
+	cfg.Keys.Quit = strings.ToLower(strings.TrimSpace(cfg.Keys.Quit))
+	if cfg.Keys.Quit == "" {
+		return fmt.Errorf("keys.quit must not be empty")
 	}
 	if cfg.Emoji.Aliases == nil {
 		cfg.Emoji.Aliases = map[string][]string{}
