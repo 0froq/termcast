@@ -13,15 +13,17 @@ import (
 )
 
 type Config struct {
-	General      GeneralConfig      `toml:"general"`
-	Currency     CurrencyConfig     `toml:"currency"`
-	Clipboard    ClipboardConfig    `toml:"clipboard"`
-	Files        FilesConfig        `toml:"files"`
-	Scripts      ScriptsConfig      `toml:"scripts"`
-	Integrations IntegrationsConfig `toml:"integrations"`
-	Keys         KeysConfig         `toml:"keys"`
-	Emoji        EmojiConfig        `toml:"emoji"`
-	Prefixes     PrefixesConfig     `toml:"prefixes"`
+	General      GeneralConfig       `toml:"general"`
+	Currency     CurrencyConfig      `toml:"currency"`
+	Clipboard    ClipboardConfig     `toml:"clipboard"`
+	Files        FilesConfig         `toml:"files"`
+	Scripts      ScriptsConfig       `toml:"scripts"`
+	Integrations IntegrationsConfig  `toml:"integrations"`
+	Keys         KeysConfig          `toml:"keys"`
+	Emoji        EmojiConfig         `toml:"emoji"`
+	Prefixes     PrefixesConfig      `toml:"prefixes"`
+	Aliases      map[string][]string `toml:"aliases"`
+	Ranking      RankingConfig       `toml:"ranking"`
 }
 
 type GeneralConfig struct {
@@ -74,6 +76,12 @@ type PrefixesConfig struct {
 	LO        string `toml:"lo"`
 }
 
+type RankingConfig struct {
+	Context      bool    `toml:"context"`
+	ContextBoost float64 `toml:"context_boost"`
+	AliasBoost   float64 `toml:"alias_boost"`
+}
+
 func Default() Config {
 	return Config{
 		General: GeneralConfig{CwdFromTerminal: true},
@@ -105,6 +113,12 @@ func Default() Config {
 			Scripts:   "script",
 			System:    "sys",
 			LO:        "lo",
+		},
+		Aliases: map[string][]string{},
+		Ranking: RankingConfig{
+			Context:      true,
+			ContextBoost: 10,
+			AliasBoost:   10,
 		},
 	}
 }
@@ -169,6 +183,13 @@ func normalizeAndValidate(cfg *Config) error {
 	if cfg.Emoji.Aliases == nil {
 		cfg.Emoji.Aliases = map[string][]string{}
 	}
+	cfg.Aliases = normalizeAliases(cfg.Aliases)
+	if cfg.Ranking.ContextBoost < 0 {
+		return fmt.Errorf("ranking.context_boost must be >= 0")
+	}
+	if cfg.Ranking.AliasBoost < 0 {
+		return fmt.Errorf("ranking.alias_boost must be >= 0")
+	}
 	cfg.Integrations.OO = strings.TrimSpace(cfg.Integrations.OO)
 	cfg.Integrations.LO = strings.TrimSpace(cfg.Integrations.LO)
 
@@ -198,4 +219,31 @@ func normalizeAndValidate(cfg *Config) error {
 		seen[prefix] = name
 	}
 	return nil
+}
+
+func normalizeAliases(raw map[string][]string) map[string][]string {
+	out := make(map[string][]string, len(raw))
+	seen := make(map[string]map[string]bool, len(raw))
+	for key, values := range raw {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			continue
+		}
+		if seen[key] == nil {
+			seen[key] = map[string]bool{}
+		}
+		for _, value := range values {
+			value = strings.TrimSpace(value)
+			if value == "" {
+				continue
+			}
+			lower := strings.ToLower(value)
+			if seen[key][lower] {
+				continue
+			}
+			seen[key][lower] = true
+			out[key] = append(out[key], value)
+		}
+	}
+	return out
 }

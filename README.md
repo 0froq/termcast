@@ -15,9 +15,11 @@ designed to run offline.
   Chinese name. The preview shows the app icon. Open, Quit, Force Quit, or
   reveal in Finder.
 - **Usage-aware ranking** — fzf match score plus source weight, usage count
-  (capped at 20) and a 7-day recency bonus. The Open With app picker shares app
-  usage, and a tracked action re-ranks the current list in place while keeping
-  the selection on the same item.
+  (capped at 20) and a 7-day recency bonus, with optional search aliases and a
+  small context boost for the current directory or repository. The Open With
+  app picker shares app aliases, context, and usage, and a tracked action
+  re-ranks the current list in place while keeping the selection on the same
+  item.
 - **Favorites and action search** — pin any result to the top from the action
   panel. Pinned items outrank other matches, and the action panel has its own
   live filter.
@@ -122,7 +124,8 @@ termcast -h | --help
 ```
 
 - `termcast` opens the TUI. `--cwd <path>` passes the current tab directory from
-  a quick-terminal recipe so `oo` can use repository-local rules (honored when
+  a quick-terminal recipe so `oo` can use repository-local rules and context
+  ranking can detect the directory and repository name (honored when
   `[general] cwd_from_terminal = true`). `--inline` draws a 16-row panel below
   the cursor instead of switching to the alternate screen.
 - `termcast daemon` runs the background daemon in the foreground.
@@ -205,6 +208,35 @@ confirmation; `Esc` cancels.
 
 Every action panel includes **Pin to top** / **Unpin from top**. Favorites are
 stored in SQLite, show a `★` in the list, and rank above other matching results.
+
+### Search aliases and context ranking
+
+Configure extra search aliases under `[aliases]`. Keys are either a stable
+`bundle:<CFBundleIdentifier>` for apps or an exact candidate key such as
+`app:<bundle path>`, `script:<path>`, `snippet:<path>`, `file:<path>`,
+`sys:<id>`, `clip:<id>` or `lo:<pid>:<port>`:
+
+```toml
+[aliases]
+"bundle:com.mitchellh.ghostty" = ["terminal", "term"]
+"app:/Applications/Ghostty.app" = ["ssh"]
+"script:/Users/me/.config/termcast/scripts/deploy" = ["ship"]
+```
+
+Aliases are extra fuzzy-searchable terms, work for short queries, and never
+change the displayed title. An alias match adds `[ranking] alias_boost`
+(default 10) to that result, and the preview lists the active aliases. Existing
+`[emoji.aliases]` and `[prefixes]` keep working as before.
+
+Context ranking derives names from the effective working directory and its
+enclosing git repository (including the main repository name for a worktree).
+Apps, scripts, snippets, files, `lo` servers and `oo` results whose key, title,
+search text, alias, or bundle id contains one of those names at a word boundary
+receive an additive `[ranking] context_boost` (default 10), for both empty and
+non-empty queries. The preview shows `Context boost: +10 (matches "name")`.
+Set `[ranking] context = false` or `context_boost = 0` to disable it. The boost
+is additive on top of fzf matching, source weight, usage and recency, and
+pinned favorites still rank first.
 
 ### Prefix views
 
@@ -409,6 +441,15 @@ lo = "lo"
 
 [emoji.aliases]
 "🥹" = ["touched", "soft"]
+
+[aliases]
+"bundle:com.mitchellh.ghostty" = ["terminal", "term"]
+"script:/Users/me/.config/termcast/scripts/deploy" = ["ship"]
+
+[ranking]
+context = true
+context_boost = 10
+alias_boost = 10
 ```
 
 Local paths:

@@ -147,3 +147,67 @@ func TestRankPinnedBeforeUsage(t *testing.T) {
 		t.Errorf("empty query pinned order = %v, want pinned first", empty)
 	}
 }
+
+func TestRankAliasesMatchAndBoost(t *testing.T) {
+	aliased := Candidate{
+		Key: "app:/Applications/Projector.app", Texts: []string{"Projector"},
+		Aliases: []string{"slide deck"}, AliasBoost: 10, Weight: 1, Order: 0,
+	}
+	got := keys(Rank("slide", []Candidate{aliased}, testNow))
+	if len(got) != 1 || got[0] != aliased.Key {
+		t.Fatalf("Rank(slide) = %v, want alias-only match", got)
+	}
+	got = keys(Rank("sd", []Candidate{aliased}, testNow))
+	if len(got) != 1 {
+		t.Fatalf("alias short query = %v, want match", got)
+	}
+	if got := keys(Rank("zzz", []Candidate{aliased}, testNow)); len(got) != 0 {
+		t.Fatalf("Rank(zzz) = %v, want no alias match", got)
+	}
+	cands := []Candidate{
+		{Key: "plain", Texts: []string{"terminal"}, Weight: 1, Order: 0},
+		{Key: "aliased", Texts: []string{"terminal"}, Aliases: []string{"term"}, AliasBoost: 10, Weight: 1, Order: 1},
+	}
+	if got := keys(Rank("term", cands, testNow)); len(got) != 2 || got[0] != "aliased" {
+		t.Errorf("alias boost order = %v, want aliased first", got)
+	}
+	// Empty queries ignore aliases and fall back to existing order.
+	if got := keys(Rank("", cands, testNow)); len(got) != 2 || got[0] != "plain" {
+		t.Errorf("empty query alias order = %v, want plain first", got)
+	}
+}
+
+func TestRankContextBoostKeepsExistingRankingSemantics(t *testing.T) {
+	mk := func(key string, mutate func(*Candidate)) Candidate {
+		c := Candidate{Key: key, Texts: []string{"terminal"}, Weight: 1}
+		mutate(&c)
+		return c
+	}
+	cands := []Candidate{
+		mk("plain", func(c *Candidate) { c.Order = 0 }),
+		mk("context", func(c *Candidate) { c.ContextBoost = 10; c.Order = 1 }),
+	}
+	if got := keys(Rank("terminal", cands, testNow)); len(got) != 2 || got[0] != "context" {
+		t.Errorf("context query order = %v, want context first", got)
+	}
+	if got := keys(Rank("", cands, testNow)); len(got) != 2 || got[0] != "context" {
+		t.Errorf("context empty order = %v, want context first", got)
+	}
+	pinned := []Candidate{
+		mk("pinned", func(c *Candidate) { c.Pinned = true; c.Order = 0; c.ContextBoost = 0 }),
+		mk("context", func(c *Candidate) { c.ContextBoost = 10; c.Order = 1 }),
+	}
+	if got := keys(Rank("terminal", pinned, testNow)); len(got) != 2 || got[0] != "pinned" {
+		t.Errorf("pinned vs context order = %v, want pinned first", got)
+	}
+	if got := keys(Rank("", pinned, testNow)); len(got) != 2 || got[0] != "pinned" {
+		t.Errorf("pinned vs context empty order = %v, want pinned first", got)
+	}
+	usage := []Candidate{
+		mk("used", func(c *Candidate) { c.Usage = 3; c.Order = 0 }),
+		mk("context", func(c *Candidate) { c.ContextBoost = 10; c.Order = 1 }),
+	}
+	if got := keys(Rank("terminal", usage, testNow)); len(got) != 2 || got[0] != "used" {
+		t.Errorf("usage vs context order = %v, want usage first", got)
+	}
+}

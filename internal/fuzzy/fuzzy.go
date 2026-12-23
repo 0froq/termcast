@@ -13,6 +13,14 @@ import (
 type Candidate struct {
 	Key   string
 	Texts []string
+	// Aliases are extra user-configured search terms. They match with the same
+	// fzf algorithm as texts, work for short queries, and add AliasBoost when
+	// an alias matches.
+	Aliases    []string
+	AliasBoost float64
+	// ContextBoost is an additive boost for candidates related to the current
+	// working directory or repository.
+	ContextBoost float64
 	// Keywords match as case-insensitive substrings for queries of at least
 	// three runes, so generic category labels do not fuzzy-match short queries.
 	Keywords []string
@@ -41,7 +49,7 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 	out := make([]Ranked, 0, len(cands))
 	if query == "" {
 		for _, c := range cands {
-			out = append(out, Ranked{Candidate: c, Total: c.Weight*10 + rankBoost(c, now)})
+			out = append(out, Ranked{Candidate: c, Total: c.Weight*10 + rankBoost(c, now) + c.ContextBoost})
 		}
 		sortRanked(out)
 		return out
@@ -56,17 +64,27 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 	for _, c := range cands {
 		best := 0
 		matched := false
+		aliasMatched := false
 		for _, text := range c.Texts {
 			if text == "" {
 				continue
 			}
-			chars := util.ToChars([]byte(strings.ToLower(text)))
-			res, _ := algo.FuzzyMatchV2(false, true, true, &chars, pattern, false, slab)
-			if res.Start < 0 || res.End < 0 {
+			if score, ok := fuzzyScore(text, pattern, slab); ok && (!matched || score > best) {
+				best = score
+				matched = true
+			}
+		}
+		for _, alias := range c.Aliases {
+			if alias == "" {
 				continue
 			}
-			if !matched || res.Score > best {
-				best = res.Score
+			score, ok := fuzzyScore(alias, pattern, slab)
+			if !ok {
+				continue
+			}
+			aliasMatched = true
+			if !matched || score > best {
+				best = score
 				matched = true
 			}
 		}
@@ -82,11 +100,24 @@ func Rank(query string, cands []Candidate, now time.Time) []Ranked {
 		if !matched {
 			continue
 		}
-		total := float64(best) + c.Weight*10 + rankBoost(c, now)
+		boost := c.Weight*10 + rankBoost(c, now) + c.ContextBoost
+		if aliasMatched {
+			boost += c.AliasBoost
+		}
+		total := float64(best) + boost
 		out = append(out, Ranked{Candidate: c, Score: best, Total: total})
 	}
 	sortRanked(out)
 	return out
+}
+
+func fuzzyScore(text string, pattern []rune, slab *util.Slab) (int, bool) {
+	chars := util.ToChars([]byte(strings.ToLower(text)))
+	res, _ := algo.FuzzyMatchV2(false, true, true, &chars, pattern, false, slab)
+	if res.Start < 0 || res.End < 0 {
+		return 0, false
+	}
+	return res.Score, true
 }
 
 const pinnedBoost = 100000
