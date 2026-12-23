@@ -52,6 +52,10 @@
       "shell": {
         "title": "常驻 Shell",
         "body": "输入 > 加空格在 termcast 里打开真正的登录 Shell，alias、提示符、历史和运行中的程序在切换视图后依然保留。"
+      },
+      "light": {
+        "title": "轻到可以一直开着",
+        "body": "多次空闲实测约 25–40 MB 内存、0% CPU；打开常驻 Shell 后仍低于 45 MB。"
       }
     },
     "gallery": {
@@ -81,8 +85,7 @@
       "step1": "在 Quick Terminal 里运行 termcast 并保持常驻。",
       "step2": "把 Quick Terminal 开关绑定到全局快捷键，比如 cmd+space。",
       "step3": "输入 > 加空格进入常驻 Shell；在提示符按 Esc 回到 termcast。",
-      "exampleLabel": "Ghostty 示例",
-      "performance": "本机空闲实测：未开 Shell 约 25 MB 内存、0% CPU；打开常驻 Shell 后约 38 MB。"
+      "exampleLabel": "Ghostty 示例"
     }
   },
   "docs": {

@@ -632,28 +632,12 @@ textarea {
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
 .ui.site .ui-card.feature-card {
   height: 100%;
-}
-
-.ui.site .ui-card.feature-card.is-more {
-  grid-column: 1 / -1;
-}
-
-.ui.site .ui-card.feature-card.is-more .ui-card-body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 16px;
-}
-
-.ui.site .ui-card.feature-card.is-more h3,
-.ui.site .ui-card.feature-card.is-more p {
-  margin: 0;
 }
 
 .feature-card h3 {
@@ -723,14 +707,6 @@ textarea {
 
 .setup-steps li:last-child {
   margin-bottom: 0;
-}
-
-.setup-note {
-  margin: 16px 0 0;
-  color: var(--site-faint);
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  line-height: 1.5;
 }
 
 .setup-code.install-block {

@@ -52,6 +52,10 @@
       "shell": {
         "title": "Persistent shell",
         "body": "Type > and a space for a real login shell inside termcast. Aliases, prompts, history and running programs stay alive across views."
+      },
+      "light": {
+        "title": "Built to stay open",
+        "body": "Across repeated idle runs: about 25–40 MB RAM and 0% CPU. With the persistent shell it stays under 45 MB."
       }
     },
     "gallery": {
@@ -81,8 +85,7 @@
       "step1": "Run termcast in your Quick Terminal and leave it open.",
       "step2": "Bind the Quick Terminal toggle to a global shortcut such as cmd+space.",
       "step3": "Type > and a space for the persistent shell; Esc at the prompt returns to termcast.",
-      "exampleLabel": "Ghostty example",
-      "performance": "Measured here while idle: about 25 MB RAM and 0% CPU without the shell, about 38 MB with the embedded shell."
+      "exampleLabel": "Ghostty example"
     }
   },
   "docs": {

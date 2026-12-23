@@ -111,6 +111,13 @@ useHead(() => ({ title: t('site.title') }))
           <h3>{{ t('home.features.shell.title') }}</h3>
           <p>{{ t('home.features.shell.body') }}</p>
         </Card>
+        <Card class="feature-card">
+          <template #header>
+            <Badge>LIGHT</Badge>
+          </template>
+          <h3>{{ t('home.features.light.title') }}</h3>
+          <p>{{ t('home.features.light.body') }}</p>
+        </Card>
         <Card class="feature-card is-more">
           <template #header>
             <Badge>SOON</Badge>
@@ -141,9 +148,6 @@ useHead(() => ({ title: t('site.title') }))
             <li>{{ t('home.setup.step2') }}</li>
             <li>{{ t('home.setup.step3') }}</li>
           </ol>
-          <p class="setup-note">
-            {{ t('home.setup.performance') }}
-          </p>
         </div>
         <div class="install-block setup-code">
           <CodeBlock

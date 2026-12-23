@@ -548,9 +548,11 @@ Quick Terminal's toggle to your preferred global shortcut (for example the
 `cmd+space` you used for Raycast). Inside termcast, type `> ` (greater-than and
 a space) to open the persistent shell; `Esc` at an idle prompt returns to the
 launcher without closing the shell, and `Ctrl+]` always returns. One hotkey
-now covers both the launcher and shell work. On this machine idle termcast
-measures about 25 MB RAM and 0% CPU; with the embedded shell session it is
-about 38 MB (termcast plus the shell child) and still 0% CPU while idle.
+now covers both the launcher and shell work. Across repeated idle runs
+(118×34, CPU time measured over 8-second windows) termcast settled between
+roughly 25–40 MB RAM and always 0.0% CPU (0.00 s CPU-time growth). With the
+embedded shell open it stayed under 45 MB total (termcast plus the shell
+child), still at 0% idle CPU. The binary is about 19 MB.
 
 For Ghostty, a minimal `~/.config/ghostty/config` example:
 
