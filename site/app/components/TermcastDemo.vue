@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Card } from '@froq/ui'
 
 interface DemoRow {
@@ -30,6 +30,8 @@ interface DemoScene {
 }
 
 defineProps<{ label: string }>()
+
+const defaultPlaceholder = 'Search apps, commands, snippets, calculations, or oo targets…'
 
 const scenes: DemoScene[] = [
   {
@@ -115,8 +117,11 @@ const scenes: DemoScene[] = [
 
 const sceneIndex = ref(0)
 const typed = ref('')
-const scene = computed(() => scenes[sceneIndex.value]!)
 let timer: number | undefined
+
+function shownQuery(item: DemoScene, index: number): string {
+  return index === sceneIndex.value ? typed.value : item.query
+}
 
 function clearTimer(): void {
   if (timer !== undefined) {
@@ -163,77 +168,85 @@ onBeforeUnmount(clearTimer)
     :aria-label="label"
   >
     <div
-      class="term-demo-screen"
+      class="term-demo-screens"
       aria-hidden="true"
     >
-      <div class="term-demo-input">
-        <span
-          v-if="scene.prefix"
-          class="term-demo-prefix"
-          >{{ scene.prefix }}</span
-        >
-        <span
-          v-if="typed"
-          class="term-demo-typed"
-          >{{ typed }}</span
-        >
-        <span class="term-demo-cursor" />
-        <span
-          v-if="!typed"
-          class="term-demo-placeholder"
-          >{{
-            scene.placeholder || 'Search apps, commands, snippets, calculations, or oo targets…'
-          }}</span
-        >
-      </div>
-
-      <div class="term-demo-body">
-        <div class="term-demo-list">
-          <div
-            v-for="(row, index) in scene.rows"
-            :key="`${sceneIndex}-${index}`"
-            class="term-demo-row"
-            :class="{ 'is-active': index === scene.active }"
+      <div
+        v-for="(item, index) in scenes"
+        :key="index"
+        class="term-demo-screen"
+        :class="{ 'is-active': index === sceneIndex }"
+      >
+        <div class="term-demo-input">
+          <span
+            v-if="item.prefix"
+            class="term-demo-prefix"
+            >{{ item.prefix }}</span
           >
-            <span
-              class="term-demo-mark"
-              :class="{ 'is-on': index === scene.active }"
-            />
-            <span class="term-demo-title-text">{{ row.title }}</span>
-            <span class="term-demo-tag">{{ row.tag }}</span>
+          <span
+            v-if="shownQuery(item, index)"
+            class="term-demo-typed"
+            >{{ shownQuery(item, index) }}</span
+          >
+          <span
+            v-if="index === sceneIndex"
+            class="term-demo-cursor"
+          />
+          <span
+            v-if="!shownQuery(item, index)"
+            class="term-demo-placeholder"
+            >{{ item.placeholder || defaultPlaceholder }}</span
+          >
+        </div>
+
+        <div class="term-demo-body">
+          <div class="term-demo-list">
+            <div
+              v-for="(row, rowIndex) in item.rows"
+              :key="rowIndex"
+              class="term-demo-row"
+              :class="{ 'is-active': rowIndex === item.active }"
+            >
+              <span
+                class="term-demo-mark"
+                :class="{ 'is-on': rowIndex === item.active }"
+              />
+              <span class="term-demo-title-text">{{ row.title }}</span>
+              <span class="term-demo-tag">{{ row.tag }}</span>
+            </div>
+          </div>
+
+          <div class="term-demo-preview">
+            <div class="term-demo-preview-head">
+              <span class="term-demo-preview-label">PREVIEW</span>
+              <span class="term-demo-sep">·</span>
+              <span class="term-demo-preview-title">{{ item.preview.title }}</span>
+            </div>
+            <div class="term-demo-preview-rule" />
+            <div
+              v-if="item.preview.image"
+              class="term-demo-preview-image"
+            >
+              <img
+                :src="item.preview.image"
+                alt=""
+              />
+            </div>
+            <div
+              v-for="(line, lineIndex) in item.preview.lines"
+              :key="lineIndex"
+              class="term-demo-preview-line"
+              :class="line.tone ? `is-${line.tone}` : ''"
+            >
+              {{ line.text }}
+            </div>
           </div>
         </div>
 
-        <div class="term-demo-preview">
-          <div class="term-demo-preview-head">
-            <span class="term-demo-preview-label">PREVIEW</span>
-            <span class="term-demo-sep">·</span>
-            <span class="term-demo-preview-title">{{ scene.preview.title }}</span>
-          </div>
-          <div class="term-demo-preview-rule" />
-          <div
-            v-if="scene.preview.image"
-            class="term-demo-preview-image"
-          >
-            <img
-              :src="scene.preview.image"
-              alt=""
-            />
-          </div>
-          <div
-            v-for="(line, index) in scene.preview.lines"
-            :key="index"
-            class="term-demo-preview-line"
-            :class="line.tone ? `is-${line.tone}` : ''"
-          >
-            {{ line.text }}
-          </div>
+        <div class="term-demo-footer">
+          <span class="term-demo-footer-left">{{ item.footerLeft }}</span>
+          <span class="term-demo-footer-right">{{ item.footerRight }}</span>
         </div>
-      </div>
-
-      <div class="term-demo-footer">
-        <span class="term-demo-footer-left">{{ scene.footerLeft }}</span>
-        <span class="term-demo-footer-right">{{ scene.footerRight }}</span>
       </div>
     </div>
   </Card>

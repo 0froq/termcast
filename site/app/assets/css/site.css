@@ -351,11 +351,24 @@ textarea {
   padding: 0;
 }
 
+.term-demo-screens {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .term-demo-screen {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: clamp(8px, 1vw, 12px);
   padding: clamp(16px, 2vw, 24px);
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+
+.term-demo-screen.is-active {
+  z-index: 1;
+  visibility: visible;
 }
 
 .term-demo-input {
