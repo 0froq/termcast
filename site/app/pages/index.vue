@@ -8,8 +8,7 @@ import { useSiteLink } from '../composables/useSiteLink'
 const { t } = useI18n()
 const link = useSiteLink()
 const installCommand = 'go install github.com/0froq/termcast/cmd/termcast@latest'
-const quickTerminalConfig =
-  'keybind = global:cmd+space=toggle_quick_terminal\ncommand = /path/to/termcast'
+const quickTerminalCommand = 'termcast'
 
 useHead(() => ({ title: t('site.title') }))
 </script>
@@ -152,7 +151,7 @@ useHead(() => ({ title: t('site.title') }))
         <div class="install-block setup-code">
           <CodeBlock
             :label="t('home.setup.exampleLabel')"
-            :code="quickTerminalConfig"
+            :code="quickTerminalCommand"
           />
         </div>
       </div>

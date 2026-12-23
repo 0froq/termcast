@@ -81,11 +81,11 @@
     "setup": {
       "kicker": "Quick Terminal",
       "title": "One hotkey for launcher and shell.",
-      "body": "Keep termcast running in your terminal's Quick Terminal and bind that Quick Terminal to the shortcut you already reach for. The embedded shell means one surface is enough: type > followed by a space to open a real login shell, then Esc at an empty prompt or Ctrl+] to return to the launcher.",
-      "step1": "Run termcast in your Quick Terminal and leave it open.",
-      "step2": "Bind the Quick Terminal toggle to a global shortcut such as cmd+space.",
+      "body": "Keep termcast running in Rex's persistent Quick Terminal and bind that Quick Terminal to the shortcut you already reach for. The embedded shell means one surface is enough: type > followed by a space to open a real login shell, then Esc at an empty prompt or Ctrl+] to return to the launcher.",
+      "step1": "Open Rex's Quick Terminal, run termcast, and leave it open.",
+      "step2": "In Rex Settings > Interface > Quick Terminal, set the toggle shortcut, for example to cmd+space.",
       "step3": "Type > and a space for the persistent shell; Esc at the prompt returns to termcast.",
-      "exampleLabel": "Ghostty example"
+      "exampleLabel": "Rex Quick Terminal"
     }
   },
   "docs": {

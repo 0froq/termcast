@@ -81,11 +81,11 @@
     "setup": {
       "kicker": "Quick Terminal",
       "title": "一个快捷键，启动器和 Shell 都有了。",
-      "body": "把 termcast 常驻放在终端的 Quick Terminal 里，再把 Quick Terminal 的开关绑定到你习惯的全局快捷键。有了内嵌 Shell，一个界面就够了：输入 > 加空格进入真正的登录 Shell，在空提示符按 Esc 或随时按 Ctrl+] 回到启动器。",
-      "step1": "在 Quick Terminal 里运行 termcast 并保持常驻。",
-      "step2": "把 Quick Terminal 开关绑定到全局快捷键，比如 cmd+space。",
+      "body": "把 termcast 常驻放在 Rex 的 Quick Terminal 里，再把 Quick Terminal 的开关绑定到你习惯的全局快捷键。有了内嵌 Shell，一个界面就够了：输入 > 加空格进入真正的登录 Shell，在空提示符按 Esc 或随时按 Ctrl+] 回到启动器。",
+      "step1": "打开 Rex 的 Quick Terminal，运行 termcast 并保持常驻。",
+      "step2": "在 Rex Settings > Interface > Quick Terminal 里设置开关快捷键，比如 cmd+space。",
       "step3": "输入 > 加空格进入常驻 Shell；在提示符按 Esc 回到 termcast。",
-      "exampleLabel": "Ghostty 示例"
+      "exampleLabel": "Rex Quick Terminal"
     }
   },
   "docs": {

@@ -56,20 +56,13 @@ Building from source is the supported path for now.
 
 ## Quick Terminal
 
-Run `termcast` inside your terminal's Quick Terminal and leave it open.
-Bind the Quick Terminal toggle to your preferred global shortcut, for example `cmd+space` instead of Raycast.
-Inside termcast, type `> ` for shell work. One hotkey now covers both launcher and shell.
+Rex keeps one persistent Quick Terminal session.
+Open Rex's Quick Terminal once, run `termcast`, and leave it open.
+Set the Quick Terminal toggle shortcut in Rex Settings > Interface > Quick Terminal, for example to `cmd+space`.
+One shortcut now shows and hides the resident termcast.
 
-For Ghostty, a minimal `~/.config/ghostty/config` example:
-
-```conf
-keybind = global:cmd+space=toggle_quick_terminal
-quick-terminal-position = top
-command = /full/path/to/termcast
-```
-
-Other terminals expose their own Quick Terminal settings.
-Keep termcast running in that surface and bind its toggle as usual.
+Inside termcast, type `> ` for shell work.
+Other terminals expose their own Quick Terminal settings. Keep termcast running in that surface and bind its toggle as usual.
 
 ## Use
 
@@ -143,7 +136,7 @@ pnpm generate
   It does not support mouse-wheel scrolling (use `PgUp` / `PgDn`) or Kitty/Sixel inline images from shell tools.
   `Ctrl+Q` is the global quit key, and the shell session ends when termcast exits.
 - `paste_on_enter` and the clipboard **Paste** action require macOS Accessibility permission for System Events.
-- Clipboard image previews and app icons use Bubble Tea v2 image rendering. The half-block path is covered by the screenshot harness. Kitty graphics were verified through a PTY probe, not a live Ghostty check.
+- Clipboard image previews and app icons use Bubble Tea v2 image rendering. The half-block path is covered by the screenshot harness. Kitty graphics were verified through a PTY probe, not a live graphical terminal check.
 - System lock uses System Events and needs Accessibility permission. Bluetooth toggling requires `blueutil`.
 
 ## Contact
