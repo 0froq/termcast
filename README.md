@@ -127,6 +127,18 @@ pnpm check
 pnpm generate
 ```
 
+## Release
+
+Release notes are generated from Conventional Commits since the previous tag. Preview them without changing files:
+
+```bash
+make release-notes VERSION=0.2.0
+```
+
+Pass `ARGS=--write` to save them to `.github/release-notes/v0.2.0.md`. Review and commit that file before tagging `v0.2.0` and pushing it. The release workflow uses the committed notes file when present, otherwise generates notes from commits since the previous tag, and appends Thanks and New contributors sections.
+
+Open issues labeled `release-gate` block the release workflow while any `- [ ]` task in their body is unchecked. Close the issue or check every item before tagging.
+
 ## Notes
 
 - macOS with cgo is the supported build target. A Linux build is kept as a clear-error fallback for discovery and daemon pieces.

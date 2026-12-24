@@ -6,13 +6,13 @@ LDFLAGS ?= -s -w -X github.com/0froq/termcast/internal/cli.Version=$(VERSION)
 PREFIX ?= $(HOME)/.local
 INSTALL_FLAGS ?=
 
-.PHONY: build check fmt vet test clean dist install uninstall
+.PHONY: build check fmt vet test clean dist install uninstall release-notes
 
 build:
 	$(GO) build -o $(BIN) ./cmd/termcast
 
 fmt:
-	gofmt -w cmd internal
+	gofmt -w cmd internal scripts/release-notes scripts/release-thanks
 
 test:
 	$(GO) test ./...
@@ -22,7 +22,7 @@ vet:
 
 check:
 	sh -n scripts/install.sh
-	gofmt -l cmd internal | (! grep .)
+	gofmt -l cmd internal scripts/release-notes scripts/release-thanks | (! grep .)
 	$(GO) vet ./...
 	$(GO) test ./...
 	$(GO) build -o /dev/null ./cmd/termcast
@@ -42,6 +42,9 @@ install:
 
 uninstall:
 	./scripts/install.sh --uninstall --prefix "$(PREFIX)" $(INSTALL_FLAGS)
+
+release-notes:
+	@$(GO) run ./scripts/release-notes $(VERSION) $(ARGS)
 
 clean:
 	rm -f $(BIN)

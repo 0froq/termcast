@@ -13,10 +13,78 @@ permissions:
   contents: write
 
 jobs:
+  # Finds open issues labeled release-gate by label, not by number, and fails
+  # while any task item in their body is unchecked. Close the issue, or check
+  # every item, to let a release through.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const label = 'release-gate'
+            const issues = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                labels: label,
+                state: 'open',
+                per_page: 100,
+              },
+            )
+            const open = issues.filter(issue => !issue.pull_request)
+            if (!open.length) {
+              core.info(`No open issue labeled "${label}".`)
+              return
+            }
+
+            const unchecked = []
+            for (const issue of open) {
+              const pending = []
+              let fenced = false
+              for (const line of (issue.body ?? '').split(/\r?\n/)) {
+                if (/^\s*(?:```|~~~)/.test(line)) {
+                  fenced = !fenced
+                  continue
+                }
+                if (fenced)
+                  continue
+                const task = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s*(.*)$/
+                const match = line.match(task)
+                if (match)
+                  pending.push(match[1].trim() || '(empty task)')
+              }
+              if (pending.length) {
+                const items = pending
+                  .map(item => `  - [ ] ${item}`)
+                  .join('\n')
+                unchecked.push(
+                  `- ${issue.title} (${issue.html_url})\n${items}`,
+                )
+              }
+            }
+
+            if (unchecked.length) {
+              const list = unchecked.join('\n')
+              core.setFailed(`Unchecked tasks in release-gate issues:\n${list}`)
+            } else {
+              const count = open.length
+              core.info(
+                `All items checked in ${count} open issue(s) `
+                + `labeled "${label}".`,
+              )
+            }
+
   dist:
+    needs: gate
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'
@@ -36,13 +104,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          NOTES=".github/release-notes/${TAG}.md"
+          PREV=$(git describe --tags --abbrev=0 "${TAG}^")
+          NOTES="/tmp/termcast-release-notes.md"
+          CUSTOM=".github/release-notes/${TAG}.md"
+          if [ -f "$CUSTOM" ]; then
+            cp "$CUSTOM" "$NOTES"
+          else
+            go run ./scripts/release-notes "$TAG" \
+              --from "$PREV" --to "$TAG" --output "$NOTES"
+          fi
+          go run ./scripts/release-thanks "$NOTES" "$PREV" "$TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "termcast $TAG" --notes-file "$NOTES"
             gh release upload "$TAG" dist/*.tar.gz dist/SHA256SUMS --clobber
-          elif [ -f "$NOTES" ]; then
-            gh release create "$TAG" --title "termcast $TAG" \
-              --notes-file "$NOTES" dist/*.tar.gz dist/SHA256SUMS
           else
             gh release create "$TAG" --title "termcast $TAG" \
-              --generate-notes dist/*.tar.gz dist/SHA256SUMS
+              --notes-file "$NOTES" dist/*.tar.gz dist/SHA256SUMS
           fi
