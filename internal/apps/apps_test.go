@@ -264,6 +264,27 @@ func TestOpenRexFallsBackToOpenWhenNoMainSession(t *testing.T) {
 	}
 }
 
+func TestScanIncludesSymlinkedSystemApps(t *testing.T) {
+	targetRoot := t.TempDir()
+	target := filepath.Join(targetRoot, "Safari.app")
+	write(t, filepath.Join(target, "Contents", "Info.plist"), `<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>Safari</string>
+<key>CFBundleIdentifier</key><string>com.apple.Safari</string>
+</dict></plist>`)
+	root := t.TempDir()
+	link := filepath.Join(root, "Safari.app")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	apps, err := Scan([]string{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(apps) != 1 || apps[0].Path != link || apps[0].DisplayName != "Safari" || apps[0].BundleID != "com.apple.Safari" {
+		t.Fatalf("Scan symlinked app = %+v, want Safari at %s", apps, link)
+	}
+}
+
 func TestScanSkipsHiddenDirectories(t *testing.T) {
 	root := t.TempDir()
 	good := filepath.Join(root, "Good.app")

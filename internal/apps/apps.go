@@ -61,6 +61,12 @@ func Scan(roots []string) ([]App, error) {
 				return nil
 			}
 			if !d.IsDir() {
+				if d.Type()&fs.ModeSymlink != 0 && strings.HasSuffix(strings.ToLower(d.Name()), ".app") {
+					if info, err := os.Stat(path); err == nil && info.IsDir() && allowAppPath(path) && !seen[path] {
+						seen[path] = true
+						out = append(out, appFromBundle(path))
+					}
+				}
 				return nil
 			}
 			if path == expanded {
