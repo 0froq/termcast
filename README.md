@@ -50,6 +50,7 @@ make install
 `make install` runs `scripts/install.sh`, which builds the binary and installs it to `~/.local/bin` by default.
 Run `scripts/install.sh --help` for `--prefix`, `--bin-dir`, `--no-shell` and uninstall options.
 Run `termcast doctor` to check config, SQLite store, daemon, LaunchAgent, system commands and the terminal environment.
+Run `termcast update` to rebuild and install the latest release with `go install`. It needs Go 1.26 or newer and Xcode command line tools.
 
 Prebuilt archives from GitHub Releases are unsigned and not notarized, so macOS Gatekeeper may block them.
 Building from source is the supported path for now.

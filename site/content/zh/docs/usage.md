@@ -19,7 +19,7 @@ make install
 scripts/install.sh --help
 ```
 
-`make install` 会调用 `scripts/install.sh`，从当前 checkout 构建，并默认把 `termcast` 安装到 `~/.local/bin`。可用 `--prefix DIR` 或 `--bin-dir DIR` 指定其他位置。默认随后执行 `<安装目录>/termcast shell install` 安装当前 shell（zsh、bash 或 fish）的集成，传入 `--no-shell` 可跳过。再次运行脚本即可更新。`scripts/install.sh --uninstall`（或 `make uninstall`）会移除二进制和受管理的 Shell 集成，不改动配置和数据文件。
+`make install` 会调用 `scripts/install.sh`，从当前 checkout 构建，并默认把 `termcast` 安装到 `~/.local/bin`。可用 `--prefix DIR` 或 `--bin-dir DIR` 指定其他位置。默认随后执行 `<安装目录>/termcast shell install` 安装当前 shell（zsh、bash 或 fish）的集成，传入 `--no-shell` 可跳过。再次运行脚本即可更新，也可以运行 `termcast update` 通过 `go install` 重新构建并安装最新版本（需要 Go 1.26+ 和 Xcode 命令行工具）。`scripts/install.sh --uninstall`（或 `make uninstall`）会移除二进制和受管理的 Shell 集成，不改动配置和数据文件。
 
 其他源码目标：
 

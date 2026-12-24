@@ -11,6 +11,7 @@ import (
 
 	"github.com/0froq/termcast/internal/launchd"
 	"github.com/0froq/termcast/internal/shell"
+	"github.com/0froq/termcast/internal/update"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -34,6 +35,7 @@ func TestParseArgs(t *testing.T) {
 		{args: []string{"daemon", "uninstall"}, kind: cmdDaemonUninstall},
 		{args: []string{"daemon", "status"}, kind: cmdDaemonStatus},
 		{args: []string{"doctor"}, kind: cmdDoctor},
+		{args: []string{"update"}, kind: cmdUpdate},
 		{args: []string{"shell", "install"}, kind: cmdShellInstall},
 		{args: []string{"shell", "uninstall"}, kind: cmdShellUninstall},
 		{args: []string{"shell", "status"}, kind: cmdShellStatus},
@@ -43,6 +45,7 @@ func TestParseArgs(t *testing.T) {
 		{args: []string{"--version"}, kind: cmdVersion},
 		{args: []string{"--bogus"}, wantErr: "unknown flag"},
 		{args: []string{"doctor", "extra"}, wantErr: "unexpected argument"},
+		{args: []string{"update", "extra"}, wantErr: "unexpected argument"},
 		{args: []string{"--cwd"}, wantErr: "--cwd requires"},
 		{args: []string{"--config"}, wantErr: "--config requires"},
 		{args: []string{"extra"}, wantErr: "unexpected argument"},
@@ -76,7 +79,7 @@ func TestRunHelpVersionAndErrors(t *testing.T) {
 	if code := Run([]string{"-h"}, Options{Stdout: &out, Stderr: &errBuf}); code != 0 {
 		t.Fatalf("help exit = %d", code)
 	}
-	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>", "termcast doctor", "termcast shell install", "--inline"} {
+	for _, want := range []string{"Usage:", "termcast daemon install", "--cwd <path>", "termcast doctor", "termcast shell install", "termcast update", "--inline"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("help output missing %q:\n%s", want, out.String())
 		}
@@ -101,6 +104,49 @@ func TestRunHelpVersionAndErrors(t *testing.T) {
 	errBuf.Reset()
 	if code := Run([]string{"daemon", "wat"}, Options{Stdout: &out, Stderr: &errBuf}); code != 1 || !strings.Contains(errBuf.String(), "unknown daemon command") {
 		t.Errorf("bad daemon subcommand = code %d stderr %q", code, errBuf.String())
+	}
+}
+
+func TestRunUpdateCommand(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := Run([]string{"update"}, Options{
+		Stdout: &out,
+		Stderr: &errBuf,
+		Update: func(ctx context.Context) (update.Result, error) {
+			return update.Result{CurrentVersion: "0.1.0", LatestVersion: "0.2.0", Updated: true, Path: "/tmp/termcast"}, nil
+		},
+	})
+	if code != 0 || errBuf.Len() != 0 {
+		t.Fatalf("update = code %d stderr %q", code, errBuf.String())
+	}
+	if !strings.Contains(out.String(), "updated termcast 0.1.0 -> 0.2.0") || !strings.Contains(out.String(), "/tmp/termcast") {
+		t.Errorf("update stdout = %q", out.String())
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = Run([]string{"update"}, Options{
+		Stdout: &out,
+		Stderr: &errBuf,
+		Update: func(ctx context.Context) (update.Result, error) {
+			return update.Result{CurrentVersion: "0.1.0", LatestVersion: "0.1.0"}, nil
+		},
+	})
+	if code != 0 || !strings.Contains(out.String(), "up to date") {
+		t.Errorf("up-to-date = code %d stdout %q stderr %q", code, out.String(), errBuf.String())
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = Run([]string{"update"}, Options{
+		Stdout: &out,
+		Stderr: &errBuf,
+		Update: func(ctx context.Context) (update.Result, error) {
+			return update.Result{}, errors.New("network down")
+		},
+	})
+	if code != 1 || !strings.Contains(errBuf.String(), "update: network down") {
+		t.Errorf("update error = code %d stderr %q", code, errBuf.String())
 	}
 }
 

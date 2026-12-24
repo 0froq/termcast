@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"regexp"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
@@ -21,9 +23,24 @@ import (
 	"github.com/0froq/termcast/internal/shell"
 	"github.com/0froq/termcast/internal/store"
 	"github.com/0froq/termcast/internal/tui"
+	"github.com/0froq/termcast/internal/update"
 )
 
 var Version = "0.1.0"
+
+var releaseTagVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+
+// CurrentVersion returns the Go module release tag for go-installed binaries,
+// falling back to the build-time Version variable for checkout builds.
+func CurrentVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		v := strings.TrimSpace(info.Main.Version)
+		if releaseTagVersion.MatchString(v) {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return strings.TrimPrefix(strings.TrimSpace(Version), "v")
+}
 
 type commandKind int
 
@@ -40,6 +57,7 @@ const (
 	cmdShellInstall
 	cmdShellUninstall
 	cmdShellStatus
+	cmdUpdate
 )
 
 type parsed struct {
@@ -57,16 +75,18 @@ type Options struct {
 	Launchd *launchd.Manager
 	Doctor  doctor.Options
 	Shell   *shell.Manager
+	Update  func(ctx context.Context) (update.Result, error)
 }
 
 func helpText() string {
-	return `termcast ` + Version + `
+	return `termcast ` + CurrentVersion() + `
 
 Usage:
   termcast [--cwd <path>] [--config <file>] [--inline]
   termcast daemon [install|uninstall|status]
   termcast shell [install|uninstall|status]
   termcast doctor
+  termcast update
   termcast --version
   termcast -h | --help
 
@@ -80,6 +100,7 @@ Commands:
   termcast shell uninstall      Remove the shell integration from its startup file
   termcast shell status         Show whether the shell integration is installed
   termcast doctor               Check config, store, daemon, launchd and terminal setup
+  termcast update               Rebuild and install the latest release with go install
 
 Flags:
   --cwd <path>        Initial working directory for oo and shell context
@@ -142,6 +163,8 @@ func parseArgs(args []string) (parsed, error) {
 				p.kind = cmdDaemon
 			case !daemonMode && p.kind == cmdTUI && a == "doctor":
 				p.kind = cmdDoctor
+			case !daemonMode && p.kind == cmdTUI && a == "update":
+				p.kind = cmdUpdate
 			case !daemonMode && !shellMode && p.kind == cmdTUI && a == "shell":
 				shellMode = true
 				p.kind = cmdShell
@@ -195,7 +218,7 @@ func Run(args []string, opts Options) int {
 		fmt.Fprint(stdout, helpText())
 		return 0
 	case cmdVersion:
-		fmt.Fprintf(stdout, "termcast %s\n", Version)
+		fmt.Fprintf(stdout, "termcast %s\n", CurrentVersion())
 		return 0
 	case cmdTUI:
 		return runTUI(p, stdout, stderr, opts)
@@ -207,14 +230,38 @@ func Run(args []string, opts Options) int {
 		return runDoctor(p, stdout, stderr, opts)
 	case cmdShellInstall, cmdShellUninstall, cmdShellStatus:
 		return runShellManage(p, stdout, stderr, opts)
+	case cmdUpdate:
+		return runUpdate(stdout, stderr, opts)
 	}
+	return 0
+}
+
+func runUpdate(stdout, stderr io.Writer, opts Options) int {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	run := opts.Update
+	if run == nil {
+		run = func(ctx context.Context) (update.Result, error) {
+			return update.Run(ctx, update.Options{CurrentVersion: CurrentVersion()})
+		}
+	}
+	res, err := run(ctx)
+	if err != nil {
+		fmt.Fprintf(stderr, "termcast: update: %v\n", err)
+		return 1
+	}
+	if !res.Updated {
+		fmt.Fprintf(stdout, "termcast %s is up to date\n", res.CurrentVersion)
+		return 0
+	}
+	fmt.Fprintf(stdout, "updated termcast %s -> %s at %s\n", res.CurrentVersion, res.LatestVersion, res.Path)
 	return 0
 }
 
 func runDoctor(p parsed, stdout, _ io.Writer, opts Options) int {
 	dopts := opts.Doctor
 	if dopts.Version == "" {
-		dopts.Version = Version
+		dopts.Version = CurrentVersion()
 	}
 	if p.configPath != "" {
 		dopts.ConfigPath = p.configPath

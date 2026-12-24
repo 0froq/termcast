@@ -23,9 +23,11 @@ scripts/install.sh --help
 installs `termcast` to `~/.local/bin` by default. Use `--prefix DIR` or
 `--bin-dir DIR` to choose another location. By default it also runs
 `<install-dir>/termcast shell install`; pass `--no-shell` to skip shell
-integration. Re-run the script to update. `scripts/install.sh --uninstall` (or
-`make uninstall`) removes the binary and managed shell integration while leaving
-config and data files unchanged.
+integration. Re-run the script to update, or run `termcast update` to rebuild
+and install the latest release with `go install` (Go 1.26+ and Xcode command
+line tools are required).
+`scripts/install.sh --uninstall` (or `make uninstall`) removes the binary and
+managed shell integration while leaving config and data files unchanged.
 
 Other checkout targets:
 
