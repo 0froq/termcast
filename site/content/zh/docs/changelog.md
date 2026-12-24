@@ -4,6 +4,13 @@ description: termcast 的主要改动。
 order: 3
 ---
 
+## 0.1.1
+
+- termcast 在执行动作后保持常驻，打开条目后重置输入，打开条目时隐藏 Rex Quick Terminal，运行 Rex 时把 main 窗口拉到前台。
+- 剪贴板 URL 条目会预览 Open Graph 图片，带加载提示和 10 分钟缓存。右侧预览的元数据字段对齐 key、冒号和 value，长内容换行保持悬挂缩进。
+- 新增 `termcast update`，通过 `go install` 重新构建并安装最新版本。
+- 站点：更新 OG 图和社交元数据，首屏 demo 加入 Shell 和 prefix 输入场景。
+
 ## 0.1.0
 
 - termcast for macOS 首次公开发布。

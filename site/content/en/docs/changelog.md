@@ -4,6 +4,13 @@ description: Notable changes in termcast.
 order: 3
 ---
 
+## 0.1.1
+
+- termcast stays open after actions, resets the launcher input after opening items, hides Rex Quick Terminal while opening them, and raises Rex's main window when launching Rex.
+- Clipboard URL entries preview Open Graph images with a loading indicator and a 10-minute cache. Preview metadata fields align keys, colons and values, with hanging indents for wrapped values.
+- Added `termcast update`, which rebuilds and installs the latest release with `go install`.
+- Site: refreshed OG image and social metadata, and added shell and prefix-entry scenes to the hero demo.
+
 ## 0.1.0
 
 - First public release of termcast for macOS.
