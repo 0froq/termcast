@@ -9,6 +9,7 @@ import (
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 )
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -35,8 +36,28 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.BackgroundColorMsg:
-		setDarkBackground(msg.IsDark())
+		if msg.IsDark() != currentDark {
+			setDarkBackground(msg.IsDark())
+			return m, tea.ClearScreen
+		}
 		return m, nil
+
+	case uv.DarkColorSchemeEvent:
+		if !currentDark {
+			setDarkBackground(true)
+			return m, tea.ClearScreen
+		}
+		return m, nil
+
+	case uv.LightColorSchemeEvent:
+		if currentDark {
+			setDarkBackground(false)
+			return m, tea.ClearScreen
+		}
+		return m, nil
+
+	case tea.FocusMsg:
+		return m, tea.RequestBackgroundColor
 
 	case tea.ImageSupportMsg:
 		m.setImageCellSize(msg.CellWidth, msg.CellHeight)

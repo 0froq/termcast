@@ -7,6 +7,7 @@ order: 3
 ## Unreleased
 
 - Known shell-mode limits: the embedded terminal does not support mouse wheel scrolling (use `PgUp`/`PgDn`) or Kitty/Sixel inline images from shell tools, `Ctrl+Q` is the global quit key, and the shell session ends when termcast exits.
+- Fixed the TUI palette not repainting fully after the system or terminal switches between light and dark themes.
 - Release notes: prebuilt archives are unsigned and not notarized (no Apple Developer account); use `go install`, `make install`, or build from source. Shell integration is live-tested on zsh only; bash (4+) and fish snippets are untested.
 
 - Added the MIT `LICENSE` and a checkout installer `scripts/install.sh` (`make install`) with optional zsh integration and uninstall.

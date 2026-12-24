@@ -7,6 +7,7 @@ order: 3
 ## 未发布
 
 - Shell 模式的已知限制：嵌入终端不支持鼠标滚轮（用 `PgUp`/`PgDn`），不转发 Shell 工具里的 Kitty/Sixel 内联图片，`Ctrl+Q` 是全局退出键，退出 termcast 会结束 Shell 会话。
+- 修复系统或终端切换浅色/深色主题后，TUI 调色板没有完整重绘的问题。
 - 发布说明：预编译压缩包未签名、未公证（没有 Apple Developer 账号）；建议用 `go install`、`make install` 或源码构建。Shell 集成只在 zsh 上实测过，bash（4+）和 fish 片段未实机测试。
 
 - 加入 MIT `LICENSE`，以及支持可选 zsh 集成和卸载的本地安装脚本 `scripts/install.sh`（`make install`）。

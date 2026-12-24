@@ -5,83 +5,108 @@ import (
 	"image/color"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 )
 
-// darkBackground follows the terminal background query. It starts dark so the
-// first frame has sensible contrast before Bubble Tea gets the answer.
-var darkBackground atomic.Bool
-
-func init() {
-	darkBackground.Store(true)
-}
+// currentDark tracks the terminal background used by the active style set.
+var currentDark = true
 
 func setDarkBackground(dark bool) {
-	darkBackground.Store(dark)
-}
-
-type adaptiveColor struct {
-	light color.Color
-	dark  color.Color
-}
-
-func (c adaptiveColor) RGBA() (uint32, uint32, uint32, uint32) {
-	if darkBackground.Load() {
-		return c.dark.RGBA()
+	currentDark = dark
+	accent, text, muted, faint := "#000000", "#1C1C1C", "#686868", "#9E9E9E"
+	border, selectBg := "#C8C8C8", "#E6E6E6"
+	danger, success, warning, badgeInk := "#B91C1C", "#047857", "#B45309", "#FFFFFF"
+	if dark {
+		accent, text, muted, faint = "#FFFFFF", "#E8E8E8", "#9E9E9E", "#686868"
+		border, selectBg = "#3A3A3A", "#2B2B2B"
+		danger, success, warning, badgeInk = "#FF9B9B", "#8CE99A", "#FFD479", "#111111"
 	}
-	return c.light.RGBA()
-}
+	colAccent = lipgloss.Color(accent)
+	colText = lipgloss.Color(text)
+	colMuted = lipgloss.Color(muted)
+	colFaint = lipgloss.Color(faint)
+	colBorder = lipgloss.Color(border)
+	colSelectBg = lipgloss.Color(selectBg)
+	colDanger = lipgloss.Color(danger)
+	colSuccess = lipgloss.Color(success)
+	colWarning = lipgloss.Color(warning)
+	colBadgeInk = lipgloss.Color(badgeInk)
 
-func adaptive(light, dark string) adaptiveColor {
-	return adaptiveColor{light: lipgloss.Color(light), dark: lipgloss.Color(dark)}
+	prefixBadgeStyle = lipgloss.NewStyle().Bold(true).Background(colAccent).Foreground(colBadgeInk)
+	textStyle = lipgloss.NewStyle().Foreground(colText)
+	dimStyle = lipgloss.NewStyle().Foreground(colMuted)
+	faintStyle = lipgloss.NewStyle().Foreground(colFaint)
+	accentStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	tagStyle = lipgloss.NewStyle().Foreground(colAccent)
+	runDotStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	selectedTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(colText)
+	selectedMarkerStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	previewKeyStyle = lipgloss.NewStyle().Foreground(colAccent)
+	previewLabelStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	infoStyle = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
+	warnStyle = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
+	borderStyle = lipgloss.NewStyle().Foreground(colBorder)
+	inputBoxStyle = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(colBorder).Padding(0, 1)
+	outputBoxStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
+	cardStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
+	warnCardStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
+	selBgStyle = lipgloss.NewStyle().Background(colSelectBg)
+	selRunDotStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
+	selMarkerStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
+	selTagStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent)
+	selTitleStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText).Bold(true)
+	selSubStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colMuted)
 }
 
 // Palette: neutral ink and grayscale surfaces, one black/white accent, and
-// semantic green/amber/red for status only. Everything adapts to terminal
-// light/dark.
+// semantic green/amber/red for status only. Everything is rebuilt for the
+// active terminal background so colors update together on theme changes.
 var (
-	colAccent   = adaptive("#000000", "#FFFFFF")
-	colText     = adaptive("#1C1C1C", "#E8E8E8")
-	colMuted    = adaptive("#686868", "#9E9E9E")
-	colFaint    = adaptive("#9E9E9E", "#686868")
-	colBorder   = adaptive("#C8C8C8", "#3A3A3A")
-	colSelectBg = adaptive("#E6E6E6", "#2B2B2B")
-	colDanger   = adaptive("#B91C1C", "#FF9B9B")
-	colSuccess  = adaptive("#047857", "#8CE99A")
-	colWarning  = adaptive("#B45309", "#FFD479")
-	colBadgeInk = adaptive("#FFFFFF", "#111111")
+	colAccent   color.Color
+	colText     color.Color
+	colMuted    color.Color
+	colFaint    color.Color
+	colBorder   color.Color
+	colSelectBg color.Color
+	colDanger   color.Color
+	colSuccess  color.Color
+	colWarning  color.Color
+	colBadgeInk color.Color
 )
 
 var (
-	prefixBadgeStyle    = lipgloss.NewStyle().Bold(true).Background(colAccent).Foreground(colBadgeInk)
-	textStyle           = lipgloss.NewStyle().Foreground(colText)
-	dimStyle            = lipgloss.NewStyle().Foreground(colMuted)
-	faintStyle          = lipgloss.NewStyle().Foreground(colFaint)
-	accentStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	tagStyle            = lipgloss.NewStyle().Foreground(colAccent)
-	runDotStyle         = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	selectedTitleStyle  = lipgloss.NewStyle().Bold(true).Foreground(colText)
-	selectedMarkerStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	previewKeyStyle     = lipgloss.NewStyle().Foreground(colAccent)
-	previewLabelStyle   = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	infoStyle           = lipgloss.NewStyle().Bold(true).Foreground(colSuccess)
-	warnStyle           = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
-	borderStyle         = lipgloss.NewStyle().Foreground(colBorder)
-	inputBoxStyle       = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(colBorder).Padding(0, 1)
-	outputBoxStyle      = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
-	cardStyle           = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
-	warnCardStyle       = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
-	selBgStyle          = lipgloss.NewStyle().Background(colSelectBg)
-	selRunDotStyle      = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
-	selMarkerStyle      = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
-	selTagStyle         = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent)
-	selTitleStyle       = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText).Bold(true)
-	selSubStyle         = lipgloss.NewStyle().Background(colSelectBg).Foreground(colMuted)
+	prefixBadgeStyle    lipgloss.Style
+	textStyle           lipgloss.Style
+	dimStyle            lipgloss.Style
+	faintStyle          lipgloss.Style
+	accentStyle         lipgloss.Style
+	tagStyle            lipgloss.Style
+	runDotStyle         lipgloss.Style
+	selectedTitleStyle  lipgloss.Style
+	selectedMarkerStyle lipgloss.Style
+	previewKeyStyle     lipgloss.Style
+	previewLabelStyle   lipgloss.Style
+	infoStyle           lipgloss.Style
+	warnStyle           lipgloss.Style
+	borderStyle         lipgloss.Style
+	inputBoxStyle       lipgloss.Style
+	outputBoxStyle      lipgloss.Style
+	cardStyle           lipgloss.Style
+	warnCardStyle       lipgloss.Style
+	selBgStyle          lipgloss.Style
+	selRunDotStyle      lipgloss.Style
+	selMarkerStyle      lipgloss.Style
+	selTagStyle         lipgloss.Style
+	selTitleStyle       lipgloss.Style
+	selSubStyle         lipgloss.Style
 )
+
+func init() {
+	setDarkBackground(true)
+}
 
 const inlineMaxHeight = 16
 
@@ -115,6 +140,7 @@ func (m *Model) View() tea.View {
 	}
 	v := tea.NewView(content)
 	v.AltScreen = !m.inline
+	v.ReportFocus = true
 	if !m.inline {
 		v.WindowTitle = "termcast"
 	}
