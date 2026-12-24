@@ -118,11 +118,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setStatusErr(msg.err)
 			return m, nil
 		}
-		if msg.info != "" {
-			m.setStatusInfo(msg.info)
-		}
 		if msg.quit {
 			return m, tea.Quit
+		}
+		if msg.reset {
+			return m, m.switchMode(ModeRoot, "")
+		}
+		if msg.info != "" {
+			m.setStatusInfo(msg.info)
 		}
 		var cmds []tea.Cmd
 		if msg.refreshLO {
@@ -276,7 +279,8 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 			m.setStatusErr(fmt.Errorf("Script exited with code %d: %s", res.ExitCode, strings.TrimSpace(firstNonEmpty(res.Stderr, res.Stdout))))
 			return m, nil
 		}
-		return m, tea.Quit
+		m.setStatusInfo(firstNonEmpty(msg.script.Title, "Done"))
+		return m, nil
 
 	case "inline":
 		text := res.Stdout
@@ -337,7 +341,8 @@ func (m *Model) handleScriptDone(msg scriptDoneMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	default:
-		return m, tea.Quit
+		m.setStatusInfo(firstNonEmpty(msg.script.Title, "Done"))
+		return m, nil
 	}
 }
 

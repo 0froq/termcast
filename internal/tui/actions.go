@@ -12,7 +12,9 @@ import (
 
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/clipboard"
+	"github.com/0froq/termcast/internal/executil"
 	"github.com/0froq/termcast/internal/files"
+	"github.com/0froq/termcast/internal/rex"
 	"github.com/0froq/termcast/internal/scripts"
 	"github.com/0froq/termcast/internal/snippets"
 	"github.com/0froq/termcast/internal/syscmd"
@@ -38,8 +40,10 @@ func (m *Model) copyToClipboard(text string, paste bool) tea.Cmd {
 	}
 	if paste || m.cfg.Clipboard.PasteOnEnter {
 		simulatePaste()
+		return tea.Quit
 	}
-	return tea.Quit
+	m.setStatusInfo("Copied")
+	return nil
 }
 
 func (m *Model) copyTextCmd(text string) tea.Cmd {
@@ -53,8 +57,10 @@ func (m *Model) copyImageToClipboard(path string, paste bool) tea.Cmd {
 	}
 	if paste || m.cfg.Clipboard.PasteOnEnter {
 		simulatePaste()
+		return tea.Quit
 	}
-	return tea.Quit
+	m.setStatusInfo("Copied image")
+	return nil
 }
 
 func quickLookCmd(path string) tea.Cmd {
@@ -206,13 +212,24 @@ func (m *Model) executeScript(s scripts.Script, args []string) tea.Cmd {
 	}
 }
 
-func asyncAction(quit, refreshLO bool, info string, fn func(ctx context.Context) error) tea.Cmd {
+func asyncAction(quit, refreshLO, reset bool, info string, fn func(ctx context.Context) error) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		err := fn(ctx)
-		return actionDoneMsg{err: err, info: info, quit: quit, refreshLO: refreshLO}
+		return actionDoneMsg{err: err, info: info, quit: quit, refreshLO: refreshLO, reset: reset}
 	}
+}
+
+func openWithHide(ctx context.Context, runner executil.Runner, fn func(context.Context) error) error {
+	hideDone := make(chan struct{})
+	go func() {
+		defer close(hideDone)
+		rex.HideQuickTerminal(ctx, runner)
+	}()
+	err := fn(ctx)
+	<-hideDone
+	return err
 }
 
 func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
@@ -221,64 +238,77 @@ func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
 	if cmd.KeepOpen {
 		info = cmd.Title
 	}
-	return asyncAction(!cmd.KeepOpen, false, info, func(ctx context.Context) error {
+	return asyncAction(!cmd.KeepOpen, false, false, info, func(ctx context.Context) error {
 		return cmd.Execute(ctx, runner)
 	})
 }
 
 func (m *Model) runAppOpen(app apps.App) tea.Cmd {
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		return apps.Open(ctx, app, runner)
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			return apps.Open(ctx, app, runner)
+		})
 	})
 }
 
 func (m *Model) runAppReveal(app apps.App) tea.Cmd {
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		return apps.Reveal(ctx, app, runner)
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			return apps.Reveal(ctx, app, runner)
+		})
 	})
 }
 
 func (m *Model) runAppQuit(pid int, force bool) tea.Cmd {
-	return asyncAction(true, false, "", func(ctx context.Context) error {
+	return asyncAction(false, false, false, "", func(ctx context.Context) error {
 		return apps.Quit(pid, force)
 	})
 }
 
 func (m *Model) runOOOpen(input string) tea.Cmd {
 	client := m.ooClient
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		return client.Open(ctx, input)
+	runner := m.runner
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			return client.Open(ctx, input)
+		})
 	})
 }
 
 func (m *Model) openURLCommand(url string) tea.Cmd {
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		_, err := runner.Run(ctx, "open", url)
-		return err
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			_, err := runner.Run(ctx, "open", url)
+			return err
+		})
 	})
 }
 
 func (m *Model) loKillCommand(pid, port int, force bool) tea.Cmd {
 	client := m.loClient
-	return asyncAction(false, true, fmt.Sprintf("Stopped :%d", port), func(ctx context.Context) error {
+	return asyncAction(false, true, false, fmt.Sprintf("Stopped :%d", port), func(ctx context.Context) error {
 		return client.KillPID(ctx, pid, force)
 	})
 }
 
 func (m *Model) runFileOpen(f files.File) tea.Cmd {
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		return files.Open(ctx, f, runner)
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			return files.Open(ctx, f, runner)
+		})
 	})
 }
 
 func (m *Model) runFileReveal(f files.File) tea.Cmd {
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		return files.Reveal(ctx, f, runner)
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			return files.Reveal(ctx, f, runner)
+		})
 	})
 }
 
@@ -294,8 +324,10 @@ func (m *Model) openAppPicker(f files.File) tea.Cmd {
 func (m *Model) runOpenFileWith(f files.File, app apps.App) tea.Cmd {
 	m.bumpUsage("app:" + app.Path)
 	runner := m.runner
-	return asyncAction(true, false, "", func(ctx context.Context) error {
-		_, err := runner.Run(ctx, "open", files.OpenWithArgs(app.Path, f.Path)...)
-		return err
+	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		return openWithHide(ctx, runner, func(ctx context.Context) error {
+			_, err := runner.Run(ctx, "open", files.OpenWithArgs(app.Path, f.Path)...)
+			return err
+		})
 	})
 }

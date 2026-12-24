@@ -76,6 +76,7 @@ type actionDoneMsg struct {
 	info      string
 	quit      bool
 	refreshLO bool
+	reset     bool
 }
 
 func (m *Model) scanAppsCmd() tea.Cmd {

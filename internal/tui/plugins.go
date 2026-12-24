@@ -511,6 +511,7 @@ func (m *Model) handlePluginInvoke(msg pluginInvokeMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	default:
-		return m, tea.Quit
+		m.setStatusInfo(firstNonEmpty(res.Message, res.Output, "Done"))
+		return m, nil
 	}
 }

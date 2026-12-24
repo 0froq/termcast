@@ -218,6 +218,52 @@ func TestOpenAndRevealActions(t *testing.T) {
 	}
 }
 
+func TestOpenRexShowsMainSessionBeforeFallback(t *testing.T) {
+	var calls []struct {
+		name string
+		args []string
+	}
+	r := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		calls = append(calls, struct {
+			name string
+			args []string
+		}{name, append([]string(nil), args...)})
+		if name == "osascript" {
+			return []byte("shown\n"), nil
+		}
+		return nil, nil
+	})
+	app := App{Path: "/Applications/Rex.app", BundleID: "com.superlogical.rex"}
+	if err := Open(context.Background(), app, r); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 1 || calls[0].name != "osascript" {
+		t.Fatalf("Open(Rex) calls = %+v, want only osascript", calls)
+	}
+	script := strings.Join(calls[0].args, " ")
+	if !strings.Contains(script, "quick-terminal") || !strings.Contains(script, "show ") {
+		t.Errorf("Rex script = %q, want main session selection and show", script)
+	}
+}
+
+func TestOpenRexFallsBackToOpenWhenNoMainSession(t *testing.T) {
+	var names []string
+	r := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		names = append(names, name)
+		if name == "osascript" {
+			return []byte("missing\n"), nil
+		}
+		return nil, nil
+	})
+	app := App{Path: "/Applications/Rex.app", BundleID: "com.superlogical.rex"}
+	if err := Open(context.Background(), app, r); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(names, ",") != "osascript,open" {
+		t.Fatalf("Open(Rex) calls = %v, want osascript then open", names)
+	}
+}
+
 func TestScanSkipsHiddenDirectories(t *testing.T) {
 	root := t.TempDir()
 	good := filepath.Join(root, "Good.app")

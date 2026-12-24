@@ -197,7 +197,7 @@ sizing and the terminal image protocol used for clipboard images.
 
 | Value | Behavior on `ok: true` |
 | --- | --- |
-| omitted or `silent` | Termcast exits after the action |
+| omitted or `silent` | Shows `message` (or `output`, or `Done`) in the status bar and stays open |
 | `status` | Shows `message` (or `output`) in the status bar and stays open |
 | `inline` | Shows a copyable inline output card using `output` (or `message`) |
 | `fullOutput` | Shows a scrollable full output view using `output` (or `message`) |

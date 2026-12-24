@@ -18,6 +18,7 @@ import (
 
 	"github.com/0froq/termcast/internal/executil"
 	"github.com/0froq/termcast/internal/paths"
+	"github.com/0froq/termcast/internal/rex"
 	"github.com/0froq/termcast/internal/store"
 )
 
@@ -308,8 +309,12 @@ func LoadOrScan(s *store.Store, scan func() ([]App, error)) ([]App, error) {
 	return apps, nil
 }
 
-// Open opens an app bundle through `open`.
+// Open opens an app bundle through `open`. Rex is shown through its scripting
+// API first so launching it from its Quick Terminal raises the main window.
 func Open(ctx context.Context, app App, r executil.Runner) error {
+	if app.BundleID == rex.BundleID && rex.ShowMainWindow(ctx, r) {
+		return nil
+	}
 	_, err := r.Run(ctx, "open", app.Path)
 	return err
 }
