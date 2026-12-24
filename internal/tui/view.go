@@ -648,20 +648,99 @@ func (m *Model) renderPreview(width, maxHeight int) ([]string, *viewImage) {
 			}
 		}
 	}
-	raw := wrapText(cand.Preview, width)
 	remaining := contentH - len(content)
 	if remaining > 0 {
-		if len(raw) > remaining {
-			raw = raw[:remaining]
+		body := previewTextLines(cand.Preview, width)
+		if len(body) > remaining {
+			body = body[:remaining]
 		}
-		for _, line := range raw {
-			content = append(content, stylePreviewLine(line))
-		}
+		content = append(content, body...)
 	} else if len(content) > contentH {
 		content = content[:contentH]
 	}
 	lines = append(lines, content...)
 	return clipHeight(lines, maxHeight), placement
+}
+
+type previewField struct {
+	key   string
+	value string
+}
+
+func previewTextLines(text string, width int) []string {
+	raw := strings.Split(text, "\n")
+	var out []string
+	for i := 0; i < len(raw); {
+		if key, value, ok := splitPreviewField(raw[i]); ok {
+			fields := []previewField{{key: key, value: value}}
+			j := i + 1
+			for j < len(raw) {
+				nextKey, nextValue, ok := splitPreviewField(raw[j])
+				if !ok {
+					break
+				}
+				fields = append(fields, previewField{key: nextKey, value: nextValue})
+				j++
+			}
+			out = append(out, layoutPreviewFields(fields, width)...)
+			i = j
+			continue
+		}
+		for _, line := range wrapText(raw[i], width) {
+			out = append(out, stylePreviewLine(line))
+		}
+		i++
+	}
+	return out
+}
+
+func splitPreviewField(line string) (string, string, bool) {
+	idx := strings.Index(line, ": ")
+	if idx <= 0 {
+		return "", "", false
+	}
+	key := line[:idx]
+	if !isPreviewKey(key) {
+		return "", "", false
+	}
+	value := strings.TrimSpace(line[idx+2:])
+	if value == "" {
+		return "", "", false
+	}
+	return key, value, true
+}
+
+func layoutPreviewFields(fields []previewField, width int) []string {
+	maxKey := 0
+	for _, field := range fields {
+		if w := lipgloss.Width(field.key); w > maxKey {
+			maxKey = w
+		}
+	}
+	valueCol := maxKey + 2
+	if width-valueCol < 8 {
+		var out []string
+		for _, field := range fields {
+			for _, line := range wrapText(field.key+": "+field.value, width) {
+				out = append(out, stylePreviewLine(line))
+			}
+		}
+		return out
+	}
+	var out []string
+	for _, field := range fields {
+		pad := maxKey - lipgloss.Width(field.key)
+		prefix := strings.Repeat(" ", pad) + field.key + ": "
+		wrapped := wrapText(field.value, width-valueCol)
+		for i, part := range wrapped {
+			if i == 0 {
+				out = append(out, stylePreviewLine(prefix+part))
+			} else {
+				out = append(out, textStyle.Render(strings.Repeat(" ", valueCol)+part))
+			}
+		}
+	}
+	return out
 }
 
 func stylePreviewLine(line string) string {

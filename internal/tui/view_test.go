@@ -37,6 +37,52 @@ func TestWrapTextStillBreaksLongPathsAtSlashes(t *testing.T) {
 	}
 }
 
+func TestPreviewMetadataAlignsValuesAndWrapsHangingPath(t *testing.T) {
+	m := New(Options{})
+	m.results = []Candidate{{
+		Key:     "clip:1",
+		Title:   "Image 2706×1646",
+		Preview: "Dimensions: 2706×1646\nFormat: PNG\nSize: 274.9 KB\nSource: Lody\nCopied: 2026-12-24 11:54\nPath: /Users/oQ/Library/Application Support/termcast/clipboard/be30063094b363c5ed75480a8efcb59c2756270cdd0f05bb55d2e66e2356af43.png",
+	}}
+	m.selected = 0
+	lines, placement := m.renderPreview(48, 20)
+	if placement != nil {
+		t.Fatal("preview placement != nil, want text only")
+	}
+	plainLines := strings.Split(plainText(strings.Join(lines, "\n")), "\n")
+	for _, line := range plainLines {
+		if w := visibleWidth(line); w > 48 {
+			t.Fatalf("line %q is %d wide, want <= 48", line, w)
+		}
+	}
+	joined := strings.Join(plainLines, "\n")
+	for _, want := range []string{
+		"Dimensions: 2706×1646",
+		"    Format: PNG",
+		"      Size: 274.9 KB",
+		"    Source: Lody",
+		"    Copied: 2026-12-24 11:54",
+		"      Path: /Users/oQ/Library/Application",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("preview missing %q:\n%s", want, joined)
+		}
+	}
+	pathLine := -1
+	for i, line := range plainLines {
+		if strings.HasPrefix(strings.TrimSpace(line), "Path:") {
+			pathLine = i
+			break
+		}
+	}
+	if pathLine < 0 || pathLine+1 >= len(plainLines) {
+		t.Fatalf("path preview did not wrap:\n%s", joined)
+	}
+	if !strings.HasPrefix(plainLines[pathLine+1], strings.Repeat(" ", 12)) {
+		t.Fatalf("wrapped path line %q lacks 12-space hanging indent", plainLines[pathLine+1])
+	}
+}
+
 func TestListColumnsFitShortSubtitles(t *testing.T) {
 	m := New(Options{})
 	m.width, m.height = 118, 34
