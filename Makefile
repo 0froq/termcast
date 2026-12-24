@@ -1,7 +1,6 @@
 GO ?= go
 BIN ?= termcast
 VERSION ?= 0.1.0
-GOARCH ?= $(shell $(GO) env GOARCH)
 LDFLAGS ?= -s -w -X github.com/0froq/termcast/internal/cli.Version=$(VERSION)
 
 PREFIX ?= $(HOME)/.local
@@ -29,12 +28,14 @@ check:
 	$(GO) build -o /dev/null ./cmd/termcast
 
 dist:
-	rm -rf dist/termcast-$(VERSION)
+	rm -rf dist/termcast-$(VERSION) dist/termcast_$(VERSION)_darwin_*.tar.gz dist/SHA256SUMS
 	mkdir -p dist/termcast-$(VERSION)
-	GOOS=darwin GOARCH=$(GOARCH) CGO_ENABLED=1 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o dist/termcast-$(VERSION)/termcast ./cmd/termcast
-	cp README.md dist/termcast-$(VERSION)/README.md
-	tar -czf dist/termcast_$(VERSION)_darwin_$(GOARCH).tar.gz -C dist termcast-$(VERSION)
-	shasum -a 256 dist/termcast_$(VERSION)_darwin_$(GOARCH).tar.gz > dist/SHA256SUMS
+	cp README.md LICENSE THIRD_PARTY_NOTICES.md dist/termcast-$(VERSION)/
+	CC="clang -arch x86_64" GOOS=darwin GOARCH=amd64 CGO_ENABLED=1 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o dist/termcast-$(VERSION)/termcast ./cmd/termcast
+	tar -czf dist/termcast_$(VERSION)_darwin_amd64.tar.gz -C dist termcast-$(VERSION)
+	CC="clang -arch arm64" GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o dist/termcast-$(VERSION)/termcast ./cmd/termcast
+	tar -czf dist/termcast_$(VERSION)_darwin_arm64.tar.gz -C dist termcast-$(VERSION)
+	cd dist && shasum -a 256 termcast_$(VERSION)_darwin_*.tar.gz > SHA256SUMS
 
 install:
 	./scripts/install.sh --prefix "$(PREFIX)" $(INSTALL_FLAGS)

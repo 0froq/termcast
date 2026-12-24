@@ -36,9 +36,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          NOTES=".github/release-notes/${TAG}.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.tar.gz dist/SHA256SUMS --clobber
+          elif [ -f "$NOTES" ]; then
+            gh release create "$TAG" --title "termcast $TAG" \
+              --notes-file "$NOTES" dist/*.tar.gz dist/SHA256SUMS
           else
-            gh release create "$TAG" --generate-notes \
-              dist/*.tar.gz dist/SHA256SUMS
+            gh release create "$TAG" --title "termcast $TAG" \
+              --generate-notes dist/*.tar.gz dist/SHA256SUMS
           fi
