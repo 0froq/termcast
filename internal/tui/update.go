@@ -87,13 +87,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case daemonPingMsg:
 		m.pingSeq++
 		m.daemonRunning = msg.running
+		var cmds []tea.Cmd
 		if m.mode == ModeClipboard {
 			if msg.running {
 				m.reloadClipboard()
 			}
 			m.refreshResults()
+			if ogCmd := m.maybeRequestOGPreview(); ogCmd != nil {
+				cmds = append(cmds, ogCmd)
+			}
 		}
-		var cmds []tea.Cmd
 		if m.mode == ModeClipboard && !msg.running {
 			seq := m.pingSeq
 			cmds = append(cmds, tea.Tick(time.Second, func(time.Time) tea.Msg {
@@ -255,6 +258,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case pluginPreviewMsg:
 		return m.handlePluginPreview(msg)
+
+	case ogPreviewMsg:
+		return m.handleOGPreview(msg)
 
 	case pluginInvokeMsg:
 		return m.handlePluginInvoke(msg)
@@ -545,10 +551,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch key {
 	case "up", "ctrl+p":
 		m.moveSelection(-1)
-		return m, m.maybeRequestPluginPreview()
+		return m, tea.Batch(m.maybeRequestPluginPreview(), m.maybeRequestOGPreview())
 	case "down", "ctrl+n", "ctrl+j":
 		m.moveSelection(1)
-		return m, m.maybeRequestPluginPreview()
+		return m, tea.Batch(m.maybeRequestPluginPreview(), m.maybeRequestOGPreview())
 	case "enter":
 		return m, m.executeSelected()
 	case "esc":

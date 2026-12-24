@@ -63,6 +63,14 @@ func ImagesDir() (string, error) {
 	return filepath.Join(dir, "clipboard"), nil
 }
 
+func OGImagesDir() (string, error) {
+	dir, err := DataDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "og"), nil
+}
+
 func LogFile() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

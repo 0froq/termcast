@@ -594,6 +594,9 @@ func (m *Model) renderPreview(width, maxHeight int) ([]string, *viewImage) {
 	}
 
 	content := make([]string, 0, contentH)
+	if cand.URL != "" && m.ogLoading[cand.URL] {
+		content = append(content, dimStyle.Render("Loading OG image…"))
+	}
 	var placement *viewImage
 	if cand.ImagePath != "" {
 		if img := m.clipboardImage(cand.ImagePath); img != nil {
@@ -608,12 +611,13 @@ func (m *Model) renderPreview(width, maxHeight int) ([]string, *viewImage) {
 				boxH = maxBoxH
 			}
 			if boxH > 0 {
+				imageY := contentOrigin + len(content)
 				token := m.imageRowToken(cand, boxW, boxH)
 				for i := 0; i < boxH; i++ {
 					content = append(content, token)
 				}
 				placement = &viewImage{
-					img: img, x: 0, y: contentOrigin,
+					img: img, x: 0, y: imageY,
 					width: boxW, height: boxH,
 				}
 				if len(content) < contentH {
@@ -628,13 +632,14 @@ func (m *Model) renderPreview(width, maxHeight int) ([]string, *viewImage) {
 			maxH := maxInt(1, contentH-1)
 			boxW, boxH := squareBox(maxW, maxH, cellW, cellH)
 			if boxW > 0 && boxH > 0 {
+				imageY := contentOrigin + len(content)
 				token := m.imageRowToken(cand, boxW, boxH)
 				for i := 0; i < boxH; i++ {
 					content = append(content, token)
 				}
 				x := maxInt(0, (width-boxW)/2)
 				placement = &viewImage{
-					img: img, x: x, y: contentOrigin,
+					img: img, x: x, y: imageY,
 					width: boxW, height: boxH,
 				}
 				if len(content) < contentH {

@@ -223,6 +223,9 @@ func (m *Model) enterMode(mode Mode, query string) tea.Cmd {
 	cmds = append(cmds, m.queryChangedCmds())
 	m.rebuildCandidates()
 	m.recomputeRanked()
+	if ogCmd := m.maybeRequestOGPreview(); ogCmd != nil {
+		cmds = append(cmds, ogCmd)
+	}
 	return tea.Batch(cmds...)
 }
 
@@ -243,6 +246,9 @@ func (m *Model) onInputChanged() tea.Cmd {
 	cmd := m.queryChangedCmds()
 	m.rebuildCandidates()
 	m.recomputeRanked()
+	if ogCmd := m.maybeRequestOGPreview(); ogCmd != nil {
+		return tea.Batch(cmd, ogCmd)
+	}
 	return cmd
 }
 

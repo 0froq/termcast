@@ -24,6 +24,7 @@ import (
 	"github.com/0froq/termcast/internal/files"
 	"github.com/0froq/termcast/internal/fuzzy"
 	"github.com/0froq/termcast/internal/integrations"
+	"github.com/0froq/termcast/internal/og"
 	"github.com/0froq/termcast/internal/paths"
 	"github.com/0froq/termcast/internal/plugins"
 	"github.com/0froq/termcast/internal/scripts"
@@ -55,6 +56,7 @@ type Candidate struct {
 	Subtitle     string
 	Preview      string
 	ImagePath    string
+	URL          string
 	Texts        []string
 	Keywords     []string
 	Weight       float64
@@ -228,6 +230,13 @@ type Model struct {
 	pluginPreviewSeq    int
 	pluginPreviewCancel context.CancelFunc
 	pluginLoading       bool
+
+	ogDir           string
+	ogFetch         func(context.Context, string) ([]byte, error)
+	ogPreviewSeq    int
+	ogPreviewCancel context.CancelFunc
+	ogPreviewDone   map[string]bool
+	ogLoading       map[string]bool
 }
 
 func New(opts Options) *Model {
@@ -304,6 +313,7 @@ func New(opts Options) *Model {
 		}),
 	}
 	m.input = newInput(m.placeholderFor(ModeRoot))
+	m.ogDir, _ = paths.OGImagesDir()
 	m.ooClient = integrations.NewOO(cfg.Integrations.OO, cwd, integrations.OSRun)
 	m.loClient = integrations.NewLO(cfg.Integrations.LO, cwd, integrations.OSRun)
 
@@ -864,6 +874,7 @@ func (m *Model) buildClipboardCandidates() {
 		when := item.LastCopiedAt.Local().Format("Jan 2 15:04")
 		var title, subtitle, preview string
 		imagePath := ""
+		linkURL := ""
 		var texts, keywords []string
 		if item.Kind == "image" {
 			imagePath = item.ImagePath
@@ -877,6 +888,10 @@ func (m *Model) buildClipboardCandidates() {
 		} else {
 			title = clipTextPreview(item.Text)
 			preview = item.Text
+			if u, ok := og.ExtractURL(item.Text); ok {
+				linkURL = u
+				imagePath = m.cachedOGPath(u)
+			}
 			texts = []string{item.Text, source}
 			keywords = []string{"clipboard", "text", "文本"}
 		}
@@ -917,8 +932,7 @@ func (m *Model) buildClipboardCandidates() {
 					m.setStatusErr(err)
 					return nil
 				}
-				m.refreshClipboardView()
-				return nil
+				return m.refreshClipboardView()
 			}},
 			{Label: "Delete", Run: func(m *Model) tea.Cmd {
 				if m.store == nil {
@@ -932,17 +946,16 @@ func (m *Model) buildClipboardCandidates() {
 				if path != "" {
 					_ = os.Remove(path)
 				}
-				m.refreshClipboardView()
-				return nil
+				return m.refreshClipboardView()
 			}},
 		}
 		if item.Kind == "image" {
 			actions = append(actions, Action{Label: "Quick Look", Run: func(m *Model) tea.Cmd { return quickLookCmd(item.ImagePath) }})
 		}
 		actions = append(actions,
-			Action{Label: "Filter: All", Run: func(m *Model) tea.Cmd { m.clipboardKind = ""; m.refreshClipboardView(); return nil }},
-			Action{Label: "Filter: Text", Run: func(m *Model) tea.Cmd { m.clipboardKind = "text"; m.refreshClipboardView(); return nil }},
-			Action{Label: "Filter: Images", Run: func(m *Model) tea.Cmd { m.clipboardKind = "image"; m.refreshClipboardView(); return nil }},
+			Action{Label: "Filter: All", Run: func(m *Model) tea.Cmd { m.clipboardKind = ""; return m.refreshClipboardView() }},
+			Action{Label: "Filter: Text", Run: func(m *Model) tea.Cmd { m.clipboardKind = "text"; return m.refreshClipboardView() }},
+			Action{Label: "Filter: Images", Run: func(m *Model) tea.Cmd { m.clipboardKind = "image"; return m.refreshClipboardView() }},
 			Action{Label: "Clear All", Destructive: true, Run: func(m *Model) tea.Cmd {
 				if m.store == nil {
 					return nil
@@ -958,10 +971,9 @@ func (m *Model) buildClipboardCandidates() {
 					}
 				}
 				m.clipItems = nil
-				m.buildClipboardCandidates()
-				m.refreshClipboardView()
+				cmd := m.refreshClipboardView()
 				m.statusInfo = "Clipboard history cleared"
-				return nil
+				return cmd
 			}},
 		)
 		out = append(out, Candidate{
@@ -970,6 +982,7 @@ func (m *Model) buildClipboardCandidates() {
 			Subtitle:  subtitle,
 			Preview:   preview,
 			ImagePath: imagePath,
+			URL:       linkURL,
 			Texts:     texts,
 			Keywords:  keywords,
 			Weight:    1.0,
@@ -1187,12 +1200,13 @@ func (m *Model) reloadClipboard() {
 	m.buildClipboardCandidates()
 }
 
-func (m *Model) refreshClipboardView() {
+func (m *Model) refreshClipboardView() tea.Cmd {
 	m.reloadClipboard()
 	if m.mode == ModeClipboard {
 		m.rebuildCandidates()
 		m.recomputeRanked()
 	}
+	return m.maybeRequestOGPreview()
 }
 
 func (m *Model) ensureEmoji() {
