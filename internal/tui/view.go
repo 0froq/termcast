@@ -143,6 +143,9 @@ func (m *Model) View() tea.View {
 	v := tea.NewView(content)
 	v.AltScreen = !m.inline
 	v.ReportFocus = true
+	if (m.mode == ModeShell && m.shellSession != nil) || m.listMouseEnabled() {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	if !m.inline {
 		v.WindowTitle = "termcast"
 	}
@@ -176,7 +179,16 @@ func (m *Model) viewContent() (string, []tea.Image) {
 		if m.cursorOK {
 			m.cursorY += inputH
 		}
-		return input + "\n" + body, nil
+		content := input + "\n" + body
+		images := m.shellImages(w, bodyH)
+		if token := m.shellImageToken(); token != "" {
+			lines := strings.Split(content, "\n")
+			for i := range lines {
+				lines[i] += token
+			}
+			content = strings.Join(lines, "\n")
+		}
+		return content, images
 	}
 	if m.output != nil && m.output.Kind == "fullOutput" {
 		return m.viewFullOutput(), nil
@@ -430,21 +442,7 @@ func (m *Model) renderListLines(width, maxRows int) []string {
 	if len(m.results) == 0 {
 		return m.renderEmptyState(width, maxRows)
 	}
-	window := maxInt(1, maxRows)
-	if window > len(m.results) {
-		window = len(m.results)
-	}
-	start := m.selected - window/2
-	if start < 0 {
-		start = 0
-	}
-	if start+window > len(m.results) {
-		start = len(m.results) - window
-		if start < 0 {
-			start = 0
-		}
-	}
-	end := minInt(len(m.results), start+window)
+	start, end := m.listWindowRows(maxRows)
 	lines := make([]string, 0, end-start)
 	for i := start; i < end; i++ {
 		lines = append(lines, renderCandidateRow(m.results[i], width, i == m.selected, m.favorites[m.results[i].Key]))
@@ -1157,12 +1155,12 @@ func (m *Model) keyHints() string {
 	quitKey := prettyKey(m.quitKey())
 	if m.mode == ModeShell {
 		if m.shellScroll > 0 {
-			return "PgDn down  ·  Ctrl+] launcher"
+			return "PgDn / wheel down  ·  Ctrl+] launcher"
 		}
 		if m.shellSession != nil && m.shellSession.atShellPrompt() {
-			return "PgUp scroll  ·  Esc / Ctrl+] launcher  ·  exit closes"
+			return "PgUp / wheel scroll  ·  Esc / Ctrl+] launcher  ·  exit closes"
 		}
-		return "PgUp scroll  ·  Ctrl+] launcher  ·  exit closes"
+		return "PgUp / wheel scroll  ·  Ctrl+] launcher  ·  exit closes"
 	}
 	if m.mode == ModePin {
 		return "↑↓ move  ·  Enter pin/unpin  ·  Esc launcher"

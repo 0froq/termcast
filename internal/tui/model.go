@@ -214,6 +214,9 @@ type Model struct {
 	actionOwner     Candidate
 	actionOwnerText string
 
+	lastListClickKey string
+	lastListClickAt  time.Time
+
 	actionPanel bool
 	actionIndex int
 	actionCand  Candidate

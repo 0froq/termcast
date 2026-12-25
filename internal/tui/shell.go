@@ -3,16 +3,19 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/cvt"
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/creack/pty"
 	"golang.org/x/sys/unix"
 
@@ -20,6 +23,7 @@ import (
 )
 
 const shellScrollbackLines = 10000
+const shellWheelStep = 3
 
 type shellSession struct {
 	shell   string
@@ -29,6 +33,18 @@ type shellSession struct {
 	cols    int
 	rows    int
 	pending string
+
+	cellWidth, cellHeight int
+	outputBuf             []byte
+
+	mouseMu    sync.Mutex
+	mouseModes map[ansi.Mode]bool
+
+	imageMu     sync.Mutex
+	images      []shellImage
+	kittyImages map[int]image.Image
+	kittyUpload *kittyUpload
+	imageSeq    int
 }
 
 type shellOutputMsg struct {
@@ -112,14 +128,18 @@ func (m *Model) startShellSession() (*shellSession, error) {
 	}
 	emu := cvt.NewSafeEmulator(width, height)
 	emu.SetScrollbackSize(shellScrollbackLines)
+	cellW, cellH := m.cellSize()
 	s := &shellSession{
-		shell: shell,
-		cmd:   cmd,
-		ptmx:  ptmx,
-		emu:   emu,
-		cols:  width,
-		rows:  height,
+		shell:      shell,
+		cmd:        cmd,
+		ptmx:       ptmx,
+		emu:        emu,
+		cols:       width,
+		rows:       height,
+		cellWidth:  cellW,
+		cellHeight: cellH,
 	}
+	s.trackMouseModes()
 	// Terminal query replies and encoded keys written through the emulator's
 	// input pipe are forwarded to the shell's PTY.
 	go func() {
@@ -250,8 +270,8 @@ func (m *Model) handleShellOutput(msg shellOutputMsg) (tea.Model, tea.Cmd) {
 	if m.shellSession != msg.session {
 		return m, nil
 	}
-	if msg.session.emu != nil && len(msg.data) > 0 {
-		_, _ = msg.session.emu.Write(msg.data)
+	if len(msg.data) > 0 {
+		msg.session.writeOutput(msg.data)
 	}
 	if msg.session.pending != "" && msg.session.emu != nil {
 		initial := msg.session.pending
@@ -327,6 +347,121 @@ func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		BaseCode:    msg.BaseCode,
 		IsRepeat:    msg.IsRepeat,
 	})
+	return m, nil
+}
+
+func isShellMouseMode(mode ansi.Mode) bool {
+	switch mode {
+	case ansi.ModeMouseX10, ansi.ModeMouseNormal, ansi.ModeMouseHighlight, ansi.ModeMouseButtonEvent, ansi.ModeMouseAnyEvent:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *shellSession) trackMouseModes() {
+	s.emu.SetCallbacks(cvt.Callbacks{
+		EnableMode: func(mode ansi.Mode) {
+			s.setMouseMode(mode, true)
+		},
+		DisableMode: func(mode ansi.Mode) {
+			s.setMouseMode(mode, false)
+		},
+		AltScreen: func(bool) {
+			s.clearImages()
+		},
+	})
+	s.emu.RegisterCsiHandler(int('J'), func(params ansi.Params) bool {
+		mode, _, _ := params.Param(0, 0)
+		if mode == 0 || mode == 2 || mode == 3 {
+			s.clearImages()
+		}
+		return false
+	})
+}
+
+func (s *shellSession) setMouseMode(mode ansi.Mode, on bool) {
+	if !isShellMouseMode(mode) {
+		return
+	}
+	s.mouseMu.Lock()
+	defer s.mouseMu.Unlock()
+	if s.mouseModes == nil {
+		s.mouseModes = map[ansi.Mode]bool{}
+	}
+	if on {
+		s.mouseModes[mode] = true
+	} else {
+		delete(s.mouseModes, mode)
+	}
+}
+
+func (s *shellSession) mouseReporting() bool {
+	s.mouseMu.Lock()
+	defer s.mouseMu.Unlock()
+	return len(s.mouseModes) > 0
+}
+
+func shellContentOrigin() (int, int) {
+	return 2, shellInputBoxHeight + 1
+}
+
+func shellMouseEvent(msg tea.MouseMsg, originX, originY, cols, rows int) (uv.MouseEvent, bool) {
+	mouse := msg.Mouse()
+	x, y := mouse.X-originX, mouse.Y-originY
+	if x < 0 || y < 0 || x >= cols || y >= rows {
+		return nil, false
+	}
+	base := uv.Mouse{
+		X:      x,
+		Y:      y,
+		Button: uv.MouseButton(mouse.Button),
+		Mod:    uv.KeyMod(mouse.Mod),
+	}
+	switch msg.(type) {
+	case tea.MouseClickMsg:
+		return uv.MouseClickEvent(base), true
+	case tea.MouseReleaseMsg:
+		return uv.MouseReleaseEvent(base), true
+	case tea.MouseWheelMsg:
+		return uv.MouseWheelEvent(base), true
+	case tea.MouseMotionMsg:
+		return uv.MouseMotionEvent(base), true
+	default:
+		return nil, false
+	}
+}
+
+func (m *Model) handleShellMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if m.mode != ModeShell || m.shellSession == nil {
+		return m, nil
+	}
+	s := m.shellSession
+	mouse := msg.Mouse()
+	originX, originY := shellContentOrigin()
+	ev, inside := shellMouseEvent(msg, originX, originY, s.cols, s.rows)
+	if inside {
+		s.emu.SendMouse(ev)
+	}
+	if _, isWheel := msg.(tea.MouseWheelMsg); isWheel && !s.mouseReporting() {
+		if s.emu.IsAltScreen() {
+			if inside {
+				switch mouse.Button {
+				case tea.MouseWheelUp:
+					s.emu.SendKey(uv.KeyPressEvent{Code: uv.KeyUp})
+				case tea.MouseWheelDown:
+					s.emu.SendKey(uv.KeyPressEvent{Code: uv.KeyDown})
+				}
+			}
+		} else {
+			switch mouse.Button {
+			case tea.MouseWheelUp:
+				m.shellScroll = minInt(s.emu.ScrollbackLen(), m.shellScroll+shellWheelStep)
+			case tea.MouseWheelDown:
+				m.shellScroll = maxInt(0, m.shellScroll-shellWheelStep)
+			}
+		}
+	}
 	return m, nil
 }
 

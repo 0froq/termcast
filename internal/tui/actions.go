@@ -81,6 +81,16 @@ func (m *Model) executeSelected() tea.Cmd {
 	return m.executeAction(cand.Key, cand.Actions[0])
 }
 
+func (m *Model) activateSelected() tea.Cmd {
+	if m.actionMode {
+		return m.executeActionModeSelected()
+	}
+	if m.mode == ModePin {
+		return m.pinSelected()
+	}
+	return m.executeSelected()
+}
+
 func (m *Model) executeAction(key string, a Action) tea.Cmd {
 	if a.Destructive {
 		m.statusErr = ""

@@ -270,6 +270,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case pluginInvokeMsg:
 		return m.handlePluginInvoke(msg)
 
+	case tea.MouseMsg:
+		if m.mode == ModeShell {
+			return m.handleShellMouse(msg)
+		}
+		return m.handleListMouse(msg)
+
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 	case tea.PasteMsg:
@@ -561,13 +567,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.moveSelection(1)
 		return m, tea.Batch(m.maybeRequestPluginPreview(), m.maybeRequestOGPreview())
 	case "enter":
-		if m.actionMode {
-			return m, m.executeActionModeSelected()
-		}
-		if m.mode == ModePin {
-			return m, m.pinSelected()
-		}
-		return m, m.executeSelected()
+		return m, m.activateSelected()
 	case "esc":
 		if m.actionMode {
 			m.resetActionMode()

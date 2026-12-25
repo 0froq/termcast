@@ -29,6 +29,7 @@ The shell runs your normal `$SHELL` as a login interactive shell in a PTY, so al
 `Esc` at an idle shell prompt returns to the launcher without closing the shell.
 `Esc` inside a foreground program is sent to that program instead.
 `Ctrl+]` always returns to the launcher without closing the shell.
+The mouse wheel scrolls shell history, and mouse clicks, drags and wheel events are forwarded to foreground programs that enable mouse reporting. Alternate-screen programs without mouse reporting receive wheel events as Up/Down keys. Shell programs can also display Kitty and Sixel inline images when the outer terminal supports image rendering.
 `exit` closes the shell.
 
 Measured across repeated idle runs, termcast uses about 25–40 MB RAM and 0% CPU.
@@ -100,6 +101,7 @@ Type `.` after an exact item match to open its actions. Spaces are ignored in th
 | `Ctrl+C` | Exit from the launcher. Forwarded to the shell in shell mode |
 | `Backspace` on empty input | Return to the root view |
 
+In list views, click selects a row, double-click runs it, and the mouse wheel moves the selection.
 Tracked actions re-rank results in place.
 The Action Panel lists secondary actions, filters them as you type, and includes **Pin to top** / **Unpin from top**.
 Pinned items are stored in SQLite, appear at the top when the query is empty, and rank above other matches.
@@ -150,8 +152,7 @@ Open issues labeled `release-gate` block the release workflow while any `- [ ]` 
 - Shell integration (`termcast shell install`) supports zsh, bash and fish.
   Only the zsh space trigger has been live-tested.
   Bash 4+ is required for its readline hook. macOS's bundled Bash 3.2 is unsupported.
-- The embedded shell supports standard text and ANSI sequences.
-  It does not support mouse-wheel scrolling (use `PgUp` / `PgDn`) or Kitty/Sixel inline images from shell tools.
+- The embedded shell supports standard text, ANSI sequences, mouse input, and Kitty/Sixel inline images when the outer terminal supports image rendering.
   `Ctrl+Q` is the global quit key, and the shell session ends when termcast exits.
 - `paste_on_enter` and the clipboard **Paste** action require macOS Accessibility permission for System Events.
 - Clipboard image previews and app icons use Bubble Tea v2 image rendering. The half-block path is covered by the screenshot harness. Kitty graphics were verified through a PTY probe, not a live graphical terminal check.

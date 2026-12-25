@@ -35,6 +35,10 @@ func (m *Model) setImageCellSize(width, height int) {
 		return
 	}
 	m.cellWidth, m.cellHeight = width, height
+	if m.shellSession != nil {
+		m.shellSession.cellWidth = width
+		m.shellSession.cellHeight = height
+	}
 }
 
 // imageRowToken returns a zero-width ANSI sequence that differs when the
