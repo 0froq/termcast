@@ -41,7 +41,8 @@ func setDarkBackground(dark bool) {
 	faintStyle = lipgloss.NewStyle().Foreground(colFaint)
 	accentStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	tagStyle = lipgloss.NewStyle().Foreground(colAccent)
-	runDotStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	rowTagStyle = lipgloss.NewStyle().Foreground(colText)
+	runDotStyle = lipgloss.NewStyle().Bold(true).Foreground(colText)
 	selectedTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(colText)
 	selectedMarkerStyle = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
 	previewKeyStyle = lipgloss.NewStyle().Foreground(colAccent)
@@ -56,9 +57,9 @@ func setDarkBackground(dark bool) {
 	selBgStyle = lipgloss.NewStyle().Background(colSelectBg)
 	selRunDotStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
 	selMarkerStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
-	selTagStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent)
-	selTitleStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText).Bold(true)
-	selSubStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colMuted)
+	selTagStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
+	selTitleStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colAccent).Bold(true)
+	selSubStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText)
 }
 
 // Palette: neutral ink and grayscale surfaces, one black/white accent, and
@@ -84,6 +85,7 @@ var (
 	faintStyle          lipgloss.Style
 	accentStyle         lipgloss.Style
 	tagStyle            lipgloss.Style
+	rowTagStyle         lipgloss.Style
 	runDotStyle         lipgloss.Style
 	selectedTitleStyle  lipgloss.Style
 	selectedMarkerStyle lipgloss.Style
@@ -533,9 +535,9 @@ func renderCandidateRow(c Candidate, width int, selected bool, pinned bool) stri
 	titleStyled := textStyle.Render(title)
 	subStyle := dimStyle
 	padStyle := lipgloss.NewStyle()
-	suffix := " " + tagStyle.Render(inner) + " "
+	suffix := " " + rowTagStyle.Render(inner) + " "
 	if c.Running {
-		suffix = " " + tagStyle.Render(inner) + runDotStyle.Render("●")
+		suffix = " " + rowTagStyle.Render(inner) + runDotStyle.Render("●")
 	}
 	if selected {
 		titleStyled = selTitleStyle.Render(title)
