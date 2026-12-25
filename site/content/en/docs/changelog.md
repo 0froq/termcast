@@ -4,6 +4,12 @@ description: Notable changes in termcast.
 order: 3
 ---
 
+## 0.1.2
+
+- Persistent shell now renders below the disabled input box and opens with `> ` by default (`shell = " "` switches to a single Space). `Esc` and `Ctrl+]` keep the session alive, and focus changes reset an idle shell to the launcher while a running foreground program keeps the shell view.
+- Added the `pin ` prefix to show the full launcher list; `Enter` pins or unpins the selected entry, clears the pin query and stays in pin mode. Pinned entries show `★`, rank first with no query and in search, and persist in SQLite.
+- System app scanning now follows symlinked apps.
+
 ## 0.1.1
 
 - termcast stays open after actions, resets the launcher input after opening items, hides Rex Quick Terminal while opening them, and raises Rex's main window when launching Rex.
