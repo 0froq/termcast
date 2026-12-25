@@ -158,6 +158,17 @@ alias_boost = 0
 	}
 }
 
+func TestLoadSingleSpaceShellPrefix(t *testing.T) {
+	path := writeConfig(t, t.TempDir(), "[prefixes]\nshell = \" \"\n")
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Prefixes.Shell != " " {
+		t.Fatalf("prefixes.shell = %q, want a single space", cfg.Prefixes.Shell)
+	}
+}
+
 func TestLoadRejectsInvalidValues(t *testing.T) {
 	cases := map[string]string{
 		"bad toml":               "[currency\nprimary = \"USD\"",

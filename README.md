@@ -23,7 +23,8 @@ Press one hotkey, type a query, and run an action without leaving the terminal.
 It searches apps, clipboard history, files, emoji, snippets, Script Commands and plugins.
 It also handles calculator, currency and unit conversions, system commands, and optional `oo` and `lo` integrations.
 
-Type `> ` at the launcher to open a persistent shell inside termcast.
+Type `> ` at the launcher to open a persistent shell below the disabled input box.
+To open it with a single Space instead, set `shell = " "` under `[prefixes]`.
 The shell runs your normal `$SHELL` as a login interactive shell in a PTY, so aliases, functions, prompt, cwd, exported variables, history and interactive programs work like your outer terminal.
 `Esc` at an idle shell prompt returns to the launcher without closing the shell.
 `Esc` inside a foreground program is sent to that program instead.
@@ -62,7 +63,7 @@ Open Rex's Quick Terminal once, run `termcast`, and leave it open.
 Set the Quick Terminal toggle shortcut in Rex Settings > Interface > Quick Terminal, for example to `cmd+space`.
 One shortcut now shows and hides the resident termcast.
 
-Inside termcast, type `> ` for shell work.
+Inside termcast, type `> ` at the launcher for shell work.
 Other terminals expose their own Quick Terminal settings. Keep termcast running in that surface and bind its toggle as usual.
 
 ## Use
@@ -83,6 +84,7 @@ The main input accepts ordinary queries, prefixes, calculations and snippets.
 
 Prefixes are configurable under `[prefixes]` and matched case-insensitively.
 A trailing space is required so ordinary words like `clippy` do not trigger a view.
+The shell prefix defaults to `>`; set `shell = " "` to trigger it with a single leading Space.
 Each prefix view also appears as a `VIEW` result in the root list.
 
 | Key | Action |

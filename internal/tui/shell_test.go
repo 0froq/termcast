@@ -26,7 +26,7 @@ func newTestShellModel(t *testing.T) *Model {
 	return m
 }
 
-func TestShellPrefixEntersShellMode(t *testing.T) {
+func TestDefaultShellPrefixEntersShellMode(t *testing.T) {
 	m := New(Options{})
 	cases := []struct {
 		value     string
@@ -37,6 +37,7 @@ func TestShellPrefixEntersShellMode(t *testing.T) {
 		{">", ModeRoot, "", false},
 		{"> ", ModeShell, "", true},
 		{"> ls -la", ModeShell, "ls -la", true},
+		{" ", ModeRoot, "", false},
 		{"ls -la", ModeRoot, "", false},
 		{"app foo", ModeApps, "foo", true},
 	}
@@ -48,14 +49,33 @@ func TestShellPrefixEntersShellMode(t *testing.T) {
 	}
 }
 
-func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
-	m := newTestShellModel(t)
-	m.input.SetValue(">")
-	m.onInputChanged()
-	if m.mode != ModeRoot {
-		t.Fatalf("mode after > without space = %v, want ModeRoot", m.mode)
+func TestSingleSpaceShellPrefix(t *testing.T) {
+	cfg := config.Default()
+	cfg.Prefixes.Shell = " "
+	m := New(Options{Config: cfg})
+	cases := []struct {
+		value     string
+		wantMode  Mode
+		wantQuery string
+		wantOK    bool
+	}{
+		{" ", ModeShell, "", true},
+		{" ls -la", ModeShell, "ls -la", true},
+		{"> ", ModeRoot, "", false},
+		{"app foo", ModeApps, "foo", true},
 	}
-	m.input.SetValue("> ")
+	for _, tc := range cases {
+		mode, query, ok := m.matchPrefix(tc.value)
+		if mode != tc.wantMode || query != tc.wantQuery || ok != tc.wantOK {
+			t.Errorf("matchPrefix(%q) = (%v, %q, %v), want (%v, %q, %v)", tc.value, mode, query, ok, tc.wantMode, tc.wantQuery, tc.wantOK)
+		}
+	}
+}
+
+func TestLeadingSpaceStartsPersistentShellSession(t *testing.T) {
+	m := newTestShellModel(t)
+	m.cfg.Prefixes.Shell = " "
+	m.input.SetValue(" ")
 	cmd := m.onInputChanged()
 	if m.mode != ModeShell {
 		t.Fatalf("mode = %v, want ModeShell", m.mode)
@@ -67,8 +87,8 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 		t.Fatal("expected a shell output read command")
 	}
 	session := m.shellSession
-	if session.cols != 76 || session.rows != 22 {
-		t.Fatalf("session size = %dx%d, want 76x22 (terminal minus frame, padding and status bar)", session.cols, session.rows)
+	if session.cols != 76 || session.rows != 19 {
+		t.Fatalf("session size = %dx%d, want 76x19 (terminal minus input box, frame, padding and status bar)", session.cols, session.rows)
 	}
 	if !session.atShellPrompt() {
 		t.Fatal("new interactive shell should own the foreground process group")
@@ -83,8 +103,8 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 		t.Fatal("Ctrl+] should keep the shell session alive")
 	}
 
-	// Typing > followed by a space resumes the same session.
-	m.input.SetValue("> ")
+	// A leading space resumes the same session.
+	m.input.SetValue(" ")
 	m.onInputChanged()
 	if m.mode != ModeShell || m.shellSession != session {
 		t.Fatalf("re-entering shell = mode %v session %p, want ModeShell and same session", m.mode, m.shellSession)
@@ -97,6 +117,35 @@ func TestTypingDollarStartsPersistentShellSession(t *testing.T) {
 	}
 	if m.shellSession != session {
 		t.Fatal("Esc at the shell prompt should keep the session alive")
+	}
+}
+
+func TestBackspaceStaysInShell(t *testing.T) {
+	m := newTestShellModel(t)
+	m.input.SetValue("> ")
+	m.onInputChanged()
+	m.Update(tea.KeyPressMsg{Code: 'e', Text: "e"})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+	if m.mode != ModeShell {
+		t.Fatal("backspace should stay in shell, even at an empty prompt")
+	}
+}
+
+func TestFocusLossResetsIdleShell(t *testing.T) {
+	m := newTestShellModel(t)
+	m.input.SetValue("> ")
+	m.onInputChanged()
+	session := m.shellSession
+	_, _ = m.Update(tea.FocusMsg{})
+	if m.mode != ModeRoot || m.shellSession != session {
+		t.Fatalf("focus on idle shell = mode %v, want root with session kept", m.mode)
+	}
+	m.input.SetValue("> ")
+	m.onInputChanged()
+	_, _ = m.Update(tea.BlurMsg{})
+	if m.mode != ModeRoot || m.shellSession != session {
+		t.Fatalf("blur on idle shell = mode %v, want root with session kept", m.mode)
 	}
 }
 
@@ -174,18 +223,5 @@ func TestQuitKeyAndEscExitBehavior(t *testing.T) {
 	}
 	if _, ok := cmd().(tea.QuitMsg); !ok {
 		t.Fatalf("quit key command = %T, want tea.QuitMsg", cmd())
-	}
-}
-
-func TestConfigurableShellPrefix(t *testing.T) {
-	cfg := config.Default()
-	cfg.Prefixes.Shell = "sh"
-	m := New(Options{Config: cfg})
-	mode, query, ok := m.matchPrefix("sh ")
-	if !ok || mode != ModeShell || query != "" {
-		t.Fatalf("matchPrefix(sh ) = (%v, %q, %v), want ModeShell", mode, query, ok)
-	}
-	if _, _, ok := m.matchPrefix("> "); ok {
-		t.Fatal("old > prefix should not trigger after configuring sh")
 	}
 }

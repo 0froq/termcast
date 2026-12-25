@@ -167,7 +167,14 @@ func (m *Model) viewContent() (string, []tea.Image) {
 	m.width, m.height = w, h
 
 	if m.mode == ModeShell && m.shellSession != nil {
-		return m.shellView(w, h), nil
+		input := m.renderShellInput(w)
+		inputH := lipgloss.Height(input)
+		bodyH := maxInt(3, h-inputH)
+		body := m.shellView(w, bodyH)
+		if m.cursorOK {
+			m.cursorY += inputH
+		}
+		return input + "\n" + body, nil
 	}
 	if m.output != nil && m.output.Kind == "fullOutput" {
 		return m.viewFullOutput(), nil
@@ -266,7 +273,7 @@ func (m *Model) activePrefix() string {
 	case ModeLO:
 		return strings.TrimSpace(m.cfg.Prefixes.LO)
 	case ModeShell:
-		return strings.TrimSpace(m.cfg.Prefixes.Shell)
+		return ""
 	case ModePlugin:
 		return strings.TrimSpace(m.pluginByID[m.pluginViewID].Prefix)
 	default:
@@ -294,6 +301,11 @@ func (m *Model) renderInput(width int, plain bool) (string, int, int) {
 func (m *Model) renderInputBox(view string) string {
 	w, _ := m.viewSize()
 	return inputBoxStyle.Width(maxInt(10, w-2)).Render(view)
+}
+
+func (m *Model) renderShellInput(width int) string {
+	text := truncateWidth("Shell active  ·  Esc returns", maxInt(8, width-4))
+	return inputBoxStyle.Width(maxInt(10, width-2)).Render(dimStyle.Render(text))
 }
 
 // renderTextInput draws the input value and returns the column where the
@@ -791,7 +803,7 @@ func (m *Model) renderGuide(width, maxHeight int) []string {
 		{"sys", "system commands only"},
 		{"snip", "snippets only"},
 		{"script", "script commands only"},
-		{m.shellPrefix(), "shell session"},
+		{m.shellPrefixLabel(), "shell session"},
 	}
 	for _, item := range items {
 		lines = append(lines, tagStyle.Render(fmt.Sprintf("%-6s", item[0]))+faintStyle.Render("  ")+dimStyle.Render(item[1]))
@@ -1132,12 +1144,12 @@ func (m *Model) keyHints() string {
 	quitKey := prettyKey(m.quitKey())
 	if m.mode == ModeShell {
 		if m.shellScroll > 0 {
-			return "PgDn down  ·  Ctrl+] termcast"
+			return "PgDn down  ·  Ctrl+] launcher"
 		}
 		if m.shellSession != nil && m.shellSession.atShellPrompt() {
-			return "PgUp scroll  ·  Esc / Ctrl+] termcast  ·  exit closes"
+			return "PgUp scroll  ·  Esc / Ctrl+] launcher  ·  exit closes"
 		}
-		return "PgUp scroll  ·  Ctrl+] termcast  ·  exit closes"
+		return "PgUp scroll  ·  Ctrl+] launcher  ·  exit closes"
 	}
 	switch {
 	case m.confirm != nil:

@@ -208,6 +208,10 @@ func normalizeAndValidate(cfg *Config) error {
 	cfg.Integrations.OO = strings.TrimSpace(cfg.Integrations.OO)
 	cfg.Integrations.LO = strings.TrimSpace(cfg.Integrations.LO)
 
+	shellPrefix := strings.ToLower(strings.TrimSpace(cfg.Prefixes.Shell))
+	if shellPrefix == "" && cfg.Prefixes.Shell != "" {
+		shellPrefix = " "
+	}
 	cfg.Prefixes = PrefixesConfig{
 		Apps:      strings.ToLower(strings.TrimSpace(cfg.Prefixes.Apps)),
 		Clipboard: strings.ToLower(strings.TrimSpace(cfg.Prefixes.Clipboard)),
@@ -217,7 +221,7 @@ func normalizeAndValidate(cfg *Config) error {
 		Scripts:   strings.ToLower(strings.TrimSpace(cfg.Prefixes.Scripts)),
 		System:    strings.ToLower(strings.TrimSpace(cfg.Prefixes.System)),
 		LO:        strings.ToLower(strings.TrimSpace(cfg.Prefixes.LO)),
-		Shell:     strings.ToLower(strings.TrimSpace(cfg.Prefixes.Shell)),
+		Shell:     shellPrefix,
 	}
 	seen := map[string]string{}
 	for name, prefix := range map[string]string{

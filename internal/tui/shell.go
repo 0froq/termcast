@@ -56,10 +56,21 @@ func (m *Model) shellPath() string {
 }
 
 func (m *Model) shellPrefix() string {
-	if prefix := strings.TrimSpace(m.cfg.Prefixes.Shell); prefix != "" {
-		return prefix
+	prefix := m.cfg.Prefixes.Shell
+	if prefix == "" {
+		return config.Default().Prefixes.Shell
 	}
-	return config.Default().Prefixes.Shell
+	if strings.TrimSpace(prefix) == "" {
+		return " "
+	}
+	return strings.ToLower(strings.TrimSpace(prefix))
+}
+
+func (m *Model) shellPrefixLabel() string {
+	if m.shellPrefix() == " " {
+		return "space"
+	}
+	return m.shellPrefix()
 }
 
 func (m *Model) quitKey() string {
@@ -70,7 +81,7 @@ func (m *Model) quitKey() string {
 }
 
 func (m *Model) shellReturnMessage() string {
-	return fmt.Sprintf("Shell kept running  ·  type %s + space to return", m.shellPrefix())
+	return "Shell kept running  ·  press space to resume"
 }
 
 // shellArgs starts an interactive login shell so the embedded session uses the
@@ -79,9 +90,12 @@ func shellArgs(shell string) []string {
 	return []string{"-il"}
 }
 
+const shellInputBoxHeight = 3
+
 func (m *Model) shellSize() (width, height int) {
 	w, h := m.viewSize()
-	return maxInt(10, w-4), maxInt(1, h-2)
+	bodyH := maxInt(3, h-shellInputBoxHeight)
+	return maxInt(10, w-4), maxInt(1, bodyH-2)
 }
 
 func (m *Model) startShellSession() (*shellSession, error) {
@@ -211,6 +225,15 @@ func (m *Model) enterShellMode(initial string) tea.Cmd {
 	return nil
 }
 
+func (m *Model) resetShellWhenIdle() {
+	if m.mode != ModeShell || m.shellSession == nil || !m.shellSession.atShellPrompt() {
+		return
+	}
+	m.leaveShellMode()
+	m.statusErr = ""
+	m.statusInfo = ""
+}
+
 // leaveShellMode returns to the root launcher while keeping the shell alive.
 func (m *Model) leaveShellMode() {
 	m.shellScroll = 0
@@ -267,11 +290,6 @@ func (m *Model) handleShellExit(msg shellExitMsg) (tea.Model, tea.Cmd) {
 
 func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
-	if m.mode == ModeRoot {
-		m.leaveShellMode()
-		m.setStatusInfo(m.shellReturnMessage())
-		return m, nil
-	}
 	if key == "ctrl+]" || key == "ctrl+5" {
 		m.leaveShellMode()
 		m.setStatusInfo(m.shellReturnMessage())
@@ -282,7 +300,8 @@ func (m *Model) handleShellKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.leaveShellMode()
 		return m, nil
 	}
-	if key == "esc" && s.atShellPrompt() {
+	atPrompt := s.atShellPrompt()
+	if key == "esc" && atPrompt {
 		m.leaveShellMode()
 		m.setStatusInfo(m.shellReturnMessage())
 		return m, nil

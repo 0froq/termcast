@@ -441,6 +441,9 @@ func (m *Model) prefixEntries() []struct {
 }
 
 func (m *Model) matchPrefix(value string) (Mode, string, bool) {
+	if m.shellPrefix() == " " && strings.HasPrefix(value, " ") {
+		return ModeShell, strings.TrimSpace(value), true
+	}
 	space := strings.IndexByte(value, ' ')
 	if space < 0 {
 		return ModeRoot, "", false

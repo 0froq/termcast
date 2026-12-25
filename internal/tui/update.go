@@ -57,7 +57,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.FocusMsg:
+		m.resetShellWhenIdle()
 		return m, tea.RequestBackgroundColor
+
+	case tea.BlurMsg:
+		m.resetShellWhenIdle()
+		return m, nil
 
 	case tea.ImageSupportMsg:
 		m.setImageCellSize(msg.CellWidth, msg.CellHeight)
