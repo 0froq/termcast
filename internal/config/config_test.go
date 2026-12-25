@@ -59,7 +59,7 @@ func TestLoadMissingUsesDefaults(t *testing.T) {
 	}
 	wantPrefixes := PrefixesConfig{
 		Apps: "app", Clipboard: "clip", Files: "file", Emoji: "emoji",
-		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo", Shell: ">",
+		Snippets: "snip", Scripts: "script", System: "sys", LO: "lo", Shell: ">", Pin: "pin",
 	}
 	if cfg.Prefixes != wantPrefixes {
 		t.Errorf("prefixes = %+v, want %+v", cfg.Prefixes, wantPrefixes)
@@ -102,6 +102,7 @@ action_panel = "ctrl+o"
 "🥹" = ["感动", "破防"]
 [prefixes]
 clipboard = "cb"
+pin = "fav"
 [aliases]
 "bundle:com.example.App" = [" example ", "alias", "Alias"]
 "app:/Applications/Other.app" = ["other"]
@@ -144,7 +145,7 @@ alias_boost = 0
 	if !reflect.DeepEqual(cfg.Emoji.Aliases["🥹"], []string{"感动", "破防"}) {
 		t.Errorf("aliases = %v", cfg.Emoji.Aliases)
 	}
-	if cfg.Prefixes.Clipboard != "cb" || cfg.Prefixes.Files != "file" {
+	if cfg.Prefixes.Clipboard != "cb" || cfg.Prefixes.Files != "file" || cfg.Prefixes.Pin != "fav" {
 		t.Errorf("prefixes = %+v", cfg.Prefixes)
 	}
 	if !reflect.DeepEqual(cfg.Aliases["bundle:com.example.App"], []string{"example", "alias"}) {
@@ -182,6 +183,7 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		"empty quit":             "[keys]\nquit = \"\"\n",
 		"duplicate pref":         "[prefixes]\napp = \"x\"\nclipboard = \"x\"\n",
 		"duplicate shell prefix": "[prefixes]\nshell = \"app\"\n",
+		"duplicate pin prefix":   "[prefixes]\npin = \"clip\"\n",
 		"neg context":            "[ranking]\ncontext_boost = -1\n",
 		"neg alias":              "[ranking]\nalias_boost = -0.5\n",
 	}

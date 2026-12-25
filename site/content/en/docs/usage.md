@@ -85,8 +85,9 @@ Type a prefix followed by a space to switch sources:
 | `script ` | Script commands   |
 | `lo `     | Local dev servers |
 | `> `      | Persistent shell  |
+| `pin `    | Pin entries       |
 
-Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. The shell prefix defaults to `>`; set `shell = " "` under `[prefixes]` to trigger the shell with a single leading Space instead. Type `> ` at the launcher to open an embedded persistent shell session below the disabled input box inside a labelled termcast frame: it runs your normal `$SHELL` as a login interactive shell in a PTY, so startup files, aliases, functions, prompts, cwd, exported variables, history and interactive programs behave like your outer terminal. At an idle shell prompt `Esc` returns to termcast; when a foreground job is running, `Esc` is sent to that job instead, so you only leave the shell after it finishes. `Ctrl+]` always returns to termcast without closing the shell; type `> ` again to resume the same session. `PgUp`/`PgDn` scroll shell history, and `exit` closes the shell and returns to the launcher. Leaving the terminal resets an idle shell to the launcher while a running foreground program keeps the shell view. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
+Prefixes are configurable under `[prefixes]` and matched case-insensitively. A trailing space is required so words like `clippy` do not trigger a view. The shell prefix defaults to `>`; set `shell = " "` under `[prefixes]` to trigger the shell with a single leading Space instead. Type `> ` at the launcher to open an embedded persistent shell session below the disabled input box inside a labelled termcast frame: it runs your normal `$SHELL` as a login interactive shell in a PTY, so startup files, aliases, functions, prompts, cwd, exported variables, history and interactive programs behave like your outer terminal. At an idle shell prompt `Esc` returns to termcast; when a foreground job is running, `Esc` is sent to that job instead, so you only leave the shell after it finishes. `Ctrl+]` always returns to termcast without closing the shell; type `> ` again to resume the same session. `PgUp`/`PgDn` scroll shell history, and `exit` closes the shell and returns to the launcher. Leaving the terminal resets an idle shell to the launcher while a running foreground program keeps the shell view. Type `pin ` to show the full launcher list and press `Enter` to pin or unpin the selected entry. Each prefix view also appears as a `VIEW` result in the root list; Enter opens that view. Enabled plugins can declare their own prefix view, for example `demo ` from the demo manifest.
 
 ## Plugins (SDK v1)
 
@@ -134,8 +135,10 @@ The socket lives at `$TMPDIR/termcast.sock`.
 Run `termcast doctor` to check config, SQLite store, daemon, LaunchAgent, required
 macOS commands and the terminal environment. A healthy setup exits 0.
 
-Use the action panel (`Ctrl+K`) to pin a result with **Pin to top**. Pinned items
-show `★` and rank first; type in the action panel to filter its actions.
+Use the action panel (`Ctrl+K`) to pin a result with **Pin to top**, or type
+`pin ` to open the full launcher list and press `Enter` to pin or unpin the selected
+entry. Pinned items show `★`, appear at the top with no query, and rank first;
+type in the action panel to filter its actions.
 
 ## Configuration
 

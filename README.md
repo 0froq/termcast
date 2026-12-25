@@ -81,11 +81,13 @@ The main input accepts ordinary queries, prefixes, calculations and snippets.
 | `script ` | Script Commands |
 | `lo ` | Local dev servers |
 | `> ` | Persistent shell |
+| `pin ` | Pin entries |
 
 Prefixes are configurable under `[prefixes]` and matched case-insensitively.
 A trailing space is required so ordinary words like `clippy` do not trigger a view.
 The shell prefix defaults to `>`; set `shell = " "` to trigger it with a single leading Space.
 Each prefix view also appears as a `VIEW` result in the root list.
+Type `pin ` to show the full launcher list and press `Enter` to pin or unpin the selected entry.
 
 | Key | Action |
 | --- | --- |
@@ -99,7 +101,7 @@ Each prefix view also appears as a `VIEW` result in the root list.
 
 Tracked actions re-rank results in place.
 The Action Panel lists secondary actions, filters them as you type, and includes **Pin to top** / **Unpin from top**.
-Pinned items are stored in SQLite and rank above other matches.
+Pinned items are stored in SQLite, appear at the top when the query is empty, and rank above other matches.
 
 Search aliases and context ranking are configured under `[aliases]` and `[ranking]`.
 See the [docs](https://termcast.froq.me/docs/usage) for the full reference.

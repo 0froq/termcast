@@ -274,6 +274,8 @@ func (m *Model) activePrefix() string {
 		return strings.TrimSpace(m.cfg.Prefixes.LO)
 	case ModeShell:
 		return ""
+	case ModePin:
+		return strings.TrimSpace(m.cfg.Prefixes.Pin)
 	case ModePlugin:
 		return strings.TrimSpace(m.pluginByID[m.pluginViewID].Prefix)
 	default:
@@ -803,6 +805,7 @@ func (m *Model) renderGuide(width, maxHeight int) []string {
 		{"sys", "system commands only"},
 		{"snip", "snippets only"},
 		{"script", "script commands only"},
+		{"pin", "pin entries"},
 		{m.shellPrefixLabel(), "shell session"},
 	}
 	for _, item := range items {
@@ -1150,6 +1153,9 @@ func (m *Model) keyHints() string {
 			return "PgUp scroll  ·  Esc / Ctrl+] launcher  ·  exit closes"
 		}
 		return "PgUp scroll  ·  Ctrl+] launcher  ·  exit closes"
+	}
+	if m.mode == ModePin {
+		return "↑↓ move  ·  Enter pin/unpin  ·  Esc launcher"
 	}
 	switch {
 	case m.confirm != nil:

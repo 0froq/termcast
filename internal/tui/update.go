@@ -73,7 +73,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.apps = msg.list
 			m.needAppScan = false
 			m.buildAppCandidates()
-			if m.mode == ModeRoot || m.mode == ModeApps {
+			if m.mode == ModeRoot || m.mode == ModePin || m.mode == ModeApps {
 				m.refreshResults()
 			}
 		}
@@ -83,7 +83,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err == nil {
 			m.running = msg.list
 			m.buildAppCandidates()
-			if m.mode == ModeRoot || m.mode == ModeApps {
+			if m.mode == ModeRoot || m.mode == ModePin || m.mode == ModeApps {
 				m.refreshResults()
 			}
 		}
@@ -192,7 +192,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case ooDebounceMsg:
-		if msg.seq != m.ooSeq || m.mode != ModeRoot || msg.query != m.query || m.ooDisabled {
+		if msg.seq != m.ooSeq || (m.mode != ModeRoot && m.mode != ModePin) || msg.query != m.query || m.ooDisabled {
 			return m, nil
 		}
 		if m.ooCancel != nil {
@@ -223,7 +223,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.ooTarget = ""
 			m.ooQuery = ""
 		}
-		if m.mode == ModeRoot {
+		if m.mode == ModeRoot || m.mode == ModePin {
 			m.refreshResults()
 		}
 		return m, nil
@@ -561,6 +561,9 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.moveSelection(1)
 		return m, tea.Batch(m.maybeRequestPluginPreview(), m.maybeRequestOGPreview())
 	case "enter":
+		if m.mode == ModePin {
+			return m, m.pinSelected()
+		}
 		return m, m.executeSelected()
 	case "esc":
 		if m.mode != ModeRoot {

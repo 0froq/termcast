@@ -157,7 +157,7 @@ func (m *Model) queryChangedCmds() tea.Cmd {
 	m.ooTarget = ""
 	m.ooQuery = ""
 	var cmds []tea.Cmd
-	if m.mode == ModeRoot && m.query != "" && !m.ooDisabled && strings.TrimSpace(m.cfg.Integrations.OO) != "" {
+	if (m.mode == ModeRoot || m.mode == ModePin) && m.query != "" && !m.ooDisabled && strings.TrimSpace(m.cfg.Integrations.OO) != "" {
 		seq, q := m.ooSeq, m.query
 		cmds = append(cmds, tea.Tick(120*time.Millisecond, func(time.Time) tea.Msg {
 			return ooDebounceMsg{seq: seq, query: q}

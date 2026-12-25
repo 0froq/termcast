@@ -47,6 +47,7 @@ const (
 	ModeLO
 	ModeShell
 	ModePlugin
+	ModePin
 )
 
 // Candidate is one row in the TUI list.
@@ -415,6 +416,8 @@ func (m *Model) placeholderFor(mode Mode) string {
 		return "Type a shell command…"
 	case ModePlugin:
 		return m.pluginPlaceholder()
+	case ModePin:
+		return "Search entries to pin…"
 	default:
 		return "Search apps, commands, snippets, calculations, or oo targets…"
 	}
@@ -437,6 +440,7 @@ func (m *Model) prefixEntries() []struct {
 		{m.cfg.Prefixes.Emoji, ModeEmoji},
 		{m.cfg.Prefixes.LO, ModeLO},
 		{m.cfg.Prefixes.Shell, ModeShell},
+		{m.cfg.Prefixes.Pin, ModePin},
 	}
 }
 
@@ -550,18 +554,24 @@ func (m *Model) appendCandidates(dst []Candidate, list []Candidate) []Candidate 
 	return dst
 }
 
+func (m *Model) rootCandidates() []Candidate {
+	var out []Candidate
+	out = m.appendCandidates(out, m.prefixCandidates())
+	out = m.appendCandidates(out, m.pluginPrefixCandidates())
+	out = m.appendCandidates(out, m.appCandidates)
+	out = m.appendCandidates(out, m.sysCandidates)
+	out = m.appendCandidates(out, m.snippetCands)
+	out = m.appendCandidates(out, m.scriptCands)
+	out = m.appendCandidates(out, m.dynamicCandidates())
+	out = m.appendCandidates(out, m.pluginRootCandidates())
+	return out
+}
+
 func (m *Model) rebuildCandidates() {
 	var out []Candidate
 	switch m.mode {
-	case ModeRoot:
-		out = m.appendCandidates(out, m.prefixCandidates())
-		out = m.appendCandidates(out, m.pluginPrefixCandidates())
-		out = m.appendCandidates(out, m.appCandidates)
-		out = m.appendCandidates(out, m.sysCandidates)
-		out = m.appendCandidates(out, m.snippetCands)
-		out = m.appendCandidates(out, m.scriptCands)
-		out = m.appendCandidates(out, m.dynamicCandidates())
-		out = m.appendCandidates(out, m.pluginRootCandidates())
+	case ModeRoot, ModePin:
+		out = m.rootCandidates()
 	case ModeApps:
 		out = m.appendCandidates(out, m.appCandidates)
 	case ModeSystem:
@@ -606,6 +616,8 @@ func prefixDescription(mode Mode) (string, string) {
 		return "Local dev servers", "本地开发服务"
 	case ModeShell:
 		return "Shell session", "Shell 会话"
+	case ModePin:
+		return "Pin entries", "固定条目"
 	default:
 		return "View", "视图"
 	}
@@ -1262,6 +1274,21 @@ func (m *Model) updatePicker() {
 	if p.Selected < 0 {
 		p.Selected = 0
 	}
+}
+
+func (m *Model) pinSelected() tea.Cmd {
+	cand, ok := m.selectedCandidate()
+	if !ok {
+		return nil
+	}
+	m.toggleFavorite(cand.Key)
+	if m.query != "" || m.input.Value() != "" {
+		m.query = ""
+		m.input.SetValue("")
+		m.rebuildCandidates()
+	}
+	m.recomputeRankedKeeping(cand.Key)
+	return nil
 }
 
 func (m *Model) recomputeRankedKeeping(key string) {

@@ -81,6 +81,7 @@ type PrefixesConfig struct {
 	System    string `toml:"system"`
 	LO        string `toml:"lo"`
 	Shell     string `toml:"shell"`
+	Pin       string `toml:"pin"`
 }
 
 type RankingConfig struct {
@@ -124,6 +125,7 @@ func Default() Config {
 			System:    "sys",
 			LO:        "lo",
 			Shell:     ">",
+			Pin:       "pin",
 		},
 		Aliases: map[string][]string{},
 		Ranking: RankingConfig{
@@ -222,6 +224,7 @@ func normalizeAndValidate(cfg *Config) error {
 		System:    strings.ToLower(strings.TrimSpace(cfg.Prefixes.System)),
 		LO:        strings.ToLower(strings.TrimSpace(cfg.Prefixes.LO)),
 		Shell:     shellPrefix,
+		Pin:       strings.ToLower(strings.TrimSpace(cfg.Prefixes.Pin)),
 	}
 	seen := map[string]string{}
 	for name, prefix := range map[string]string{
@@ -229,7 +232,7 @@ func normalizeAndValidate(cfg *Config) error {
 		"files": cfg.Prefixes.Files, "emoji": cfg.Prefixes.Emoji,
 		"snippets": cfg.Prefixes.Snippets, "scripts": cfg.Prefixes.Scripts,
 		"system": cfg.Prefixes.System, "lo": cfg.Prefixes.LO,
-		"shell": cfg.Prefixes.Shell,
+		"shell": cfg.Prefixes.Shell, "pin": cfg.Prefixes.Pin,
 	} {
 		if prefix == "" {
 			continue

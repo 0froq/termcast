@@ -284,7 +284,7 @@ func (m *Model) pluginQueryChangedCmds() tea.Cmd {
 
 	var ids []string
 	switch m.mode {
-	case ModeRoot:
+	case ModeRoot, ModePin:
 		for _, pm := range m.pluginManifests {
 			if !pm.SupportsRoot() {
 				continue
@@ -386,7 +386,7 @@ func (m *Model) handlePluginQuery(msg pluginQueryMsg) (tea.Model, tea.Cmd) {
 	if len(errMsgs) > 0 {
 		m.setStatusErr(errors.New(strings.Join(errMsgs, "; ")))
 	}
-	if m.mode == ModeRoot || m.mode == ModePlugin {
+	if m.mode == ModeRoot || m.mode == ModePin || m.mode == ModePlugin {
 		m.refreshResults()
 	}
 	return m, m.maybeRequestPluginPreview()
@@ -452,7 +452,7 @@ func (m *Model) handlePluginPreview(msg pluginPreviewMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
-	if changed && (m.mode == ModeRoot || m.mode == ModePlugin) {
+	if changed && (m.mode == ModeRoot || m.mode == ModePin || m.mode == ModePlugin) {
 		m.refreshResults()
 	}
 	return m, nil
