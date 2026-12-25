@@ -199,6 +199,7 @@ func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
 }
 
 func (m *Model) enterMode(mode Mode, query string) tea.Cmd {
+	m.resetActionMode()
 	m.mode = mode
 	m.query = strings.TrimSpace(query)
 	m.input.SetValue(m.query)
@@ -230,8 +231,21 @@ func (m *Model) enterMode(mode Mode, query string) tea.Cmd {
 }
 
 func (m *Model) onInputChanged() tea.Cmd {
+	value := m.input.Value()
+	if m.actionMode {
+		m.query = compactActionToken(value)
+		m.selected = 0
+		m.statusErr = ""
+		m.statusInfo = ""
+		m.rebuildCandidates()
+		m.recomputeRanked()
+		return nil
+	}
+	if owner, dot, ok := m.matchActionQuery(value); ok {
+		m.enterActionMode(owner, dot, value)
+		return nil
+	}
 	if m.mode == ModeRoot {
-		value := m.input.Value()
 		if mode, rest, ok := m.matchPrefix(value); ok {
 			return m.switchMode(mode, rest)
 		}
@@ -239,7 +253,7 @@ func (m *Model) onInputChanged() tea.Cmd {
 			return m.switchPluginView(id, rest)
 		}
 	}
-	m.query = strings.TrimSpace(m.input.Value())
+	m.query = strings.TrimSpace(value)
 	m.selected = 0
 	m.statusErr = ""
 	m.statusInfo = ""

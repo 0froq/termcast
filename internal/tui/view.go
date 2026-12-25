@@ -257,6 +257,9 @@ func (m *Model) compose(top string, body []string, status string) string {
 }
 
 func (m *Model) activePrefix() string {
+	if m.actionMode {
+		return strings.TrimSpace(m.actionOwner.Title) + "."
+	}
 	switch m.mode {
 	case ModeApps:
 		return strings.TrimSpace(m.cfg.Prefixes.Apps)
@@ -479,6 +482,8 @@ func candidateTag(key string) string {
 		return "RUN"
 	case strings.HasPrefix(key, "prefix:"):
 		return "VIEW"
+	case strings.HasPrefix(key, "action:"):
+		return "ACT"
 	case strings.HasPrefix(key, "plugin:"):
 		return "PLUG"
 	default:
@@ -817,6 +822,9 @@ func (m *Model) renderGuide(width, maxHeight int) []string {
 }
 
 func (m *Model) emptyMessages() []string {
+	if m.actionMode {
+		return []string{"No matching actions"}
+	}
 	switch m.mode {
 	case ModeClipboard:
 		if !m.daemonRunning {
@@ -1158,6 +1166,9 @@ func (m *Model) keyHints() string {
 	}
 	if m.mode == ModePin {
 		return "↑↓ move  ·  Enter pin/unpin  ·  Esc launcher"
+	}
+	if m.actionMode {
+		return "↑↓ action  ·  Enter run  ·  Esc launcher"
 	}
 	switch {
 	case m.confirm != nil:

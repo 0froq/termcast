@@ -550,7 +550,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	if key == m.cfg.Keys.ActionPanel {
+	if key == m.cfg.Keys.ActionPanel && !m.actionMode {
 		return m, m.openActionPanel()
 	}
 	switch key {
@@ -561,16 +561,27 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.moveSelection(1)
 		return m, tea.Batch(m.maybeRequestPluginPreview(), m.maybeRequestOGPreview())
 	case "enter":
+		if m.actionMode {
+			return m, m.executeActionModeSelected()
+		}
 		if m.mode == ModePin {
 			return m, m.pinSelected()
 		}
 		return m, m.executeSelected()
 	case "esc":
+		if m.actionMode {
+			m.resetActionMode()
+			return m, m.switchMode(ModeRoot, "")
+		}
 		if m.mode != ModeRoot {
 			return m, m.switchMode(ModeRoot, "")
 		}
 		return m, nil
 	case "backspace":
+		if m.input.Value() == "" && m.actionMode {
+			m.leaveActionModeToOwner()
+			return m, nil
+		}
 		if m.input.Value() == "" && m.mode != ModeRoot {
 			return m, m.switchMode(ModeRoot, "")
 		}

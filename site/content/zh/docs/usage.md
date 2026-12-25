@@ -80,6 +80,10 @@ termcast shell uninstall
 
 前缀可以在 `[prefixes]` 中配置，匹配不区分大小写。所有前缀都必须带空格，所以 `clippy` 不会误触发视图。Shell 前缀默认为 `>`；在 `[prefixes]` 中设置 `shell = " "` 可改为单空格触发。在启动器中输入 `> ` 会打开位于禁用输入框和方角 termcast 外框下方的常驻 Shell 会话：它通过 PTY 以登录交互模式运行你本机的 `$SHELL`，因此启动配置、alias、函数、提示符、当前目录、环境变量、历史和交互式程序都与外面的终端一致。在空闲的 Shell 提示符下按 `Esc` 回到 termcast；如果前台有命令在运行，`Esc` 会发给该命令，等它退出后才会回到外层。按 `Ctrl+]` 始终可以回到 termcast 而不关闭 Shell；再次输入 `> ` 会回到同一个会话。`PgUp`/`PgDn` 可翻阅历史，输入 `exit` 关闭 Shell 并回到启动器。离开终端时，空闲 Shell 会重置回启动器；如果前台程序仍在运行，则保留 Shell 视图。输入 `pin ` 会显示完整的启动器列表，按 `Enter` 固定或取消固定选中的条目。每个前缀视图也会作为 `VIEW` 结果显示在根列表中，回车即可打开该视图。启用的插件也可以声明自己的前缀视图，例如 demo 清单中的 `demo `。
 
+## 动作模式
+
+在任意列表中完整匹配某个条目后输入 `.` 可打开它的 actions。解析时会忽略条目名称和查询里的空格，触发后匹配到的条目前缀会以保留正确大小写并带 `.` 的名称徽标高亮显示。列表显示小写的 action ID，空格和标点会被去掉。继续输入可过滤 actions，按 `Enter` 运行选中的 action。例如 `grokbot.` 打开 Grok Bot 的 actions，`grokbot.quit` 退出它。在 action 查询为空时按退格会回到普通列表，按 `Esc` 回到启动器。
+
 ## 插件（SDK v1）
 
 插件清单放在 `[plugins] dirs`（默认 `~/.config/termcast/plugins`）下的顶层 TOML 文件。清单声明 `name`、`command`、可选的 `args`，以及 `mode`（`root`、`prefix` 或 `both`）和可选的 `prefix`。每个启用的插件作为一个常驻 JSON Lines stdio 子进程运行。

@@ -88,6 +88,7 @@ A trailing space is required so ordinary words like `clippy` do not trigger a vi
 The shell prefix defaults to `>`; set `shell = " "` to trigger it with a single leading Space.
 Each prefix view also appears as a `VIEW` result in the root list.
 Type `pin ` to show the full launcher list and press `Enter` to pin or unpin the selected entry.
+Type `.` after an exact item match to open its actions. Spaces are ignored in the item name and query, and the matched item name is shown as a prefix badge with its proper casing and a trailing `.`. The list shows lowercase action IDs with spaces and punctuation removed; type to filter them and press `Enter` to run one. For example, `grokbot.` opens Grok Bot's actions and `grokbot.quit` quits it.
 
 | Key | Action |
 | --- | --- |

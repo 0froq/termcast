@@ -209,14 +209,19 @@ type Model struct {
 	favorites     map[string]bool
 	statusErr     string
 	statusInfo    string
-	actionPanel   bool
-	actionIndex   int
-	actionCand    Candidate
-	actionInput   textinput.Model
-	confirm       *confirmState
-	prompt        *promptState
-	output        *outputState
-	picker        *pickerState
+
+	actionMode      bool
+	actionOwner     Candidate
+	actionOwnerText string
+
+	actionPanel bool
+	actionIndex int
+	actionCand  Candidate
+	actionInput textinput.Model
+	confirm     *confirmState
+	prompt      *promptState
+	output      *outputState
+	picker      *pickerState
 
 	pluginMgr           *plugins.Manager
 	pluginManifests     []plugins.Manifest
@@ -568,6 +573,10 @@ func (m *Model) rootCandidates() []Candidate {
 }
 
 func (m *Model) rebuildCandidates() {
+	if m.actionMode {
+		m.candidates = m.actionCandidates()
+		return
+	}
 	var out []Candidate
 	switch m.mode {
 	case ModeRoot, ModePin:
