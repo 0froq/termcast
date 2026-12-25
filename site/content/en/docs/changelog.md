@@ -4,6 +4,13 @@ description: Notable changes in termcast.
 order: 3
 ---
 
+## 0.1.3
+
+- Added dot action mode: type `.` after an exact item match to open its actions, filter by action ID and press `Enter` to run one. Spaces are ignored when matching and the item name renders as a prefix badge with its proper casing and trailing `.`.
+- Added mouse navigation across list views and shell mode: click to select, double-click to run, wheel to move through lists or scroll shell history, and forward mouse events to shell programs that enable mouse reporting. Alternate-screen programs without mouse reporting receive wheel events as Up/Down keys.
+- Shell now renders Kitty and Sixel inline images when the outer terminal supports image rendering.
+- Selected row foreground styles now apply consistently across title, subtitle, tags and the running indicator.
+
 ## 0.1.2
 
 - Persistent shell now renders below the disabled input box and opens with `> ` by default (`shell = " "` switches to a single Space). `Esc` and `Ctrl+]` keep the session alive, and focus changes reset an idle shell to the launcher while a running foreground program keeps the shell view.

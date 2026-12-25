@@ -1,6 +1,6 @@
 GO ?= go
 BIN ?= termcast
-VERSION ?= 0.1.2
+VERSION ?= 0.1.3
 LDFLAGS ?= -s -w -X github.com/0froq/termcast/internal/cli.Version=$(VERSION)
 
 PREFIX ?= $(HOME)/.local

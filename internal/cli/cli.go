@@ -26,7 +26,7 @@ import (
 	"github.com/0froq/termcast/internal/update"
 )
 
-var Version = "0.1.2"
+var Version = "0.1.3"
 
 var releaseTagVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
