@@ -256,6 +256,12 @@ func (m *Model) runSysCommand(cmd syscmd.Command) tea.Cmd {
 func (m *Model) runAppOpen(app apps.App) tea.Cmd {
 	runner := m.runner
 	return asyncAction(false, false, true, "", func(ctx context.Context) error {
+		if app.BundleID == rex.BundleID {
+			// Hiding the Quick Terminal restores the previously focused app, so
+			// finish hiding before raising Rex's main window.
+			rex.HideQuickTerminal(ctx, runner)
+			return apps.Open(ctx, app, runner)
+		}
 		return openWithHide(ctx, runner, func(ctx context.Context) error {
 			return apps.Open(ctx, app, runner)
 		})

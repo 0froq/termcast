@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -112,6 +113,57 @@ func TestOpenActionHidesRexQuickTerminalConcurrently(t *testing.T) {
 	}
 	if !openedWhileHidePending {
 		t.Fatal("open waited for hide to finish, want them concurrent")
+	}
+}
+
+func TestOpenRexHidesQuickTerminalBeforeShowingMainWindow(t *testing.T) {
+	t.Setenv("TERM_PROGRAM", "rex")
+	var mu sync.Mutex
+	var events []string
+	showStarted := make(chan struct{})
+	overlap := false
+	runner := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		if name != "osascript" {
+			return nil, nil
+		}
+		script := strings.Join(args, " ")
+		if strings.Contains(script, "client.quick_terminal.toggle") {
+			mu.Lock()
+			events = append(events, "hide-start")
+			mu.Unlock()
+			select {
+			case <-showStarted:
+				mu.Lock()
+				overlap = true
+				mu.Unlock()
+			case <-time.After(150 * time.Millisecond):
+			}
+			mu.Lock()
+			events = append(events, "hide-end")
+			mu.Unlock()
+			return []byte("hidden\n"), nil
+		}
+		if strings.Contains(script, "show targetSession") {
+			mu.Lock()
+			events = append(events, "show")
+			mu.Unlock()
+			close(showStarted)
+			return []byte("shown\n"), nil
+		}
+		return nil, nil
+	})
+	m := &Model{runner: runner}
+	done, ok := m.runAppOpen(apps.App{Path: "/Applications/Rex.app", BundleID: "com.superlogical.rex"})().(actionDoneMsg)
+	if !ok || done.err != nil {
+		t.Fatalf("open message = %+v", done)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if overlap {
+		t.Fatal("show main window started while quick terminal hide was still running")
+	}
+	if got := strings.Join(events, ","); got != "hide-start,hide-end,show" {
+		t.Fatalf("events = %q, want hide then show", got)
 	}
 }
 
