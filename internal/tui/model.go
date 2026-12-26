@@ -949,10 +949,16 @@ func (m *Model) buildClipboardCandidates() {
 			if m.store != nil {
 				_ = m.store.TouchClipboard(item.ID, m.now())
 			}
+			var cmd tea.Cmd
 			if item.Kind == "image" {
-				return m.copyImageToClipboard(item.ImagePath, false)
+				cmd = m.copyImageToClipboard(item.ImagePath, false)
+			} else {
+				cmd = m.copyTextCmd(item.Text)
 			}
-			return m.copyTextCmd(item.Text)
+			if cmd != nil || m.statusErr != "" {
+				return cmd
+			}
+			return m.hideAfterClipboardPick()
 		}
 		pasteAction := func(m *Model) tea.Cmd {
 			if item.Kind == "image" {

@@ -67,6 +67,16 @@ func (m *Model) copyImageToClipboard(path string, paste bool) tea.Cmd {
 	return nil
 }
 
+// hideAfterClipboardPick closes Rex's Quick Terminal after a clipboard pick
+// and resets the launcher so the next show starts at the root prompt.
+func (m *Model) hideAfterClipboardPick() tea.Cmd {
+	runner := m.runner
+	return func() tea.Msg {
+		rex.HideQuickTerminal(context.Background(), runner)
+		return actionDoneMsg{reset: true}
+	}
+}
+
 func quickLookCmd(path string) tea.Cmd {
 	return func() tea.Msg {
 		cmd := exec.Command("qlmanage", "-p", path)

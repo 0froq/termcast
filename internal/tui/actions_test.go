@@ -219,3 +219,33 @@ func TestDefaultPluginResultKeepsTermcastOpen(t *testing.T) {
 		t.Fatalf("statusInfo = %q, want Done", m.statusInfo)
 	}
 }
+
+func TestClipboardPickHidesRexQuickTerminal(t *testing.T) {
+	t.Setenv("TERM_PROGRAM", "rex")
+	hidden := false
+	runner := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		if name == "osascript" && strings.Contains(strings.Join(args, " "), "client.quick_terminal.toggle") {
+			hidden = true
+			return []byte("hidden\n"), nil
+		}
+		return nil, nil
+	})
+	m := &Model{runner: runner, nowFn: time.Now}
+	m.clipItems = []store.ClipboardItem{{ID: 1, Kind: "text", Text: "hello"}}
+	m.buildClipboardCandidates()
+	if len(m.clipCands) != 1 || len(m.clipCands[0].Actions) == 0 {
+		t.Fatalf("clipCands = %+v, want one candidate with actions", m.clipCands)
+	}
+	cmd := m.clipCands[0].Actions[0].Run(m)
+	if cmd == nil {
+		t.Fatal("clipboard copy returned nil command, want quick terminal hide")
+	}
+	msg := cmd()
+	if !hidden {
+		t.Fatal("quick terminal hide was not called")
+	}
+	done, ok := msg.(actionDoneMsg)
+	if !ok || done.reset != true || done.quit {
+		t.Fatalf("clipboard copy message = %+v, want reset without quit", msg)
+	}
+}
