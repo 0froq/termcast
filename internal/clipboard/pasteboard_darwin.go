@@ -81,6 +81,7 @@ func WriteImageFile(path string) error {
 	if len(data) == 0 {
 		return errors.New("clipboard: empty image")
 	}
+	data = normalizePNGGamma(data)
 	if C.tc_pb_write_png((*C.uchar)(unsafe.Pointer(&data[0])), C.long(len(data))) != 0 {
 		return errors.New("clipboard: image write failed")
 	}
@@ -103,6 +104,6 @@ func (darwinPasteboard) ReadImagePNG() ([]byte, int, int, error) {
 		return nil, 0, 0, ErrNoImage
 	}
 	defer C.tc_free_bytes(unsafe.Pointer(data))
-	out := C.GoBytes(unsafe.Pointer(data), C.int(length))
+	out := normalizePNGGamma(C.GoBytes(unsafe.Pointer(data), C.int(length)))
 	return out, int(width), int(height), nil
 }

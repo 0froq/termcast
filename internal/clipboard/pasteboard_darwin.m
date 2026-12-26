@@ -88,9 +88,16 @@ int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int*
 
 		NSPasteboard *pb = [NSPasteboard generalPasteboard];
 		NSBitmapImageRep *rep = nil;
+		NSData *png = nil;
 		NSData *pngData = [pb dataForType:NSPasteboardTypePNG];
 		if (pngData) {
 			rep = [NSBitmapImageRep imageRepWithData:pngData];
+			if (rep) {
+				// Keep the original PNG bytes; re-encoding through
+				// NSBitmapImageRep rewrites the gAMA chunk and washes out
+				// the colors in gamma-aware viewers.
+				png = pngData;
+			}
 		}
 		if (!rep) {
 			NSData *tiff = [pb dataForType:NSPasteboardTypeTIFF];
@@ -98,12 +105,11 @@ int tc_pb_read_png(unsigned char** out_data, long* out_len, int* out_width, int*
 				rep = [NSBitmapImageRep imageRepWithData:tiff];
 			}
 		}
-		NSData *png = nil;
 		NSBitmapImageRep *ownedRep = nil;
-		if (rep) {
+		if (!png && rep) {
 			png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
 			if (!png) return 2;
-		} else {
+		} else if (!png) {
 			NSImage *img = [[NSImage alloc] initWithPasteboard:pb];
 			if (!img) return 1;
 			NSSize size = img.size;
