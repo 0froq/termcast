@@ -4,6 +4,11 @@ description: Notable changes in termcast.
 order: 3
 ---
 
+## 0.1.4
+
+- Added native oo argument resolution: type `:3000`, `#225`, `owner/repo#225`, `src/app.ts:42`, `owner/repo`, `pr`, `branch`, `commit`, `repo` or an existing path directly in the root search. termcast embeds the oo resolver from `github.com/0froq/oo` v0.1.0 and reads `~/.config/oo/config.toml`, so the `oo` CLI is no longer required. Command rules ask for confirmation before running, and `oo = ""` under `[integrations]` disables the resolver.
+- Opening Rex from termcast now hides Rex Quick Terminal before raising Rex's main window, so the main window keeps focus.
+
 ## 0.1.3
 
 - Added dot action mode: type `.` after an exact item match to open its actions, filter by action ID and press `Enter` to run one. Spaces are ignored when matching and the item name renders as a prefix badge with its proper casing and trailing `.`.

@@ -4,6 +4,11 @@ description: termcast 的主要改动。
 order: 3
 ---
 
+## 0.1.4
+
+- 新增内置 oo 参数解析：在根搜索直接输入 `:3000`、`#225`、`owner/repo#225`、`src/app.ts:42`、`owner/repo`、`pr`、`branch`、`commit`、`repo` 或已存在的路径即可解析。termcast 内嵌来自 `github.com/0froq/oo` v0.1.0 的解析器并读取 `~/.config/oo/config.toml`，不再需要 `oo` 命令。命令规则会先确认再执行，在 `[integrations]` 中设置 `oo = ""` 可关闭解析器。
+- 从 termcast 打开 Rex 时会先隐藏 Rex Quick Terminal，再拉起 Rex 主窗口，让主窗口保持焦点。
+
 ## 0.1.3
 
 - 新增点号动作模式：完整匹配条目后输入 `.` 打开它的 actions，按 action ID 过滤并按 `Enter` 运行。匹配时忽略空格，条目名称会渲染为保留正确大小写并带 `.` 的前缀徽标。
