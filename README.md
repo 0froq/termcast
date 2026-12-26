@@ -22,7 +22,7 @@ Press one hotkey, type a query, and run an action without leaving the terminal.
 
 It searches apps, clipboard history, files, emoji, snippets, Script Commands and plugins.
 It also handles calculator, currency and unit conversions, system commands, and an optional `lo` integration.
-Type an oo argument directly, such as `:3000`, `owner/repo#225` or `src/app.ts:42`, to resolve it with oo's rules inside termcast. termcast embeds the oo engine, so the `oo` CLI is not required. If you only want the terminal opener without the launcher, use [oo](https://github.com/0froq/oo).
+[oo](https://github.com/0froq/oo) is a small terminal opener from the same project. It turns shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` into a URL, file, or command. termcast has the oo resolver built in, so these arguments work directly in the root search and the `oo` command does not need to be installed. If you want only the terminal opener without the launcher, use `oo` on its own.
 
 Type `> ` at the launcher to open a persistent shell below the disabled input box.
 To open it with a single Space instead, set `shell = " "` under `[prefixes]`.

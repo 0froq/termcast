@@ -49,7 +49,9 @@ termcast --inline
 
 ## oo arguments
 
-Type an oo argument in the root search to show the resolved target and press `Enter` to open it. Presets cover `:3000`, `example.com`, `#225`, `owner/repo#225`, `owner/repo`, `pr`, `branch`, `commit`, `repo`, `src/app.ts:42`, and existing files and directories. termcast embeds oo's resolver and reads the same `~/.config/oo/config.toml` rules (`OO_CONFIG` and `XDG_CONFIG_HOME` also apply), so the `oo` CLI is not required. Set `oo = ""` under `[integrations]` to disable the resolver. Command rules ask for confirmation in the launcher. If you only want the opener in a terminal, use [oo](https://github.com/0froq/oo).
+[oo](https://github.com/0froq/oo) is a small terminal opener that turns shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` into a URL, file or command. termcast embeds the oo resolver, so you can type an oo argument directly in the root search, see the resolved target, and press `Enter` to open it.
+
+Presets cover `:3000`, `example.com`, `#225`, `owner/repo#225`, `owner/repo`, `pr`, `branch`, `commit`, `repo`, `src/app.ts:42`, and existing files and directories. The resolver reads the same `~/.config/oo/config.toml` rules (`OO_CONFIG` and `XDG_CONFIG_HOME` also apply), and the `oo` command does not need to be installed. Set `oo = ""` under `[integrations]` to disable the resolver. Command rules ask for confirmation in the launcher. If you only want the opener in a terminal, use oo on its own.
 
 ## Keys
 

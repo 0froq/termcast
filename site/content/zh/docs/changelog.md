@@ -6,7 +6,7 @@ order: 3
 
 ## 0.1.4
 
-- 新增内置 oo 参数解析：在根搜索直接输入 `:3000`、`#225`、`owner/repo#225`、`src/app.ts:42`、`owner/repo`、`pr`、`branch`、`commit`、`repo` 或已存在的路径即可解析。termcast 内嵌来自 `github.com/0froq/oo` v0.1.0 的解析器并读取 `~/.config/oo/config.toml`，不再需要 `oo` 命令。命令规则会先确认再执行，在 `[integrations]` 中设置 `oo = ""` 可关闭解析器。
+- 新增内置 oo 参数支持。[oo](https://github.com/0froq/oo) 是一个小型终端 opener，可以把 `:3000`、`owner/repo#225`、`src/app.ts:42` 这类简写解析成 URL、文件或命令。termcast 内嵌来自 `github.com/0froq/oo` v0.1.0 的解析器，所以这些参数可以直接在根搜索中使用，不再需要安装 `oo` 命令。解析器读取 `~/.config/oo/config.toml`。命令规则会先确认再执行，在 `[integrations]` 中设置 `oo = ""` 可关闭解析器。
 - 从 termcast 打开 Rex 时会先隐藏 Rex Quick Terminal，再拉起 Rex 主窗口，让主窗口保持焦点。
 
 ## 0.1.3

@@ -41,7 +41,9 @@ termcast --inline
 
 ## oo 参数
 
-在根搜索中直接输入 oo 参数，会显示解析后的目标，按 `Enter` 打开。内置规则支持 `:3000`、`example.com`、`#225`、`owner/repo#225`、`owner/repo`、`pr`、`branch`、`commit`、`repo`、`src/app.ts:42` 以及已存在的文件和目录。termcast 内置 oo 解析器，并读取同一份 `~/.config/oo/config.toml` 规则（也支持 `OO_CONFIG` 和 `XDG_CONFIG_HOME`），不需要安装 `oo` 命令。在 `[integrations]` 中设置 `oo = ""` 可以关闭解析器。自定义命令规则会在启动器中先确认再执行。如果只需要终端里的 opener，可以使用 [oo](https://github.com/0froq/oo)。
+[oo](https://github.com/0froq/oo) 是一个小型终端 opener，可以把 `:3000`、`owner/repo#225`、`src/app.ts:42` 这类简写解析成 URL、文件或命令。termcast 内置了 oo 解析器，所以在根搜索中直接输入 oo 参数就会显示解析后的目标，按 `Enter` 打开。
+
+内置规则支持 `:3000`、`example.com`、`#225`、`owner/repo#225`、`owner/repo`、`pr`、`branch`、`commit`、`repo`、`src/app.ts:42` 以及已存在的文件和目录。解析器读取同一份 `~/.config/oo/config.toml` 规则（也支持 `OO_CONFIG` 和 `XDG_CONFIG_HOME`），不需要安装 `oo` 命令。在 `[integrations]` 中设置 `oo = ""` 可以关闭解析器。自定义命令规则会在启动器中先确认再执行。如果只需要终端里的 opener，可以单独使用 oo。
 
 ## 快捷键
 
