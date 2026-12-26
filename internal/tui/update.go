@@ -10,6 +10,8 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+
+	"github.com/0froq/termcast/internal/ooresolve"
 )
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -192,19 +194,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case ooDebounceMsg:
-		if msg.seq != m.ooSeq || (m.mode != ModeRoot && m.mode != ModePin) || msg.query != m.query || m.ooDisabled {
+		if msg.seq != m.ooSeq || (m.mode != ModeRoot && m.mode != ModePin) || msg.query != m.query || m.ooDisabled || m.ooResolver == nil {
 			return m, nil
 		}
-		if m.ooCancel != nil {
-			m.ooCancel()
-		}
-		ctx, cancel := context.WithCancel(context.Background())
-		m.ooCancel = cancel
-		client := m.ooClient
+		resolver := m.ooResolver
 		seq, q := msg.seq, msg.query
 		cmd := func() tea.Msg {
-			target, ok, err := client.Resolve(ctx, q)
-			return ooResultMsg{seq: seq, query: q, target: target, ok: ok, err: err}
+			plan, ok, err := resolver.Resolve(q)
+			return ooResultMsg{seq: seq, query: q, plan: plan, ok: ok, err: err}
 		}
 		return m, cmd
 
@@ -215,12 +212,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.ooDisabled = true
 			m.ooTarget = ""
+			m.ooPlan = ooresolve.Plan{}
 			m.ooQuery = ""
 		} else if msg.ok {
-			m.ooTarget = msg.target
+			m.ooTarget = msg.plan.Display
+			m.ooPlan = msg.plan
 			m.ooQuery = msg.query
 		} else {
 			m.ooTarget = ""
+			m.ooPlan = ooresolve.Plan{}
 			m.ooQuery = ""
 		}
 		if m.mode == ModeRoot || m.mode == ModePin {

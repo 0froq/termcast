@@ -11,6 +11,7 @@ import (
 	"github.com/0froq/termcast/internal/daemon"
 	"github.com/0froq/termcast/internal/files"
 	"github.com/0froq/termcast/internal/integrations"
+	"github.com/0froq/termcast/internal/ooresolve"
 	"github.com/0froq/termcast/internal/paths"
 	"github.com/0froq/termcast/internal/rates"
 	"github.com/0froq/termcast/internal/scripts"
@@ -53,11 +54,11 @@ type ooDebounceMsg struct {
 }
 
 type ooResultMsg struct {
-	seq    int
-	query  string
-	target string
-	ok     bool
-	err    error
+	seq   int
+	query string
+	plan  ooresolve.Plan
+	ok    bool
+	err   error
 }
 
 type loLoadedMsg struct {
@@ -149,15 +150,12 @@ func (m *Model) refreshLOCmd() tea.Cmd {
 // queryChangedCmds clears stale async results and schedules the debounced oo
 // preview and file search for the current mode/query.
 func (m *Model) queryChangedCmds() tea.Cmd {
-	if m.ooCancel != nil {
-		m.ooCancel()
-		m.ooCancel = nil
-	}
 	m.ooSeq++
 	m.ooTarget = ""
+	m.ooPlan = ooresolve.Plan{}
 	m.ooQuery = ""
 	var cmds []tea.Cmd
-	if (m.mode == ModeRoot || m.mode == ModePin) && m.query != "" && !m.ooDisabled && strings.TrimSpace(m.cfg.Integrations.OO) != "" {
+	if (m.mode == ModeRoot || m.mode == ModePin) && m.query != "" && !m.ooDisabled && m.ooResolver != nil {
 		seq, q := m.ooSeq, m.query
 		cmds = append(cmds, tea.Tick(120*time.Millisecond, func(time.Time) tea.Msg {
 			return ooDebounceMsg{seq: seq, query: q}

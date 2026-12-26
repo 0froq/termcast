@@ -1,0 +1,66 @@
+// Package ooresolve embeds the oo rule engine for termcast.
+package ooresolve
+
+import (
+	"os"
+	"strings"
+
+	oocontext "github.com/0froq/oo/context"
+	"github.com/0froq/oo/handler"
+	"github.com/0froq/oo/rules"
+)
+
+// Plan is one resolved oo argument and the handler that opens it.
+type Plan struct {
+	Rule     string
+	Target   rules.Target
+	Handler  string
+	Handlers rules.Handlers
+	Display  string
+}
+
+// Resolver resolves arguments through oo's presets and user rules.
+type Resolver struct {
+	Cwd        string
+	ConfigPath string
+	Getenv     func(string) string
+}
+
+// Resolve returns the first oo rule matching input. ok is false when no rule
+// matches; err reports an invalid rules file.
+func (r *Resolver) Resolve(input string) (plan Plan, ok bool, err error) {
+	input = strings.TrimSpace(input)
+	if r == nil || input == "" {
+		return Plan{}, false, nil
+	}
+	configPath := r.ConfigPath
+	if configPath == "" {
+		getenv := r.Getenv
+		if getenv == nil {
+			getenv = os.Getenv
+		}
+		configPath = rules.ConfigPath("", getenv)
+	}
+	cfg, err := rules.Load(configPath)
+	if err != nil {
+		return Plan{}, false, err
+	}
+	all := append(append([]rules.Rule{}, cfg.Rules...), rules.Presets()...)
+	cwd := r.Cwd
+	if cwd == "" {
+		cwd = "."
+	}
+	ctx := oocontext.Detect(cwd)
+	res, matched, _ := rules.Trace(input, ctx, all, rules.Options{})
+	if !matched {
+		return Plan{}, false, nil
+	}
+	handlerName := handler.Effective(res.Target, "")
+	return Plan{
+		Rule:     res.Rule.Name,
+		Target:   res.Target,
+		Handler:  handlerName,
+		Handlers: cfg.Handlers,
+		Display:  handler.PrintLine(res.Target),
+	}, true, nil
+}

@@ -37,7 +37,11 @@ termcast --config /path/to/config.toml
 termcast --inline
 ```
 
-`--cwd` 会把当前目录传给 `oo`，用于读取仓库内的规则，同时让上下文排序获得当前工作目录和仓库名。
+`--cwd` 会设置内置 oo 解析器和 Shell 使用的目录，同时让上下文排序获得当前工作目录和仓库名。
+
+## oo 参数
+
+在根搜索中直接输入 oo 参数，会显示解析后的目标，按 `Enter` 打开。内置规则支持 `:3000`、`example.com`、`#225`、`owner/repo#225`、`owner/repo`、`pr`、`branch`、`commit`、`repo`、`src/app.ts:42` 以及已存在的文件和目录。termcast 内置 oo 解析器，并读取同一份 `~/.config/oo/config.toml` 规则（也支持 `OO_CONFIG` 和 `XDG_CONFIG_HOME`），不需要安装 `oo` 命令。在 `[integrations]` 中设置 `oo = ""` 可以关闭解析器。自定义命令规则会在启动器中先确认再执行。如果只需要终端里的 opener，可以使用 [oo](https://github.com/0froq/oo)。
 
 ## 快捷键
 

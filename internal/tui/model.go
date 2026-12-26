@@ -25,6 +25,7 @@ import (
 	"github.com/0froq/termcast/internal/fuzzy"
 	"github.com/0froq/termcast/internal/integrations"
 	"github.com/0froq/termcast/internal/og"
+	"github.com/0froq/termcast/internal/ooresolve"
 	"github.com/0froq/termcast/internal/paths"
 	"github.com/0froq/termcast/internal/plugins"
 	"github.com/0froq/termcast/internal/scripts"
@@ -189,12 +190,12 @@ type Model struct {
 	fileSeq       int
 	fileCancel    func()
 	ooTarget      string
+	ooPlan        ooresolve.Plan
 	ooQuery       string
 	ooSeq         int
-	ooCancel      func()
 	ooDisabled    bool
 	pingSeq       int
-	ooClient      *integrations.OO
+	ooResolver    *ooresolve.Resolver
 	loClient      *integrations.LO
 	loServers     []integrations.LoServer
 	loCands       []Candidate
@@ -323,7 +324,9 @@ func New(opts Options) *Model {
 	}
 	m.input = newInput(m.placeholderFor(ModeRoot))
 	m.ogDir, _ = paths.OGImagesDir()
-	m.ooClient = integrations.NewOO(cfg.Integrations.OO, cwd, integrations.OSRun)
+	if strings.TrimSpace(cfg.Integrations.OO) != "" {
+		m.ooResolver = &ooresolve.Resolver{Cwd: cwd}
+	}
 	m.loClient = integrations.NewLO(cfg.Integrations.LO, cwd, integrations.OSRun)
 
 	if opts.Store != nil {
@@ -728,18 +731,31 @@ func (m *Model) dynamicCandidates() []Candidate {
 		})
 	}
 	if m.ooTarget != "" && m.ooQuery == q {
-		target, input := m.ooTarget, q
+		target, input, plan := m.ooTarget, q, m.ooPlan
+		subtitle := "oo  ·  Enter to open"
+		if plan.Rule != "" {
+			subtitle = "oo  ·  " + plan.Rule + "  ·  Enter to open"
+		}
+		preview := fmt.Sprintf("Resolved by oo (%s)\nTarget: %s\nHandler: %s\n\nPress Enter to open", plan.Rule, target, plan.Handler)
+		action := Action{
+			Label: "Open", Track: true,
+			Run: func(m *Model) tea.Cmd { return m.runOOOpen(plan) },
+		}
+		if plan.Handler == "cmd" {
+			subtitle = "oo  ·  " + plan.Rule + "  ·  Enter to run"
+			preview += "\n\n⚠ This command rule asks for confirmation"
+			action.Label = "Run"
+			action.Destructive = true
+			action.Confirm = "Run rule " + plan.Rule + ": " + target
+		}
 		out = append(out, Candidate{
 			Key:      "oo",
 			Title:    target,
-			Subtitle: "oo  ·  Enter to open",
-			Preview:  "Resolved by oo: " + target + "\n\nPress Enter to open with oo",
-			Texts:    []string{input, target, "oo"},
+			Subtitle: subtitle,
+			Preview:  preview,
+			Texts:    []string{input, target, "oo", plan.Rule},
 			Weight:   0.9,
-			Actions: []Action{{
-				Label: "Open", Track: true,
-				Run: func(m *Model) tea.Cmd { return m.runOOOpen(input) },
-			}},
+			Actions:  []Action{action},
 		})
 	}
 	return out

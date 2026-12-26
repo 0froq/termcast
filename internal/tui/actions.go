@@ -4,16 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"os/exec"
 	"runtime"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/0froq/oo/handler"
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/clipboard"
 	"github.com/0froq/termcast/internal/executil"
 	"github.com/0froq/termcast/internal/files"
+	"github.com/0froq/termcast/internal/ooresolve"
 	"github.com/0froq/termcast/internal/rex"
 	"github.com/0froq/termcast/internal/scripts"
 	"github.com/0froq/termcast/internal/snippets"
@@ -283,12 +287,23 @@ func (m *Model) runAppQuit(pid int, force bool) tea.Cmd {
 	})
 }
 
-func (m *Model) runOOOpen(input string) tea.Cmd {
-	client := m.ooClient
+func (m *Model) runOOOpen(plan ooresolve.Plan) tea.Cmd {
 	runner := m.runner
 	return asyncAction(false, false, true, "", func(ctx context.Context) error {
 		return openWithHide(ctx, runner, func(ctx context.Context) error {
-			return client.Open(ctx, input)
+			env := handler.Env{
+				GOOS:     runtime.GOOS,
+				Handlers: plan.Handlers,
+				Getenv:   os.Getenv,
+				Run: func(argv []string, stdin io.Reader, stdout, stderr io.Writer) error {
+					if len(argv) == 0 {
+						return errors.New("oo: empty command")
+					}
+					_, err := runner.Run(ctx, argv[0], argv[1:]...)
+					return err
+				},
+			}
+			return handler.Open(plan.Target, plan.Handler, env)
 		})
 	})
 }

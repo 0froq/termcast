@@ -18,6 +18,7 @@ require (
 )
 
 require (
+	github.com/0froq/oo v0.1.0
 	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect

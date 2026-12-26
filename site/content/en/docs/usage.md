@@ -45,7 +45,11 @@ termcast --config /path/to/config.toml
 termcast --inline
 ```
 
-`--cwd` passes the current directory to `oo` so repository-local rules can apply, and gives context ranking the working directory and repository name.
+`--cwd` sets the directory used by the built-in oo resolver and the shell, and gives context ranking the working directory and repository name.
+
+## oo arguments
+
+Type an oo argument in the root search to show the resolved target and press `Enter` to open it. Presets cover `:3000`, `example.com`, `#225`, `owner/repo#225`, `owner/repo`, `pr`, `branch`, `commit`, `repo`, `src/app.ts:42`, and existing files and directories. termcast embeds oo's resolver and reads the same `~/.config/oo/config.toml` rules (`OO_CONFIG` and `XDG_CONFIG_HOME` also apply), so the `oo` CLI is not required. Set `oo = ""` under `[integrations]` to disable the resolver. Command rules ask for confirmation in the launcher. If you only want the opener in a terminal, use [oo](https://github.com/0froq/oo).
 
 ## Keys
 

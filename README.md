@@ -21,7 +21,8 @@ termcast turns a terminal Quick Terminal into a fast, keyboard-first launcher.
 Press one hotkey, type a query, and run an action without leaving the terminal.
 
 It searches apps, clipboard history, files, emoji, snippets, Script Commands and plugins.
-It also handles calculator, currency and unit conversions, system commands, and optional `oo` and `lo` integrations.
+It also handles calculator, currency and unit conversions, system commands, and an optional `lo` integration.
+Type an oo argument directly, such as `:3000`, `owner/repo#225` or `src/app.ts:42`, to resolve it with oo's rules inside termcast. termcast embeds the oo engine, so the `oo` CLI is not required. If you only want the terminal opener without the launcher, use [oo](https://github.com/0froq/oo).
 
 Type `> ` at the launcher to open a persistent shell below the disabled input box.
 To open it with a single Space instead, set `shell = " "` under `[prefixes]`.

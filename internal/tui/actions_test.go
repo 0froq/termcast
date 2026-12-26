@@ -9,11 +9,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/0froq/oo/rules"
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/executil"
 	"github.com/0froq/termcast/internal/files"
-	"github.com/0froq/termcast/internal/integrations"
+	"github.com/0froq/termcast/internal/ooresolve"
 	"github.com/0froq/termcast/internal/plugins"
 	"github.com/0froq/termcast/internal/scripts"
 	"github.com/0froq/termcast/internal/store"
@@ -24,17 +25,19 @@ func TestOpeningActionsKeepTermcastOpen(t *testing.T) {
 	runner := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
 		return nil, nil
 	})
-	oo := integrations.NewOO("oo", "", func(ctx context.Context, dir, name string, args ...string) (integrations.RunResult, error) {
-		return integrations.RunResult{}, nil
-	})
 	m := &Model{
-		runner:   runner,
-		ooClient: oo,
-		nowFn:    time.Now,
-		usage:    map[string]store.Usage{},
+		runner: runner,
+		nowFn:  time.Now,
+		usage:  map[string]store.Usage{},
 	}
 	app := apps.App{Path: "/Applications/Demo.app"}
 	file := files.File{Path: "/tmp/demo.txt"}
+	ooPlan := ooresolve.Plan{
+		Rule:    "port",
+		Target:  rules.Target{Kind: rules.KindURL, URL: "https://example.com"},
+		Handler: "browser",
+		Display: "https://example.com",
+	}
 	cases := []struct {
 		name string
 		cmd  tea.Cmd
@@ -45,7 +48,7 @@ func TestOpeningActionsKeepTermcastOpen(t *testing.T) {
 		{name: "file open", cmd: m.runFileOpen(file)},
 		{name: "file reveal", cmd: m.runFileReveal(file)},
 		{name: "open file with", cmd: m.runOpenFileWith(file, app)},
-		{name: "oo open", cmd: m.runOOOpen("demo")},
+		{name: "oo open", cmd: m.runOOOpen(ooPlan)},
 	}
 	for _, tc := range cases {
 		msg := tc.cmd()
