@@ -495,6 +495,10 @@ func (m *Model) moveSelection(delta int) {
 }
 
 func (m *Model) recomputeRanked() {
+	if m.mode == ModeClipboard && !m.actionMode {
+		m.recomputeClipboard()
+		return
+	}
 	if m.mode == ModeEmoji && m.emojiLib != nil {
 		entries := m.emojiLib.Search(m.query)
 		out := make([]Candidate, 0, len(entries))
@@ -549,6 +553,49 @@ func (m *Model) recomputeRanked() {
 		}
 	}
 	m.results = out
+	if m.selected >= len(m.results) {
+		m.selected = len(m.results) - 1
+	}
+	if m.selected < 0 {
+		m.selected = 0
+	}
+}
+
+// recomputeClipboard filters the clipboard list by the query while keeping
+// the store's chronological order (pinned first, then most recent first).
+// Usage and favorite boosts must not reorder clipboard history.
+func (m *Model) recomputeClipboard() {
+	if len(m.candidates) == 0 {
+		m.results = nil
+		m.selected = 0
+		return
+	}
+	matched := m.candidates
+	if strings.TrimSpace(m.query) != "" {
+		fc := make([]fuzzy.Candidate, len(m.candidates))
+		for i, c := range m.candidates {
+			fc[i] = fuzzy.Candidate{
+				Key:      c.Key,
+				Texts:    searchableTexts(c.Texts, c.BundleID, m.query),
+				Keywords: c.Keywords,
+				Target:   i,
+			}
+		}
+		ranked := fuzzy.Rank(m.query, fc, m.now())
+		hit := make([]bool, len(m.candidates))
+		for _, r := range ranked {
+			if idx, ok := r.Candidate.Target.(int); ok && idx >= 0 && idx < len(hit) {
+				hit[idx] = true
+			}
+		}
+		matched = make([]Candidate, 0, len(ranked))
+		for i, c := range m.candidates {
+			if hit[i] {
+				matched = append(matched, c)
+			}
+		}
+	}
+	m.results = matched
 	if m.selected >= len(m.results) {
 		m.selected = len(m.results) - 1
 	}
