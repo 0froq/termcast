@@ -11,6 +11,7 @@ import (
 
 	"github.com/0froq/oo/rules"
 	"github.com/0froq/termcast/internal/apps"
+	"github.com/0froq/termcast/internal/clipboard"
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/executil"
 	"github.com/0froq/termcast/internal/files"
@@ -220,7 +221,73 @@ func TestDefaultPluginResultKeepsTermcastOpen(t *testing.T) {
 	}
 }
 
-func TestClipboardPickHidesRexQuickTerminal(t *testing.T) {
+type recordingPasteboard struct {
+	written string
+}
+
+func (p *recordingPasteboard) Snapshot() (clipboard.Snapshot, error) {
+	return clipboard.Snapshot{}, nil
+}
+func (p *recordingPasteboard) ReadText() (string, error) { return "", nil }
+func (p *recordingPasteboard) ReadImagePNG() ([]byte, int, int, error) {
+	return nil, 0, 0, clipboard.ErrNoImage
+}
+func (p *recordingPasteboard) WriteText(text string) error {
+	p.written = text
+	return nil
+}
+
+var _ clipboard.Pasteboard = (*recordingPasteboard)(nil)
+
+func clipboardPickModel(t *testing.T, runner executil.Runner, pb clipboard.Pasteboard) *Model {
+	t.Helper()
+	m := &Model{runner: runner, pb: pb, nowFn: time.Now}
+	m.clipItems = []store.ClipboardItem{{ID: 1, Kind: "text", Text: "hello"}}
+	m.buildClipboardCandidates()
+	if len(m.clipCands) != 1 || len(m.clipCands[0].Actions) < 2 {
+		t.Fatalf("clipCands = %+v, want one candidate with actions", m.clipCands)
+	}
+	return m
+}
+
+func TestClipboardEnterPastesIntoFocusedInput(t *testing.T) {
+	t.Setenv("TERM_PROGRAM", "rex")
+	var calls []string
+	runner := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		script := strings.Join(args, " ")
+		switch {
+		case strings.Contains(script, "client.quick_terminal.toggle"):
+			calls = append(calls, "hide")
+			return []byte("hidden\n"), nil
+		case strings.Contains(script, "keystroke \"v\""):
+			calls = append(calls, "paste")
+			return nil, nil
+		}
+		return nil, nil
+	})
+	pb := &recordingPasteboard{}
+	m := clipboardPickModel(t, runner, pb)
+	if got := m.clipCands[0].Actions[0].Label; got != "Paste" {
+		t.Fatalf("first action = %q, want Paste", got)
+	}
+	cmd := m.clipCands[0].Actions[0].Run(m)
+	if cmd == nil {
+		t.Fatal("clipboard paste returned nil command")
+	}
+	msg := cmd()
+	if pb.written != "hello" {
+		t.Fatalf("clipboard written = %q, want hello", pb.written)
+	}
+	if got := strings.Join(calls, ","); got != "hide,paste" {
+		t.Fatalf("calls = %q, want hide then paste", got)
+	}
+	done, ok := msg.(actionDoneMsg)
+	if !ok || !done.reset || done.quit {
+		t.Fatalf("clipboard paste message = %+v, want reset without quit", msg)
+	}
+}
+
+func TestClipboardCopyHidesRexQuickTerminal(t *testing.T) {
 	t.Setenv("TERM_PROGRAM", "rex")
 	hidden := false
 	runner := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
@@ -230,19 +297,22 @@ func TestClipboardPickHidesRexQuickTerminal(t *testing.T) {
 		}
 		return nil, nil
 	})
-	m := &Model{runner: runner, nowFn: time.Now}
-	m.clipItems = []store.ClipboardItem{{ID: 1, Kind: "text", Text: "hello"}}
-	m.buildClipboardCandidates()
-	if len(m.clipCands) != 1 || len(m.clipCands[0].Actions) == 0 {
-		t.Fatalf("clipCands = %+v, want one candidate with actions", m.clipCands)
+	pb := &recordingPasteboard{}
+	m := clipboardPickModel(t, runner, pb)
+	copyAction := m.clipCands[0].Actions[1]
+	if copyAction.Label != "Copy" {
+		t.Fatalf("second action = %q, want Copy", copyAction.Label)
 	}
-	cmd := m.clipCands[0].Actions[0].Run(m)
+	cmd := copyAction.Run(m)
 	if cmd == nil {
 		t.Fatal("clipboard copy returned nil command, want quick terminal hide")
 	}
 	msg := cmd()
 	if !hidden {
 		t.Fatal("quick terminal hide was not called")
+	}
+	if pb.written != "hello" {
+		t.Fatalf("clipboard written = %q, want hello", pb.written)
 	}
 	done, ok := msg.(actionDoneMsg)
 	if !ok || done.reset != true || done.quit {

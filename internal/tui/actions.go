@@ -77,6 +77,42 @@ func (m *Model) hideAfterClipboardPick() tea.Cmd {
 	}
 }
 
+const pasteKeystrokeScript = "delay 0.25\ntell application \"System Events\" to keystroke \"v\" using command down"
+
+// pasteIntoFocusedInput writes the clipboard item to the pasteboard, hides
+// Rex's Quick Terminal so the previous app regains focus, then sends Cmd+V so
+// the item lands in its focused input field.
+func (m *Model) pasteIntoFocusedInput(kind, text, imagePath string) tea.Cmd {
+	if kind == "image" {
+		if err := clipboard.WriteImageFile(imagePath); err != nil {
+			m.setStatusErr(fmt.Errorf("Copy image failed: %w", err))
+			return nil
+		}
+	} else if m.pb != nil {
+		if err := m.pb.WriteText(text); err != nil {
+			m.setStatusErr(fmt.Errorf("Copy failed: %w", err))
+			return nil
+		}
+	}
+	runner := m.runner
+	return func() tea.Msg {
+		ctx := context.Background()
+		if rex.HideQuickTerminal(ctx, runner) {
+			sendPasteKeystroke(ctx, runner)
+			return actionDoneMsg{reset: true}
+		}
+		simulatePaste()
+		return tea.Quit()
+	}
+}
+
+func sendPasteKeystroke(ctx context.Context, runner executil.Runner) {
+	if runtime.GOOS != "darwin" || runner == nil {
+		return
+	}
+	_, _ = runner.Run(ctx, "osascript", "-e", pasteKeystrokeScript)
+}
+
 func quickLookCmd(path string) tea.Cmd {
 	return func() tea.Msg {
 		cmd := exec.Command("qlmanage", "-p", path)

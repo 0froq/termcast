@@ -992,10 +992,17 @@ func (m *Model) buildClipboardCandidates() {
 		subtitle = fmt.Sprintf("%s%s · %s · %s", pin, kindLabel(item.Kind), source, when)
 		texts = append(texts, subtitle)
 
-		copyAction := func(m *Model) tea.Cmd {
+		touch := func(m *Model) {
 			if m.store != nil {
 				_ = m.store.TouchClipboard(item.ID, m.now())
 			}
+		}
+		pasteAction := func(m *Model) tea.Cmd {
+			touch(m)
+			return m.pasteIntoFocusedInput(item.Kind, item.Text, item.ImagePath)
+		}
+		copyAction := func(m *Model) tea.Cmd {
+			touch(m)
 			var cmd tea.Cmd
 			if item.Kind == "image" {
 				cmd = m.copyImageToClipboard(item.ImagePath, false)
@@ -1007,19 +1014,13 @@ func (m *Model) buildClipboardCandidates() {
 			}
 			return m.hideAfterClipboardPick()
 		}
-		pasteAction := func(m *Model) tea.Cmd {
-			if item.Kind == "image" {
-				return m.copyImageToClipboard(item.ImagePath, true)
-			}
-			return m.copyToClipboard(item.Text, true)
-		}
 		pinLabel := "Pin"
 		if item.Pinned {
 			pinLabel = "Unpin"
 		}
 		actions := []Action{
-			{Label: "Copy", Track: true, Run: copyAction},
 			{Label: "Paste", Track: true, Run: pasteAction},
+			{Label: "Copy", Track: true, Run: copyAction},
 			{Label: pinLabel, Run: func(m *Model) tea.Cmd {
 				if m.store == nil {
 					return nil
