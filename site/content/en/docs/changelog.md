@@ -4,6 +4,12 @@ description: Notable changes in termcast.
 order: 3
 ---
 
+## 0.1.5
+
+- Clipboard history now stays in chronological order (pinned first, then most recent first). Usage and favorite boosts no longer reorder the list, and filtering keeps that order.
+- Pressing `Enter` on a clipboard item now pastes it into the focused input field of the previous app: termcast writes the item to the pasteboard, hides Rex Quick Terminal, and sends `Cmd+V`. `Copy` remains in the action panel and still closes Quick Terminal.
+- Clipboard PNGs no longer get the bogus gamma 2.2 `gAMA` chunk from macOS re-encoding, so images copied back from `clip ` keep their original colors.
+
 ## 0.1.4
 
 - Added built-in support for oo arguments. [oo](https://github.com/0froq/oo) is a small terminal opener that resolves shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` to a URL, file or command. termcast embeds the oo resolver from `github.com/0froq/oo` v0.1.0, so these arguments work directly in the root search and the `oo` command no longer needs to be installed. It reads `~/.config/oo/config.toml`. Command rules ask for confirmation before running, and `oo = ""` under `[integrations]` disables the resolver.

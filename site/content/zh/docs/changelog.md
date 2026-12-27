@@ -4,6 +4,12 @@ description: termcast 的主要改动。
 order: 3
 ---
 
+## 0.1.5
+
+- 剪贴板历史现在保持时间顺序（置顶优先，然后最新在前）。使用次数和收藏加成不再重排列表，输入查询过滤时也保持该顺序。
+- 在剪贴板条目上按 `Enter` 现在会把内容贴到上一个应用的输入框：termcast 先写入剪贴板，隐藏 Rex Quick Terminal，再发送 `Cmd+V`。`Copy` 仍保留在动作面板中，并继续关闭 Quick Terminal。
+- 剪贴板 PNG 不再带上 macOS 重新编码时写入的错误 gamma 2.2 `gAMA` 块，从 `clip ` 复制回去的图片会保持原来的颜色。
+
 ## 0.1.4
 
 - 新增内置 oo 参数支持。[oo](https://github.com/0froq/oo) 是一个小型终端 opener，可以把 `:3000`、`owner/repo#225`、`src/app.ts:42` 这类简写解析成 URL、文件或命令。termcast 内嵌来自 `github.com/0froq/oo` v0.1.0 的解析器，所以这些参数可以直接在根搜索中使用，不再需要安装 `oo` 命令。解析器读取 `~/.config/oo/config.toml`。命令规则会先确认再执行，在 `[integrations]` 中设置 `oo = ""` 可关闭解析器。
