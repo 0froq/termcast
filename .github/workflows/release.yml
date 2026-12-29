@@ -13,9 +13,11 @@ permissions:
   contents: write
 
 jobs:
-  # Finds open issues labeled release-gate by label, not by number, and fails
-  # while any task item in their body is unchecked. Close the issue, or check
-  # every item, to let a release through.
+  # Finds open issues with the tag's gate label (`release-gate` for stable tags,
+  # `release-gate-prerelease` for prerelease tags) and a milestone for the tag's
+  # `major.minor` line, by label, not by number, and fails while any task item
+  # in their body is unchecked. An issue without a milestone applies to every
+  # line. Close the issue, or check every item, to let a release through.
   gate:
     runs-on: ubuntu-latest
     permissions:
@@ -24,7 +26,33 @@ jobs:
       - uses: actions/github-script@v8
         with:
           script: |
-            const label = 'release-gate'
+            const tag = context.eventName === 'workflow_dispatch'
+              ? `v${context.payload.inputs?.version ?? ''}`
+              : (process.env.GITHUB_REF_NAME
+                ?? context.ref.replace(/^refs\/tags\//, ''))
+            const prerelease = tag.includes('-')
+            const label = prerelease
+              ? 'release-gate-prerelease'
+              : 'release-gate'
+            const line = tag
+              .replace(/^v/, '')
+              .split('.')
+              .slice(0, 2)
+              .join('.')
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+              })
+            }
+            catch (error) {
+              if (error.status === 404) {
+                core.setFailed(`Missing label "${label}"`)
+                return
+              }
+              throw error
+            }
             const issues = await github.paginate(
               github.rest.issues.listForRepo,
               {
@@ -35,9 +63,16 @@ jobs:
                 per_page: 100,
               },
             )
-            const open = issues.filter(issue => !issue.pull_request)
+            const open = issues.filter((issue) => {
+              if (issue.pull_request)
+                return false
+              const milestone = issue.milestone?.title ?? ''
+              return !milestone
+                || milestone === line
+                || milestone.startsWith(`${line}.`)
+            })
             if (!open.length) {
-              core.info(`No open issue labeled "${label}".`)
+              core.info(`No open issue labeled "${label}" for ${line}.`)
               return
             }
 
@@ -69,12 +104,12 @@ jobs:
 
             if (unchecked.length) {
               const list = unchecked.join('\n')
-              core.setFailed(`Unchecked tasks in release-gate issues:\n${list}`)
+              core.setFailed(`Unchecked tasks in ${label} issues:\n${list}`)
             } else {
               const count = open.length
               core.info(
                 `All items checked in ${count} open issue(s) `
-                + `labeled "${label}".`,
+                + `labeled "${label}" for ${line}.`,
               )
             }
 
@@ -104,7 +139,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          PREV=$(git describe --tags --abbrev=0 "${TAG}^")
+          if [[ "$TAG" == *-* ]]; then
+            PREV=$(git describe --tags --abbrev=0 "${TAG}^")
+            PRERELEASE=(--prerelease)
+          else
+            PREV=$(git describe --tags --exclude='*-*' --abbrev=0 "${TAG}^")
+            PRERELEASE=()
+          fi
           NOTES="/tmp/termcast-release-notes.md"
           CUSTOM=".github/release-notes/${TAG}.md"
           if [ -f "$CUSTOM" ]; then
@@ -115,9 +156,11 @@ jobs:
           fi
           go run ./scripts/release-thanks "$NOTES" "$PREV" "$TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "termcast $TAG" --notes-file "$NOTES"
+            gh release edit "$TAG" --title "termcast $TAG" \
+              --notes-file "$NOTES" "${PRERELEASE[@]}"
             gh release upload "$TAG" dist/*.tar.gz dist/SHA256SUMS --clobber
           else
             gh release create "$TAG" --title "termcast $TAG" \
-              --notes-file "$NOTES" dist/*.tar.gz dist/SHA256SUMS
+              --notes-file "$NOTES" "${PRERELEASE[@]}" \
+              dist/*.tar.gz dist/SHA256SUMS
           fi

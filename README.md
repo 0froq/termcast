@@ -145,7 +145,7 @@ make release-notes VERSION=0.2.0
 
 Pass `ARGS=--write` to save them to `.github/release-notes/v0.2.0.md`. Review and commit that file before tagging `v0.2.0` and pushing it. The release workflow uses the committed notes file when present, otherwise generates notes from commits since the previous tag, and appends Thanks and New contributors sections.
 
-Open issues labeled `release-gate` block the release workflow while any `- [ ]` task in their body is unchecked. Close the issue or check every item before tagging.
+Open issues labeled `release-gate` block stable releases, and `release-gate-prerelease` blocks prerelease tags, while any `- [ ]` task in their body is unchecked. Issues are matched to the tag's `major.minor` milestone line; an issue without a milestone applies to every line. Close the issue or check every item before tagging.
 
 ## Notes
 
