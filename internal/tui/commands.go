@@ -83,12 +83,42 @@ type actionDoneMsg struct {
 func (m *Model) scanAppsCmd() tea.Cmd {
 	st := m.store
 	nowFn := m.nowFn
+	scan := m.scanAppsFn
 	return func() tea.Msg {
-		list, err := apps.ScanDefault()
+		if scan == nil {
+			scan = apps.ScanDefault
+		}
+		list, err := scan()
 		if err == nil && st != nil {
 			_ = apps.SyncStore(st, list, nowFn())
 		}
 		return appsLoadedMsg{list: list, err: err}
+	}
+}
+
+// reloadAppsCmd refreshes the app index without restarting termcast. It asks
+// the daemon to rescan when it is running, and scans directly otherwise.
+func (m *Model) reloadAppsCmd() tea.Cmd {
+	st := m.store
+	nowFn := m.nowFn
+	scan := m.scanAppsFn
+	return func() tea.Msg {
+		if _, err := daemon.SendCommand(paths.SocketPath(), "refresh-apps", 5*time.Second); err == nil && st != nil {
+			if cached, ok, err := apps.LoadCached(st); err == nil && ok {
+				return appsLoadedMsg{list: cached}
+			}
+		}
+		if scan == nil {
+			scan = apps.ScanDefault
+		}
+		list, err := scan()
+		if err != nil {
+			return appsLoadedMsg{err: err}
+		}
+		if st != nil {
+			_ = apps.SyncStore(st, list, nowFn())
+		}
+		return appsLoadedMsg{list: list}
 	}
 }
 

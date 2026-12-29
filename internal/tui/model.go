@@ -170,6 +170,7 @@ type Model struct {
 	running       []apps.RunningApp
 	appCandidates []Candidate
 	needAppScan   bool
+	scanAppsFn    func() ([]apps.App, error)
 	sysCandidates []Candidate
 	snippets      []snippets.Snippet
 	snippetCands  []Candidate

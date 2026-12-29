@@ -60,7 +60,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.FocusMsg:
 		m.resetShellWhenIdle()
-		return m, tea.RequestBackgroundColor
+		return m, tea.Batch(tea.RequestBackgroundColor, m.reloadAppsCmd(), m.loadRunningAppsCmd())
 
 	case tea.BlurMsg:
 		m.resetShellWhenIdle()
