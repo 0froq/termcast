@@ -51,6 +51,7 @@ func setDarkBackground(dark bool) {
 	warnStyle = lipgloss.NewStyle().Bold(true).Foreground(colWarning)
 	borderStyle = lipgloss.NewStyle().Foreground(colBorder)
 	inputBoxStyle = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(colBorder).Padding(0, 1)
+	selectedInputStyle = lipgloss.NewStyle().Background(colSelectBg).Foreground(colText)
 	outputBoxStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colBorder).Padding(0, 1)
 	cardStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colAccent).Padding(1, 2)
 	warnCardStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarning).Padding(1, 2)
@@ -95,6 +96,7 @@ var (
 	warnStyle           lipgloss.Style
 	borderStyle         lipgloss.Style
 	inputBoxStyle       lipgloss.Style
+	selectedInputStyle  lipgloss.Style
 	outputBoxStyle      lipgloss.Style
 	cardStyle           lipgloss.Style
 	warnCardStyle       lipgloss.Style
@@ -308,7 +310,13 @@ func (m *Model) renderInput(width int, plain bool) (string, int, int) {
 		badge = prefixBadgeStyle.Render(" "+prefix+" ") + " "
 		offset = lipgloss.Width(badge)
 	}
-	view, cursorCol := renderTextInput(m.input)
+	var view string
+	var cursorCol int
+	if m.inputSelected {
+		view, cursorCol = renderSelectedInput(m.input)
+	} else {
+		view, cursorCol = renderTextInput(m.input)
+	}
 	content := badge + view
 	if plain {
 		return content, offset + cursorCol, 0
@@ -362,6 +370,25 @@ func renderTextInput(ti textinput.Model) (string, int) {
 		}
 	}
 	return textStyle.Render(before) + textStyle.Render(after), lipgloss.Width(before)
+}
+
+// renderSelectedInput draws the whole input value highlighted with the cursor
+// at the end, used when the launcher regains focus with an existing query.
+func renderSelectedInput(ti textinput.Model) (string, int) {
+	width := ti.Width()
+	if width < 4 {
+		width = 40
+	}
+	text := ti.Value()
+	limit := maxInt(1, width)
+	for text != "" && lipgloss.Width(text) > limit {
+		runes := []rune(text)
+		text = string(runes[1:])
+	}
+	if text == "" {
+		return "", 0
+	}
+	return selectedInputStyle.Render(text), lipgloss.Width(text)
 }
 
 func cutWidth(s string, width int) string {

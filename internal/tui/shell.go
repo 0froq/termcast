@@ -258,6 +258,7 @@ func (m *Model) resetShellWhenIdle() {
 func (m *Model) leaveShellMode() {
 	m.shellScroll = 0
 	m.mode = ModeRoot
+	m.inputSelected = false
 	m.query = ""
 	m.input.SetValue("")
 	m.input.Placeholder = m.placeholderFor(ModeRoot)

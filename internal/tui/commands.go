@@ -228,6 +228,7 @@ func (m *Model) switchMode(mode Mode, query string) tea.Cmd {
 
 func (m *Model) enterMode(mode Mode, query string) tea.Cmd {
 	m.resetActionMode()
+	m.inputSelected = false
 	m.mode = mode
 	m.query = strings.TrimSpace(query)
 	m.input.SetValue(m.query)
@@ -259,6 +260,7 @@ func (m *Model) enterMode(mode Mode, query string) tea.Cmd {
 }
 
 func (m *Model) onInputChanged() tea.Cmd {
+	m.inputSelected = false
 	value := m.input.Value()
 	if m.actionMode {
 		m.query = compactActionToken(value)

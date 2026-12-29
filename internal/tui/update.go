@@ -60,10 +60,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.FocusMsg:
 		m.resetShellWhenIdle()
+		m.applyFocusSelection()
 		return m, tea.Batch(tea.RequestBackgroundColor, m.reloadAppsCmd(), m.loadRunningAppsCmd())
 
 	case tea.BlurMsg:
 		m.resetShellWhenIdle()
+		m.rememberInputSelection()
 		return m, nil
 
 	case tea.ImageSupportMsg:
@@ -393,6 +395,11 @@ func (m *Model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	prev := m.input.Value()
+	if m.inputSelected {
+		m.inputSelected = false
+		m.input.SetValue("")
+		m.input.SetCursor(0)
+	}
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
 	if m.input.Value() != prev {
@@ -552,6 +559,12 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			if m.actionInput.Value() != prev {
 				m.actionIndex = 0
 			}
+			return m, cmd
+		}
+	}
+
+	if m.inputSelected {
+		if handled, cmd := m.handleSelectedInputKey(msg); handled {
 			return m, cmd
 		}
 	}

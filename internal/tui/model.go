@@ -152,6 +152,8 @@ type Model struct {
 	width, height         int
 	cellWidth, cellHeight int
 	input                 textinput.Model
+	inputSelected         bool
+	selectOnFocus         bool
 	mode                  Mode
 	query                 string
 	selected              int
