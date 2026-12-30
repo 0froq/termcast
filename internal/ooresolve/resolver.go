@@ -5,9 +5,9 @@ import (
 	"os"
 	"strings"
 
-	oocontext "github.com/0froq/oo/context"
-	"github.com/0froq/oo/handler"
-	"github.com/0froq/oo/rules"
+	oocontext "github.com/trimwork/oo/context"
+	"github.com/trimwork/oo/handler"
+	"github.com/trimwork/oo/rules"
 )
 
 // Plan is one resolved oo argument and the handler that opens it.

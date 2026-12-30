@@ -12,7 +12,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/0froq/oo/handler"
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/clipboard"
 	"github.com/0froq/termcast/internal/executil"
@@ -22,6 +21,7 @@ import (
 	"github.com/0froq/termcast/internal/scripts"
 	"github.com/0froq/termcast/internal/snippets"
 	"github.com/0froq/termcast/internal/syscmd"
+	"github.com/trimwork/oo/handler"
 )
 
 func simulatePaste() {

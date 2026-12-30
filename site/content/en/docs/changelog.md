@@ -12,7 +12,7 @@ order: 3
 
 ## 0.1.4
 
-- Added built-in support for oo arguments. [oo](https://github.com/0froq/oo) is a small terminal opener that resolves shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` to a URL, file or command. termcast embeds the oo resolver from `github.com/0froq/oo` v0.1.0, so these arguments work directly in the root search and the `oo` command no longer needs to be installed. It reads `~/.config/oo/config.toml`. Command rules ask for confirmation before running, and `oo = ""` under `[integrations]` disables the resolver.
+- Added built-in support for oo arguments. [oo](https://github.com/trimwork/oo) is a small terminal opener that resolves shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` to a URL, file or command. termcast embeds the oo resolver from `github.com/trimwork/oo` v0.1.0, so these arguments work directly in the root search and the `oo` command no longer needs to be installed. It reads `~/.config/oo/config.toml`. Command rules ask for confirmation before running, and `oo = ""` under `[integrations]` disables the resolver.
 - Opening Rex from termcast now hides Rex Quick Terminal before raising Rex's main window, so the main window keeps focus.
 
 ## 0.1.3
