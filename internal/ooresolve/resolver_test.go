@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/0froq/oo/rules"
+	"github.com/trimwork/oo/rules"
 )
 
 func writeConfig(t *testing.T, dir, body string) string {

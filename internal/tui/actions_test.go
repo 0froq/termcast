@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/0froq/oo/rules"
 	"github.com/0froq/termcast/internal/apps"
 	"github.com/0froq/termcast/internal/clipboard"
 	"github.com/0froq/termcast/internal/config"
@@ -19,6 +18,7 @@ import (
 	"github.com/0froq/termcast/internal/plugins"
 	"github.com/0froq/termcast/internal/scripts"
 	"github.com/0froq/termcast/internal/store"
+	"github.com/trimwork/oo/rules"
 )
 
 func TestOpeningActionsKeepTermcastOpen(t *testing.T) {
