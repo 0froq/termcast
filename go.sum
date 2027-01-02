@@ -63,8 +63,8 @@ github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 h1:e3d0GqpC//2tTV8c43tVSNmUS/NaR0JUXyqigUuc6Co=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06/go.mod h1:f2N4/YqLrDrVp5TT4AefKt4trMkR5vN6+yaqpJBUerQ=
-github.com/trimwork/oo v0.1.1-0.20261230151616-948f7052d074 h1:nbbryQsBnn/G5xnzDr4IMIrNiClDb+u5HoXN+BPFtpM=
-github.com/trimwork/oo v0.1.1-0.20261230151616-948f7052d074/go.mod h1:t6wpuo/icde3fqKsu0GMINVBqQQ9/hUM7QXhHvQPDUI=
+github.com/trimwork/oo v0.1.1 h1:nyVzMuazt7JzNs//AIQk86owTInAjT5vu4/u8JEc1cs=
+github.com/trimwork/oo v0.1.1/go.mod h1:oYjy1QhihXvuMy+cn4RpcbBVInDSlyCuVSNEZKr9aQo=
 github.com/xo/terminfo v1.0.0 h1:2ZpYzqWzyyytjk3TP6aJVDhkMAkc99/1xKQdA3TDTBY=
 github.com/xo/terminfo v1.0.0/go.mod h1:RbqR21r5mrJuqunuUZ/Dhy/avygyECGrLceyNeo4LiM=
 golang.org/x/exp v0.0.0-20251023183803-a4bb9ffd2546 h1:mgKeJMpvi0yx/sU5GsxQ7p6s2wtOnGAHZWCHUM4KGzY=

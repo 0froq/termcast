@@ -17,7 +17,7 @@ require (
 	modernc.org/sqlite v1.44.3
 )
 
-require github.com/trimwork/oo v0.1.1-0.20261230151616-948f7052d074
+require github.com/trimwork/oo v0.1.1
 
 require (
 	github.com/atotto/clipboard v0.1.4 // indirect
