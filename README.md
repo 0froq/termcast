@@ -22,7 +22,7 @@ Press one hotkey, type a query, and run an action without leaving the terminal.
 
 It searches apps, clipboard history, files, emoji, snippets, Script Commands and plugins.
 It also handles calculator, currency and unit conversions, system commands, and an optional `lo` integration.
-[oo](https://github.com/trimwork/oo) is a small terminal opener from the same project. It turns shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` into a URL, file, or command. termcast has the oo resolver built in, so these arguments work directly in the root search and the `oo` command does not need to be installed. If you want only the terminal opener without the launcher, use `oo` on its own.
+[oo](https://github.com/trimwork/oo) is a small terminal opener from the same project. It turns shorthands such as `:3000`, `owner/repo#225` and `src/app.ts:42` into a URL, file, or command. termcast has the oo resolver built in, so these arguments work directly in the root search and the `oo` command does not need to be installed. A colon followed by a non-numeric name, such as `:my-repo`, `:my-repo@my-worktree`, or `:my-repo@main`, resolves a localhost dev server through `lo`. If you want only the terminal opener without the launcher, use `oo` on its own.
 
 Type `> ` at the launcher to open a persistent shell below the disabled input box.
 To open it with a single Space instead, set `shell = " "` under `[prefixes]`.

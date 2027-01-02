@@ -12,6 +12,7 @@ import (
 
 	"github.com/0froq/termcast/internal/config"
 	"github.com/0froq/termcast/internal/executil"
+	"github.com/trimwork/oo/rules"
 )
 
 func newOOTestModel(t *testing.T, cwd, configPath string, runner executil.Runner) *Model {
@@ -37,7 +38,7 @@ func resolveOOQuery(t *testing.T, m *Model, query string) Candidate {
 	}
 	_, _ = m.Update(cmd())
 	for _, c := range m.results {
-		if c.Key == "oo" {
+		if c.Key == "oo" || strings.HasPrefix(c.Key, "oo:") {
 			return c
 		}
 	}
@@ -66,6 +67,50 @@ func TestRootResolvesOOArgumentWithoutOOCommand(t *testing.T) {
 	}
 	if len(calls) != 1 || calls[0] != "open http://localhost:3000" {
 		t.Fatalf("runner calls = %v, want only system open", calls)
+	}
+}
+
+type fakeOOlocal struct {
+	target  string
+	servers []rules.LocalServer
+}
+
+func (f *fakeOOlocal) Find(target string) ([]rules.LocalServer, error) {
+	f.target = target
+	return f.servers, nil
+}
+
+func TestRootOOArgumentResolvesLocalhostServers(t *testing.T) {
+	var calls []string
+	runner := executil.Func(func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		calls = append(calls, strings.Join(append([]string{name}, args...), " "))
+		return nil, nil
+	})
+	m := newOOTestModel(t, t.TempDir(), filepath.Join(t.TempDir(), "missing.toml"), runner)
+	finder := &fakeOOlocal{servers: []rules.LocalServer{{URL: "http://localhost:3000", Label: "http://localhost:3000  ghfs"}}}
+	m.ooResolver.Local = finder
+	cand := resolveOOQuery(t, m, ":ghfs")
+	if cand.Title != "http://localhost:3000" || finder.target != "ghfs" {
+		t.Fatalf("candidate = %+v, finder target = %q", cand, finder.target)
+	}
+	msg := cand.Actions[0].Run(m)()
+	if done, ok := msg.(actionDoneMsg); !ok || done.err != nil {
+		t.Fatalf("open message = %+v", msg)
+	}
+	if len(calls) != 1 || calls[0] != "open http://localhost:3000" {
+		t.Fatalf("runner calls = %v", calls)
+	}
+
+	finder.servers = append(finder.servers, rules.LocalServer{URL: "http://localhost:5173", Label: "http://localhost:5173  ghfs"})
+	resolveOOQuery(t, m, ":0froq/ghfs")
+	var titles []string
+	for _, c := range m.results {
+		if strings.HasPrefix(c.Key, "oo:") {
+			titles = append(titles, c.Title)
+		}
+	}
+	if len(titles) != 2 || titles[0] != "http://localhost:3000" || titles[1] != "http://localhost:5173" {
+		t.Fatalf("multiple local results = %v", titles)
 	}
 }
 

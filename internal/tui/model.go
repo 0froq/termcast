@@ -32,6 +32,7 @@ import (
 	"github.com/0froq/termcast/internal/snippets"
 	"github.com/0froq/termcast/internal/store"
 	"github.com/0froq/termcast/internal/syscmd"
+	"github.com/trimwork/oo/local"
 )
 
 type Mode int
@@ -328,7 +329,10 @@ func New(opts Options) *Model {
 	m.input = newInput(m.placeholderFor(ModeRoot))
 	m.ogDir, _ = paths.OGImagesDir()
 	if strings.TrimSpace(cfg.Integrations.OO) != "" {
-		m.ooResolver = &ooresolve.Resolver{Cwd: cwd}
+		m.ooResolver = &ooresolve.Resolver{
+			Cwd:   cwd,
+			Local: &local.Client{Command: cfg.Integrations.LO, Dir: cwd},
+		}
 	}
 	m.loClient = integrations.NewLO(cfg.Integrations.LO, cwd, integrations.OSRun)
 
@@ -780,35 +784,64 @@ func (m *Model) dynamicCandidates() []Candidate {
 			}},
 		})
 	}
-	if m.ooTarget != "" && m.ooQuery == q {
-		target, input, plan := m.ooTarget, q, m.ooPlan
-		subtitle := "oo  ·  Enter to open"
-		if plan.Rule != "" {
-			subtitle = "oo  ·  " + plan.Rule + "  ·  Enter to open"
-		}
-		preview := fmt.Sprintf("Resolved by oo (%s)\nTarget: %s\nHandler: %s\n\nPress Enter to open", plan.Rule, target, plan.Handler)
-		action := Action{
-			Label: "Open", Track: true,
-			Run: func(m *Model) tea.Cmd { return m.runOOOpen(plan) },
-		}
-		if plan.Handler == "cmd" {
-			subtitle = "oo  ·  " + plan.Rule + "  ·  Enter to run"
-			preview += "\n\n⚠ This command rule asks for confirmation"
-			action.Label = "Run"
-			action.Destructive = true
-			action.Confirm = "Run rule " + plan.Rule + ": " + target
-		}
-		out = append(out, Candidate{
-			Key:      "oo",
-			Title:    target,
-			Subtitle: subtitle,
-			Preview:  preview,
-			Texts:    []string{input, target, "oo", plan.Rule},
-			Weight:   0.9,
-			Actions:  []Action{action},
-		})
-	}
+	out = append(out, m.ooCandidates(q)...)
 	return out
+}
+
+func (m *Model) ooCandidates(q string) []Candidate {
+	if m.ooQuery != q || m.ooPlan.Rule == "" {
+		return nil
+	}
+	plan := m.ooPlan
+	if len(plan.Target.Choices) > 0 {
+		out := make([]Candidate, 0, len(plan.Target.Choices))
+		for i, choice := range plan.Target.Choices {
+			chosen := plan
+			chosen.Target.Choices = nil
+			chosen.Target.URL = choice.URL
+			chosen.Display = choice.URL
+			preview := fmt.Sprintf("Resolved by oo (%s)\nTarget: %s\nServer: %s\nHandler: %s\n\nPress Enter to open", plan.Rule, choice.URL, choice.Label, plan.Handler)
+			out = append(out, Candidate{
+				Key:      fmt.Sprintf("oo:%d", i),
+				Title:    choice.URL,
+				Subtitle: "oo  ·  " + plan.Rule + "  ·  Enter to open",
+				Preview:  preview,
+				Texts:    []string{q, choice.URL, choice.Label, "oo", plan.Rule},
+				Weight:   0.9,
+				Actions: []Action{{
+					Label: "Open", Track: true,
+					Run: func(m *Model) tea.Cmd { return m.runOOOpen(chosen) },
+				}},
+			})
+		}
+		return out
+	}
+	target, input := m.ooTarget, q
+	subtitle := "oo  ·  Enter to open"
+	if plan.Rule != "" {
+		subtitle = "oo  ·  " + plan.Rule + "  ·  Enter to open"
+	}
+	preview := fmt.Sprintf("Resolved by oo (%s)\nTarget: %s\nHandler: %s\n\nPress Enter to open", plan.Rule, target, plan.Handler)
+	action := Action{
+		Label: "Open", Track: true,
+		Run: func(m *Model) tea.Cmd { return m.runOOOpen(plan) },
+	}
+	if plan.Handler == "cmd" {
+		subtitle = "oo  ·  " + plan.Rule + "  ·  Enter to run"
+		preview += "\n\n⚠ This command rule asks for confirmation"
+		action.Label = "Run"
+		action.Destructive = true
+		action.Confirm = "Run rule " + plan.Rule + ": " + target
+	}
+	return []Candidate{{
+		Key:      "oo",
+		Title:    target,
+		Subtitle: subtitle,
+		Preview:  preview,
+		Texts:    []string{input, target, "oo", plan.Rule},
+		Weight:   0.9,
+		Actions:  []Action{action},
+	}}
 }
 
 func (m *Model) buildAppCandidates() {

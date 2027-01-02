@@ -7,6 +7,7 @@ import (
 
 	oocontext "github.com/trimwork/oo/context"
 	"github.com/trimwork/oo/handler"
+	"github.com/trimwork/oo/local"
 	"github.com/trimwork/oo/rules"
 )
 
@@ -24,6 +25,7 @@ type Resolver struct {
 	Cwd        string
 	ConfigPath string
 	Getenv     func(string) string
+	Local      rules.LocalFinder
 }
 
 // Resolve returns the first oo rule matching input. ok is false when no rule
@@ -51,16 +53,24 @@ func (r *Resolver) Resolve(input string) (plan Plan, ok bool, err error) {
 		cwd = "."
 	}
 	ctx := oocontext.Detect(cwd)
-	res, matched, _ := rules.Trace(input, ctx, all, rules.Options{})
+	opt := rules.Options{Local: r.Local}
+	if opt.Local == nil {
+		opt.Local = &local.Client{Dir: cwd}
+	}
+	res, matched, _ := rules.Trace(input, ctx, all, opt)
 	if !matched {
 		return Plan{}, false, nil
 	}
 	handlerName := handler.Effective(res.Target, "")
+	display := handler.PrintLine(res.Target)
+	if display == "" && len(res.Target.Choices) > 0 {
+		display = res.Target.Choices[0].URL
+	}
 	return Plan{
 		Rule:     res.Rule.Name,
 		Target:   res.Target,
 		Handler:  handlerName,
 		Handlers: cfg.Handlers,
-		Display:  handler.PrintLine(res.Target),
+		Display:  display,
 	}, true, nil
 }

@@ -93,6 +93,41 @@ cmd = ["echo", "hi"]
 	}
 }
 
+type fakeLocalFinder struct {
+	target  string
+	servers []rules.LocalServer
+}
+
+func (f *fakeLocalFinder) Find(target string) ([]rules.LocalServer, error) {
+	f.target = target
+	return f.servers, nil
+}
+
+func TestResolveLocalServers(t *testing.T) {
+	dir := t.TempDir()
+	finder := &fakeLocalFinder{servers: []rules.LocalServer{{URL: "http://localhost:3000", Label: "http://localhost:3000  ghfs"}}}
+	r := &Resolver{Cwd: dir, ConfigPath: filepath.Join(dir, "missing.toml"), Local: finder}
+	plan, ok, err := r.Resolve(":ghfs")
+	if err != nil || !ok {
+		t.Fatalf("Resolve(:ghfs) = %+v, %v, %v", plan, ok, err)
+	}
+	if plan.Rule != "localhost-project" || plan.Target.URL != "http://localhost:3000" || plan.Handler != "browser" || plan.Display != "http://localhost:3000" {
+		t.Fatalf("single local plan = %+v", plan)
+	}
+	if finder.target != "ghfs" {
+		t.Fatalf("finder target = %q, want ghfs", finder.target)
+	}
+	finder.servers = append(finder.servers, rules.LocalServer{URL: "http://localhost:5173", Label: "http://localhost:5173  ghfs"})
+	plan, ok, err = r.Resolve(":0froq/ghfs")
+	if err != nil || !ok || len(plan.Target.Choices) != 2 || plan.Display != "http://localhost:3000" {
+		t.Fatalf("multiple local plan = %+v, %v, %v", plan, ok, err)
+	}
+	finder.servers = nil
+	if plan, ok, err := r.Resolve(":missing"); err != nil || ok || plan.Display != "" {
+		t.Fatalf("missing local = %+v, %v, %v", plan, ok, err)
+	}
+}
+
 func TestResolveNoMatchAndInvalidConfig(t *testing.T) {
 	dir := t.TempDir()
 	r := &Resolver{Cwd: dir, ConfigPath: filepath.Join(dir, "missing.toml")}

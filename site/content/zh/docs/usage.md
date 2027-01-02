@@ -43,7 +43,7 @@ termcast --inline
 
 [oo](https://github.com/trimwork/oo) 是一个小型终端 opener，可以把 `:3000`、`owner/repo#225`、`src/app.ts:42` 这类简写解析成 URL、文件或命令。termcast 内置了 oo 解析器，所以在根搜索中直接输入 oo 参数就会显示解析后的目标，按 `Enter` 打开。
 
-内置规则支持 `:3000`、`example.com`、`#225`、`owner/repo#225`、`owner/repo`、`pr`、`branch`、`commit`、`repo`、`src/app.ts:42` 以及已存在的文件和目录。解析器读取同一份 `~/.config/oo/config.toml` 规则（也支持 `OO_CONFIG` 和 `XDG_CONFIG_HOME`），不需要安装 `oo` 命令。在 `[integrations]` 中设置 `oo = ""` 可以关闭解析器。自定义命令规则会在启动器中先确认再执行。如果只需要终端里的 opener，可以单独使用 oo。
+内置规则支持 `:3000`、`example.com`、`#225`、`owner/repo#225`、`owner/repo`、`pr`、`branch`、`commit`、`repo`、`src/app.ts:42` 以及已存在的文件和目录。冒号后跟非数字名称时，例如 `:my-repo`、`:owner/my-repo`、`:my-worktree`、`:my-repo@my-worktree` 或 `:my-repo@main`，会通过 `lo --json` 查找对应的 localhost 开发服务器。`@` 后面同时匹配 worktree 名或 branch 名。解析器读取同一份 `~/.config/oo/config.toml` 规则（也支持 `OO_CONFIG` 和 `XDG_CONFIG_HOME`），不需要安装 `oo` 命令。在 `[integrations]` 中设置 `oo = ""` 可以关闭解析器。自定义命令规则会在启动器中先确认再执行。如果只需要终端里的 opener，可以单独使用 oo。
 
 ## 快捷键
 
